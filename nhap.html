@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Nhập tiến độ – PTSC Đình Vũ</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1f2937;--mut:#6b7280;--line:#e5e7eb;--brand:#0f4c81;--warnbg:#fef3c7;--warn:#92400e;--errbg:#fee2e2;--err:#991b1b;--okbg:#dcfce7;--ok:#166534}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.45;max-width:100%;overflow-wrap:break-word;overflow-wrap:anywhere}
+.wrap{max-width:760px;width:100%;margin:0 auto;padding:0 14px}
+.hero{background:linear-gradient(135deg,#0f4c81,#1f7a8c);color:#fff;padding:16px 0 20px}
+.hero a{color:#dbeafe;font-size:15px;text-decoration:none}
+.hero h1{margin:8px 0 2px;font-size:25px}
+#projectName{margin:0;opacity:.92;font-size:15px}
+main{padding:16px 0 36px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 2px 8px rgba(15,76,129,.08)}
+.field{display:block;margin-bottom:12px}
+.field>span{display:block;font-size:15px;font-weight:600;margin-bottom:5px}
+input:not([type=checkbox]),textarea,select{width:100%;min-width:0;max-width:100%;font:inherit;font-size:18px;padding:11px 12px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:inherit}
+textarea{min-height:110px;resize:vertical}
+input:not([type=checkbox]):focus,textarea:focus,select:focus{outline:2px solid #93c5fd;border-color:#3b82f6}
+.hint{font-size:14px;color:var(--mut);margin:7px 0 0}
+.hint b{color:#334155}
+.small{font-size:13.5px;color:var(--mut)}
+.hidden{display:none!important}
+.err,.warnbox,.unkbox{border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14.5px}
+.err{background:var(--errbg);color:var(--err)}
+.warnbox{background:var(--warnbg);color:var(--warn)}
+.warnbox ul{margin:5px 0 0;padding-left:20px}
+.group{min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+.group-head{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.group-head>div{min-width:0}
+.group-title{font-weight:700;font-size:17px}
+.seg{display:flex;flex-wrap:wrap;max-width:100%;min-width:0;background:#eef2f7;border-radius:10px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;padding:7px 11px;border-radius:8px;font:inherit;font-size:15px;font-weight:600;color:#475569;min-height:40px;white-space:normal;min-width:0;cursor:pointer}
+.seg button.on{background:var(--brand);color:#fff}
+.nt{display:inline-block;max-width:100%;min-width:0;background:#ede9fe;color:#5b21b6;border-radius:999px;padding:5px 10px;font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px;min-width:0}
+.chip{max-width:100%;border:1.5px solid #93c5fd;background:#eff6ff;color:#1e3a8a;border-radius:999px;padding:7px 11px;font:inherit;font-size:16px;font-weight:600;min-height:40px;white-space:normal;cursor:pointer}
+.chip:active{transform:scale(.97)}
+.chip.unknown{background:#fff7ed;border-color:#fb923c;color:#9a3412}
+.chip.unconfirmed{opacity:.65;border-style:dashed}
+.chip.done{background:#dcfce7;border-color:#86efac;color:#166534}
+.chip.doing{background:#fef3c7;border-color:#fcd34d;color:#92400e}
+.chip.dim{opacity:.45}
+.chip.on{outline:3px solid #ea580c;outline-offset:1px}
+.restore{border:0;background:none;color:var(--brand);font:inherit;font-size:14px;padding:6px 0;text-decoration:underline;cursor:pointer}
+.warnline{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:6px 9px;margin-top:8px;font-size:14px}
+.unkbox{background:#fff7ed;color:#9a3412;border:1px solid #fdba74}
+.unkbox label{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:15px;min-width:0}
+.unkbox input{width:22px;height:22px;flex:0 0 auto;margin-top:2px}
+.unk-row{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.unk-row select{flex:1;min-width:160px;font-size:15px;padding:8px 10px}
+.status{border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px;font-weight:600}
+.status.ok{background:var(--okbg);color:var(--ok)}
+.status.warn{background:var(--warnbg);color:var(--warn)}
+.status.err{background:var(--errbg);color:var(--err)}
+.savebar{position:sticky;bottom:0;z-index:5;background:rgba(244,246,251,.97);padding:10px 0;display:flex;gap:10px;align-items:center;min-width:0}
+.save{flex:1;min-width:0;min-height:58px;border:0;border-radius:14px;background:var(--brand);color:#fff;font:inherit;font-size:20px;font-weight:700;white-space:normal;box-shadow:0 4px 14px rgba(15,76,129,.28);cursor:pointer}
+.save:disabled{background:#94a3b8;box-shadow:none}
+.queue{font-size:13.5px;font-weight:700;color:var(--warn);max-width:110px;min-width:0;overflow-wrap:anywhere}
+.recent-item{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;min-width:0}
+.recent-item>div{min-width:0}
+.recent-item:last-child{border-bottom:0}
+.undo{flex:0 0 auto;border:1.5px solid #fecaca;background:#fff;color:#b91c1c;border-radius:9px;padding:8px 13px;font:inherit;font-size:15px;font-weight:600;min-height:40px;cursor:pointer}
+.undo:disabled{opacity:.5}
+.tabs{display:flex;gap:4px;background:#e2e8f0;border-radius:12px;padding:4px;margin-bottom:14px}
+.tabs button{flex:1;min-width:0;min-height:46px;border:0;border-radius:9px;background:transparent;font:inherit;font-size:16px;font-weight:700;color:#475569;cursor:pointer}
+.tabs button.on{background:#fff;color:var(--brand);box-shadow:0 1px 4px rgba(15,76,129,.16)}
+.stages{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.stages button{min-height:46px;border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:6px 9px;font:inherit;font-size:14.5px;font-weight:600;line-height:1.25;text-align:left;color:#334155;cursor:pointer}
+.stages button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.diagram{overflow-x:auto;border:1px solid var(--line);border-radius:12px;padding:6px;background:#fff;margin-top:4px}
+.diagram svg{display:block;min-width:900px;width:100%;height:auto;touch-action:manipulation}
+.diagram [data-ma]{cursor:pointer}
+.mapinfo{min-height:20px;margin-top:6px;color:var(--brand);font-weight:600}
+.mapfoot{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:2px}
+.selinfo{font-size:13.5px;font-weight:700;color:var(--brand);white-space:nowrap}
+.pdtitle{font-size:13px;font-weight:700;color:var(--brand);margin:10px 0 2px}
+.guide h2{margin:0 0 4px}
+.guide h3{font-size:16px;margin:0 0 6px;color:var(--brand)}
+.guide .group{margin-top:12px}
+.guide p,.guide li{margin:5px 0}
+.guide ol,.guide ul{margin:6px 0;padding-left:20px}
+.guide code{background:#eef2f7;border-radius:5px;padding:1px 5px;font-size:15px;overflow-wrap:anywhere}
+.guide table{width:100%;border-collapse:collapse;font-size:14.5px}
+.guide th,.guide td{border-bottom:1px solid var(--line);padding:6px 5px;text-align:left;vertical-align:top}
+.guide th{color:var(--brand);white-space:nowrap}
+.guide td:first-child{font-weight:600}
+@media(min-width:640px){.stages{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:768px){#segTabs{display:none}.diagram svg{min-width:0;width:100%}}
+@media(min-width:1024px){.wrap{max-width:1240px}}
+h2{font-size:18px;margin:0 0 4px;color:var(--brand)}
+footer{padding:0 0 28px;text-align:center;font-size:14px}
+footer a{color:var(--brand)}
+@media(min-width:640px){.save{flex:0 0 260px;margin-left:auto}.savebar{justify-content:flex-end}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <a href="index.html">← Bảng tiến độ</a>
+    <h1>Nhập tiến độ</h1>
+    <p id="projectName">Đang tải…</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="apiWarn" class="warnbox hidden">
+    Chưa có <b>Link Apps Script</b> trong tab <b>Cấu hình</b>. Cần deploy Apps Script (Web app) rồi dán URL vào ô đó mới lưu được. Xem hướng dẫn trong README.
+  </div>
+  <div id="loadErr" class="err hidden"></div>
+
+  <section class="card">
+    <label class="field"><span>Người nhập</span>
+      <input id="nguoi" autocomplete="name" placeholder="Tên người nhập">
+    </label>
+    <label class="field"><span>Ngày</span>
+      <input id="ngay" type="date">
+    </label>
+
+    <div class="tabs" id="modeTabs" role="tablist">
+      <button type="button" data-mode="map" class="on">Sơ đồ</button>
+      <button type="button" data-mode="text">Tin nhắn</button>
+      <button type="button" data-mode="guide">Hướng dẫn</button>
+    </div>
+
+    <div id="mapPanel">
+      <div class="field"><span>Loại cấu kiện</span>
+        <div class="seg" id="loaiSeg"></div>
+      </div>
+      <div class="field"><span>Công tác</span>
+        <div class="stages" id="stageBtns"></div>
+      </div>
+      <div class="field"><span>Trạng thái</span>
+        <div class="seg" id="statusSeg">
+          <button type="button" data-tt="Đang làm">Bắt đầu</button>
+          <button type="button" data-tt="Xong" class="on">Xong</button>
+        </div>
+      </div>
+      <div class="seg" id="segTabs"></div>
+      <div id="diagram" class="diagram"></div>
+      <div id="mapInfo" class="small mapinfo"></div>
+      <div class="mapfoot">
+        <span class="small">Chọn công tác rồi chạm cấu kiện. Ô mờ là chưa đủ điều kiện hoặc đã xong; vẫn chạm được và sẽ cảnh báo vàng. Chạm lại để bỏ chọn.</span>
+        <button type="button" id="clearSel" class="restore">Bỏ chọn hết</button>
+      </div>
+    </div>
+
+    <div id="textPanel" class="hidden">
+      <label class="field"><span>Tin nhập</span>
+        <textarea id="msg" placeholder="Ví dụ: đục hà C64, C65&#10;bơm vữa A-33&#10;bắt đầu dán sợi C64&#10;ngày 28/11 trám đầu cọc C1&#10;nghiệm thu NT-12 C64 C65"></textarea>
+      </label>
+      <p class="hint">Viết <b>công tác trước, mã sau</b>. Mã nhận cả mã cấu kiện (C64) lẫn vị trí (A-33).
+        Công tác: đục, quét keo/phun cát, vỏ composite, ván khuôn/bịt đáy, bơm vữa, trám, dán sợi/carbon, sơn, epoxy, đào bùn, bê tông…
+        Thêm <b>bắt đầu</b> nếu mới làm; không ghi thì hiểu là <b>xong</b>. Có thể ghi ngày: <b>ngày 28/11 …</b>.</p>
+    </div>
+
+    <div id="guidePanel" class="hidden guide">
+      <h2>Hướng dẫn nhập tiến độ</h2>
+      <p class="small">Dành cho người nhập tại công trường. Làm lần lượt từ trên xuống.</p>
+
+      <div class="group">
+        <h3>1. Người nhập và Ngày</h3>
+        <p>Gõ <b>tên người nhập</b> ở ô đầu tiên. Máy nhớ tên này cho lần sau.</p>
+        <p>Chọn <b>Ngày</b>, mặc định là hôm nay. Ngày này dùng cho cả lần lưu. Nếu trong tin nhắn có ghi ngày khác thì ngày trong tin được ưu tiên.</p>
+      </div>
+
+      <div class="group">
+        <h3>2. Cách dùng Sơ đồ</h3>
+        <ol>
+          <li>Chọn <b>Loại cấu kiện</b>: Cọc, Dầm, Bản, Đệm tàu.</li>
+          <li>Chọn <b>Công tác</b> cần ghi.</li>
+          <li>Chọn <b>Bắt đầu</b> nếu mới làm, <b>Xong</b> nếu đã hoàn thành.</li>
+          <li>Chạm vào cọc trên mặt bằng. Cọc đang chọn có viền cam và dấu ✓. Chạm lại để bỏ chọn.</li>
+        </ol>
+        <p><b>Ô mờ</b> là chưa đủ điều kiện (chưa xong bước trước) hoặc đã xong. Vẫn chạm được, nhưng đọc cảnh báo vàng trước khi lưu.</p>
+        <p><b>Dầm, Bản, Đệm tàu</b> không vẽ trên mặt bằng cọc: chọn cấu kiện theo danh sách chip, lọc theo phân đoạn PĐ 1–5.</p>
+        <p>Bấm <b>Bỏ chọn hết</b> để làm lại.</p>
+      </div>
+
+      <div class="group">
+        <h3>3. Cách dùng Tin nhắn</h3>
+        <p>Viết <b>công tác trước, mã sau</b>. Nhiều mã cách nhau bằng dấu phẩy hoặc khoảng trắng. Không ghi <b>bắt đầu</b> thì hiểu là <b>xong</b>.</p>
+        <p><code>đục hà C64, C65</code> — đục hà xong cho 2 cọc.</p>
+        <p><code>quét keo C64</code> — quét keo xong.</p>
+        <p><code>bắt đầu dán sợi C65</code> — ghi đang làm, chưa xong.</p>
+        <p><code>quét epoxy H1</code> — công tác của dầm.</p>
+        <p><code>đào bùn M8</code> — công tác chỉ có ở nhóm Cọc II.1.</p>
+        <p>Có thể gõ <b>không dấu</b>: <code>duc ha C65</code>.</p>
+
+        <h3>Từ ngắn cho từng công tác</h3>
+        <p class="small">Gõ một trong các từ ở cột phải. Từ phải thuộc nhóm của mã; nếu không, phần xem trước sẽ cảnh báo.</p>
+        <table>
+          <thead><tr><th>Công tác</th><th>Từ gõ</th></tr></thead>
+          <tbody>
+            <tr><td>Đào bùn</td><td>đào bùn</td></tr>
+            <tr><td>Đục</td><td>đục</td></tr>
+            <tr><td>Mài</td><td>mài, mài vệ sinh, mài hoàn thiện</td></tr>
+            <tr><td>Quét keo / phun cát</td><td>quét keo, keo, phun cát, xóa cát, rắc cát</td></tr>
+            <tr><td>Epoxy</td><td>epoxy, quét epoxy, lăn epoxy</td></tr>
+            <tr><td>Bơm keo / vết nứt</td><td>bơm keo, vết nứt</td></tr>
+            <tr><td>Vỏ composite</td><td>vỏ, composite, nối tấm vỏ</td></tr>
+            <tr><td>Ván khuôn / bịt đáy</td><td>ván khuôn, bịt đáy, cốp pha</td></tr>
+            <tr><td>Bơm vữa</td><td>bơm vữa, đổ vữa, vữa</td></tr>
+            <tr><td>Trám</td><td>trám, trám đầu cọc, trám vá</td></tr>
+            <tr><td>Dán sợi</td><td>dán sợi, sợi, sợi carbon, sợi thủy tinh, carbon</td></tr>
+            <tr><td>Sơn</td><td>sơn, sơn UV, UV</td></tr>
+            <tr><td>Bê tông</td><td>bê tông, đổ bê tông, đổ BT, BT</td></tr>
+            <tr><td>Cốt thép</td><td>cốt thép, thép</td></tr>
+            <tr><td>Hoàn thành toàn bộ</td><td>hoàn thành, hoàn thành toàn bộ, xong toàn bộ</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="group">
+        <h3>4. Mã hoặc vị trí</h3>
+        <p>Gõ <b>mã cấu kiện</b> (C64) hoặc <b>vị trí</b> (A-31). Vị trí chỉ tự quy về mã khi không trùng mã khác; nếu trùng, máy báo và yêu cầu gõ mã.</p>
+        <p><code>đục hà A-31</code> — tự quy về cọc C65.</p>
+      </div>
+
+      <div class="group">
+        <h3>5. Ngày khác</h3>
+        <p>Thêm ngày vào đầu tin:</p>
+        <p><code>ngày 28/11 đục hà C1</code> — lưu ngày 28/11.</p>
+        <p><code>hôm qua đục hà C1</code> — lưu ngày hôm qua.</p>
+      </div>
+
+      <div class="group">
+        <h3>6. Nghiệm thu và số BBNT</h3>
+        <p>Ghi <b>nghiệm thu</b> kèm <b>số BBNT</b>. Nếu chỉ ghi nghiệm thu và mã (không kèm công tác), hệ thống ghi <b>Hoàn thành toàn bộ</b> cho các mã đó và đánh dấu nghiệm thu.</p>
+        <p><code>nghiệm thu NT-12 C64 C65</code></p>
+        <p>Thiếu số BBNT sẽ có cảnh báo; nên bổ sung số trước khi lưu.</p>
+      </div>
+
+      <div class="group">
+        <h3>7. Mã ngoài danh mục (phát sinh)</h3>
+        <p>Mã chưa có trong Danh mục vẫn đọc được, ví dụ <code>đục hà C999</code>. Mã này nằm ở ô <b>Mã ngoài danh mục</b> trong phần xem trước.</p>
+        <ol>
+          <li>Kiểm tra lại mã, có thể gõ nhầm.</li>
+          <li>Nếu đúng là cấu kiện phát sinh: tick <b>Đúng mã này, thêm làm phát sinh</b>.</li>
+          <li>Chọn <b>Nhóm</b> công tác phù hợp.</li>
+        </ol>
+        <p>Chưa tick xác nhận thì mã đó không được lưu.</p>
+      </div>
+
+      <div class="group">
+        <h3>8. Xem trước rồi Lưu</h3>
+        <p>Trước khi lưu, xem phần <b>xem trước</b> ngay dưới ô nhập:</p>
+        <ul>
+          <li>Mỗi nhóm là một công tác; chip là các mã sẽ lưu.</li>
+          <li>Bấm chip để bỏ mã nhập nhầm; bấm <b>Khôi phục</b> nếu bỏ nhầm.</li>
+          <li>Đổi <b>Bắt đầu / Xong</b> cho từng nhóm nếu cần.</li>
+          <li>Đọc các cảnh báo vàng: đã xong rồi, chưa xong bước trước, công tác không thuộc nhóm…</li>
+        </ul>
+        <p>Bấm <b>Lưu</b>. Nút ghi rõ số dòng sẽ lưu. Cần có tên người nhập.</p>
+      </div>
+
+      <div class="group">
+        <h3>9. Mất mạng</h3>
+        <p>Bấm <b>Lưu</b> khi không có mạng: dữ liệu vào <b>hàng chờ</b> trên máy. Số lần chờ hiện cạnh nút Lưu. Khi có mạng trở lại hoặc mở lại trang, máy tự gửi lại. Không cần nhập lại.</p>
+      </div>
+
+      <div class="group">
+        <h3>10. Hủy lần nhập gần nhất</h3>
+        <p>Cuối trang có <b>5 lần nhập gần nhất</b>. Bấm <b>Hủy</b> ở lần nhập sai và xác nhận. Dữ liệu không bị xóa; các dòng được đánh dấu <b>Hủy</b> và không tính vào tiến độ. Lần đã hủy hiện chữ “Đã hủy”.</p>
+      </div>
+    </div>
+    <div id="preview"></div>
+  </section>
+
+  <div id="status" class="status hidden" role="status" aria-live="polite"></div>
+  <div class="savebar">
+    <span id="selInfo" class="selinfo">Đã chọn 0 · Lưu 0 dòng</span>
+    <span id="queueInfo" class="queue hidden"></span>
+    <button id="save" class="save" disabled>Lưu</button>
+  </div>
+
+  <section class="card">
+    <h2>5 lần nhập gần nhất</h2>
+    <p class="small">Bấm Hủy nếu nhập nhầm; dữ liệu không bị xóa, các dòng được đánh dấu trạng thái Hủy.</p>
+    <div id="recent"><p class="small">Đang tải…</p></div>
+  </section>
+</main>
+
+<footer class="wrap"><a href="index.html">Mở bảng tiến độ đầy đủ →</a></footer>
+
+<script src="common.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const TODAY = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  const fd = s => s ? String(s).split('-').reverse().join('/') : '';
+  const PD = { 1: [1, 33], 2: [34, 65], 3: [66, 98], 4: [99, 132], 5: [133, 165] };
+  const ROWS = ['G', 'F', 'E', 'D', 'C', 'B', 'A'];
+
+  let ITEMS = [], GROUPS = new Map(), LOG = [], CFG = new Map(), STATE = new Map();
+  let API = '', parsed = null, flushing = false, saving = false;
+  let mode = 'map', mapLoai = 'Cọc', mapCt = '', mapStatus = 'Xong', mapSeg = '1';
+  const mapSel = new Set();
+  const ttOverride = new Map();   // nhóm công tác -> Đang làm | Xong
+  const removed = new Set();      // mã|công tác
+  const newGroups = new Map();    // mã lạ -> nhóm đã xác nhận
+
+  const groupLoai = g => {
+    const it = ITEMS.find(x => x.nhom === g);
+    if (it) return it.loai;
+    if (/^Cọc/i.test(g)) return 'Cọc';
+    if (/^Dầm/i.test(g)) return 'Dầm';
+    if (/^Bản/i.test(g)) return 'Bản';
+    if (/^Đệm/i.test(g)) return 'Đệm tàu';
+    return '';
+  };
+  const types = () => [...new Set(ITEMS.map(x => x.loai))];
+  const typeSteps = loai => {
+    const out = [], seen = new Set();
+    ITEMS.filter(x => x.loai === loai).forEach(x => x.steps.forEach(n => {
+      const k = norm(n); if (!seen.has(k)) { seen.add(k); out.push(n); }
+    }));
+    return out;
+  };
+  const taskIdx = (it, name) => it.steps.findIndex(n => norm(n) === norm(name));
+  const stOf = ma => STATE.get(norm(ma)) || { level: 0, doing: new Set(), done: new Set(), last: '' };
+  const itemOf = ma => ITEMS.find(x => norm(x.ma) === norm(ma));
+  const newId = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10));
+
+  function say(text, kind) {
+    const el = $('status');
+    el.textContent = text;
+    el.className = 'status ' + (kind || 'ok');
+    clearTimeout(say.t);
+    say.t = setTimeout(() => { el.className = 'status hidden'; }, 7000);
+  }
+
+  // ---------- hàng chờ offline ----------
+  const qKey = () => 'nhap_queue_' + SHEET_ID;
+  function getQueue() {
+    try { const q = JSON.parse(localStorage.getItem(qKey()) || '[]'); return Array.isArray(q) ? q : []; }
+    catch (e) { return []; }
+  }
+  function setQueue(q) {
+    try { localStorage.setItem(qKey(), JSON.stringify(q)); }
+    catch (e) { return false; }
+    renderQueue();
+    return true;
+  }
+  function enqueue(req) { const q = getQueue(); q.push(req); return setQueue(q); }
+  function renderQueue() {
+    const n = getQueue().length;
+    $('queueInfo').textContent = n ? `${n} lần chờ gửi` : '';
+    $('queueInfo').classList.toggle('hidden', !n);
+  }
+
+  // ---------- tải dữ liệu ----------
+  async function reloadData(first) {
+    try {
+      const d = await loadAll();
+      if (!d.items.length) throw new Error('Danh mục trống hoặc chưa khớp Nhóm với tab Công tác.');
+      ITEMS = d.items.length ? d.items : ITEMS;
+      GROUPS = d.stepsByGroup; LOG = d.log; CFG = d.cfg;
+      STATE = progressState(ITEMS, LOG);
+      API = String(cfgGet(CFG, 'Link Apps Script') || '').trim();
+      const ten = cfgGet(CFG, 'Tên công trình') || 'Công trình';
+      $('projectName').textContent = ten + (cfgGet(CFG, 'Mô tả') ? ' – ' + cfgGet(CFG, 'Mô tả') : '');
+      document.title = 'Nhập tiến độ – ' + ten;
+      $('apiWarn').classList.toggle('hidden', !!API);
+      $('loadErr').classList.add('hidden');
+      $('msg').disabled = false;
+      initMapChoices();
+      renderRecent(LOG);
+      refreshParsed();
+      renderDiagram();
+    } catch (e) {
+      $('loadErr').textContent = 'Không đọc được Google Sheet. Kiểm tra quyền chia sẻ "Bất kỳ ai có đường liên kết: Người xem". ' + e.message;
+      $('loadErr').classList.remove('hidden');
+      if (first) $('msg').disabled = true;
+      updateSave();
+    }
+  }
+
+  function renderRecent(log) {
+    const groups = new Map();
+    log.forEach(r => {
+      const m = /^#nhap:([^\s]+)/.exec(String(r.ghichu || ''));
+      if (!m) return;
+      const id = m[1];
+      let g = groups.get(id);
+      if (!g) { g = { id, nguoi: r.nguoi, ngay: r.ngay, rows: [] }; groups.set(id, g); }
+      g.rows.push(r);
+    });
+    const latest = [...groups.values()].slice(-5).reverse();
+    if (!latest.length) { $('recent').innerHTML = '<p class="small">Chưa có lần nhập nào.</p>'; return; }
+    $('recent').innerHTML = latest.map(g => {
+      const codes = [...new Set(g.rows.map(r => r.ma))];
+      const cancelled = g.rows.every(r => norm(r.tt) === 'huy');
+      return `<div class="recent-item">
+        <div>
+          <div><b>${esc(fd(g.ngay))}</b> · ${esc(g.nguoi || 'Không tên')} · ${g.rows.length} dòng</div>
+          <div class="small">${esc(codes.slice(0, 8).join(', '))}${codes.length > 8 ? ' +' + (codes.length - 8) : ''}</div>
+        </div>
+        ${cancelled ? '<span class="small">Đã hủy</span>' : `<button class="undo" data-id="${esc(g.id)}">Hủy</button>`}
+      </div>`;
+    }).join('');
+    $('recent').querySelectorAll('.undo').forEach(b => {
+      const g = latest.find(x => x.id === b.dataset.id);
+      b.onclick = () => undo(b.dataset.id, b, g ? g.rows.length : 0);
+    });
+  }
+
+  // ---------- sơ đồ ----------
+  function initMapChoices() {
+    const ts = types();
+    if (!ts.includes(mapLoai)) mapLoai = ts[0] || 'Cọc';
+    const steps = typeSteps(mapLoai);
+    if (!steps.includes(mapCt)) mapCt = steps[0] || '';
+    renderLoaiBtns(); renderStageBtns(); renderSegTabs();
+  }
+
+  function renderLoaiBtns() {
+    $('loaiSeg').innerHTML = types().map((loai, i) =>
+      `<button type="button" data-i="${i}" class="${loai === mapLoai ? 'on' : ''}">${esc(loai)}</button>`).join('');
+    $('loaiSeg').querySelectorAll('button').forEach(b => {
+      b.onclick = () => setLoai(types()[+b.dataset.i]);
+    });
+  }
+
+  function renderStageBtns() {
+    const list = typeSteps(mapLoai);
+    $('stageBtns').innerHTML = list.map((n, i) =>
+      `<button type="button" data-i="${i}" class="${n === mapCt ? 'on' : ''}">${esc(n)}</button>`).join('');
+    $('stageBtns').querySelectorAll('button').forEach(b => {
+      b.onclick = () => setCt(list[+b.dataset.i]);
+    });
+  }
+
+  function renderSegTabs() {
+    $('segTabs').innerHTML = Object.entries(PD).map(([pd, [a, b]]) =>
+      `<button type="button" data-pd="${pd}" class="${pd === mapSeg ? 'on' : ''}">PĐ ${pd} · ${a}–${b}</button>`).join('');
+    $('segTabs').querySelectorAll('button').forEach(b => {
+      b.onclick = () => {
+        mapSeg = b.dataset.pd;
+        $('segTabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+        renderDiagram();
+      };
+    });
+  }
+
+  function setLoai(loai) {
+    if (!loai || loai === mapLoai) return;
+    mapLoai = loai;
+    mapCt = typeSteps(loai)[0] || '';
+    mapSel.clear(); ttOverride.clear(); removed.clear();
+    renderLoaiBtns(); renderStageBtns(); afterSelChange();
+  }
+
+  function setCt(ct) {
+    if (!ct || ct === mapCt) return;
+    mapCt = ct;
+    mapSel.clear(); ttOverride.clear();
+    renderStageBtns(); afterSelChange();
+  }
+
+  function afterSelChange() {
+    $('mapInfo').textContent = '';
+    refreshMapRows();
+    renderDiagram();
+  }
+
+  function eligibility(it, idx) {
+    const s = stOf(it.ma);
+    if (s.level > idx) return 'done';
+    if (s.level < idx) return 'before';
+    return 'ok';
+  }
+  function mapWarn(it, idx) {
+    const s = stOf(it.ma);
+    if (s.level > idx) return 'đã xong rồi';
+    if (idx > s.level) return `chưa xong bước trước (${it.steps[idx - 1]})`;
+    return '';
+  }
+  function fillOf(it) {
+    const s = stOf(it.ma);
+    if (s.level >= it.steps.length) return ['#008300', '#fff'];
+    if (s.doing.size) return ['#eda100', '#1f2937'];
+    if (s.level) return ['#2a78d6', '#fff'];
+    return ['#d5dbe3', '#1f2937'];
+  }
+  function infoText(it) {
+    const s = stOf(it.ma);
+    return `${it.ma} · ${it.loai} · ${it.nhom}${it.vt ? ' · ' + it.vt : ''} · ${s.level}/${it.steps.length} bước`
+      + (s.last ? ' · cập nhật ' + fd(s.last) : '');
+  }
+
+  function renderDiagram() {
+    if (mode !== 'map') return;
+    const wide = window.matchMedia('(min-width:768px)').matches;
+    if (mapLoai === 'Cọc') renderPileMap(wide); else renderChipMap(wide);
+  }
+
+  function renderPileMap(wide) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const sv = (t, a, txt) => {
+      const e = document.createElementNS(NS, t);
+      for (const k in a) e.setAttribute(k, a[k]);
+      if (txt != null) e.textContent = txt;
+      return e;
+    };
+    const W = 1000, x0 = 50, H = 200;
+    const pds = wide ? Object.keys(PD) : [mapSeg];
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H * pds.length}`, role: 'img', 'aria-label': 'Mặt bằng tiến độ cọc' });
+    const off = [], frag = document.createDocumentFragment();
+
+    pds.forEach((pd, k) => {
+      const [a, b] = PD[pd], oy = k * H;
+      const X = n => x0 + (n - a) / (b - a) * (W - x0 - 30);
+      svg.append(sv('text', { x: 0, y: oy + 14, 'font-size': 13, 'font-weight': 700, fill: '#0f4c81' }, `Phân đoạn ${pd} (trục ${a}–${b})`));
+      ROWS.forEach((r, i) => {
+        const y = oy + 34 + i * 23;
+        svg.append(sv('line', { x1: 30, x2: W - 10, y1: y, y2: y, stroke: '#e5e7eb' }), sv('text', { x: 8, y: y + 4, 'font-size': 11, fill: '#5f6773' }, r));
+      });
+      ITEMS.filter(x => x.loai === 'Cọc' && String(x.pd) === pd).forEach(it => {
+        const m = String(it.vt || '').match(/^([A-G])-(\d+)$/);
+        if (!m || +m[2] < a || +m[2] > b) { off.push(it); return; }
+        const idx = taskIdx(it, mapCt);
+        const na = idx < 0;
+        const sel = mapSel.has(it.ma);
+        const eligible = na ? 'na' : eligibility(it, idx);
+        const op = sel ? 1 : na ? .15 : eligible === 'ok' ? 1 : .38;
+        const cx = X(+m[2]), cy = oy + 34 + ROWS.indexOf(m[1]) * 23;
+        const [fill, tc] = fillOf(it);
+        const g = sv('g', { 'data-ma': it.ma, 'data-info': it.ma, opacity: op });
+        g.append(sv('title', {}, infoText(it) + (na ? ' · công tác không thuộc nhóm' : '')),
+          sv('rect', { x: cx - 14, y: cy - 9, width: 28, height: 18, rx: 4, fill, stroke: sel ? '#ea580c' : '#fff', 'stroke-width': sel ? 3 : 1 }),
+          sv('text', { x: cx, y: cy + 3.5, 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 700, fill: tc }, it.ma));
+        if (sel) g.append(sv('circle', { cx: cx + 12, cy: cy - 8, r: 5, fill: '#ea580c', stroke: '#fff', 'stroke-width': 1.5 }),
+          sv('text', { x: cx + 12, y: cy - 5.8, 'text-anchor': 'middle', 'font-size': 8, 'font-weight': 700, fill: '#fff' }, '✓'));
+        svg.append(g);
+      });
+    });
+    frag.append(svg);
+    if (off.length) {
+      const div = document.createElement('div');
+      div.className = 'chips';
+      div.innerHTML = off.map(it => {
+        const idx = taskIdx(it, mapCt), sel = mapSel.has(it.ma);
+        return `<button type="button" class="chip${sel ? ' on' : ''}${idx < 0 ? ' dim' : ''}" data-ma="${esc(it.ma)}">${esc(it.ma)}${it.vt ? ' · ' + esc(it.vt) : ''} ×</button>`;
+      }).join('');
+      frag.append(div);
+    }
+    $('diagram').replaceChildren(frag);
+    if (off.length) {
+      const p = document.createElement('p');
+      p.className = 'small'; p.id = 'mapnote';
+      p.textContent = 'Không vẽ được trên mặt bằng do vị trí ngoài phân đoạn: ' + off.map(x => `${x.ma} (${x.vt || 'không có vị trí'}, PĐ ${x.pd || '–'})`).join('; ') + '. Chạm chip để chọn.';
+      $('diagram').append(p);
+    }
+  }
+
+  function renderChipMap(wide) {
+    const pds = wide ? Object.keys(PD) : [mapSeg];
+    let html = '';
+    const addBlock = (title, list) => {
+      if (!list.length) return;
+      html += `<div class="pdtitle">${esc(title)}</div><div class="chips">` + list.map(it => {
+        const idx = taskIdx(it, mapCt);
+        const na = idx < 0;
+        const s = stOf(it.ma);
+        const cls = na ? ' dim' : s.level >= it.steps.length ? ' done' : s.level || s.doing.size ? ' doing' : '';
+        return `<button type="button" class="chip${cls}${mapSel.has(it.ma) ? ' on' : ''}" data-ma="${esc(it.ma)}" title="${esc(infoText(it))}">${esc(it.ma)}${it.vt ? ' · ' + esc(it.vt) : ''}</button>`;
+      }).join('') + '</div>';
+    };
+    pds.forEach(pd => addBlock(`Phân đoạn ${pd} (trục ${PD[pd][0]}–${PD[pd][1]})`,
+      ITEMS.filter(x => x.loai === mapLoai && String(x.pd) === pd)));
+    addBlock('Chưa phân đoạn', ITEMS.filter(x => x.loai === mapLoai && !x.pd));
+    $('diagram').innerHTML = html || `<p class="small">${wide ? 'Chưa có cấu kiện loại này.' : `Phân đoạn ${esc(mapSeg)} chưa có cấu kiện loại này. Chọn phân đoạn khác.`}</p>`;
+  }
+
+  function onDiagramClick(e) {
+    const el = e.target.closest('[data-ma]');
+    if (!el) return;
+    const it = itemOf(el.dataset.ma);
+    if (!it) return;
+    const idx = taskIdx(it, mapCt);
+    if (idx < 0) {
+      $('mapInfo').textContent = `${it.ma}: công tác "${mapCt}" không thuộc nhóm ${it.nhom}.`;
+      return;
+    }
+    if (mapSel.has(it.ma)) mapSel.delete(it.ma); else mapSel.add(it.ma);
+    afterSelChange();
+  }
+
+  function mapRows() {
+    return [...mapSel].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true })).map(ma => {
+      const it = itemOf(ma);
+      if (!it) return null;
+      const idx = taskIdx(it, mapCt);
+      if (idx < 0) return null;
+      return { ma: it.ma, loai: it.loai, nhom: it.nhom, vt: it.vt, idx, ten: it.steps[idx], hint: '', tt: mapStatus, bbnt: '', known: true, warn: mapWarn(it, idx) };
+    }).filter(Boolean);
+  }
+
+  function refreshMapRows() {
+    parsed = { date: $('ngay').value || TODAY, rows: mapRows(), warnings: [] };
+    renderPreview();
+  }
+
+  function refreshParsed() {
+    if (mode === 'map') refreshMapRows();
+    else if (mode === 'text') parseNow();
+  }
+
+  function setMode(m) {
+    mode = m;
+    removed.clear(); ttOverride.clear();
+    document.querySelectorAll('#modeTabs button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+    $('mapPanel').classList.toggle('hidden', m !== 'map');
+    $('textPanel').classList.toggle('hidden', m !== 'text');
+    $('guidePanel').classList.toggle('hidden', m !== 'guide');
+    $('preview').classList.toggle('hidden', m === 'guide');
+    document.querySelector('.savebar').classList.toggle('hidden', m === 'guide');
+    try { localStorage.setItem('nhap_mode', m); } catch (e) {}
+    refreshParsed();
+    renderDiagram();
+  }
+
+  // ---------- đọc tin ----------
+  function parseNow() {
+    if (!ITEMS.length) { parsed = null; renderPreview(); return; }
+    const text = $('msg').value;
+    const ngay = $('ngay').value || TODAY;
+    if (!text.trim()) { parsed = { date: ngay, rows: [], warnings: [] }; renderPreview(); return; }
+    try {
+      parsed = parseMessage(text, ITEMS, ngay, STATE);
+      if (parsed.date && parsed.date !== $('ngay').value) $('ngay').value = parsed.date;
+    } catch (e) {
+      parsed = { date: ngay, rows: [], warnings: ['Lỗi đọc tin: ' + e.message] };
+    }
+    renderPreview();
+  }
+
+  const taskKey = r => r.known ? 'K|' + r.ten : 'U|' + r.hint;
+  const rowKey = r => r.ma + '|' + (r.known ? r.idx : r.hint);
+
+  function stateRows() {
+    return (parsed ? parsed.rows : []).map(r => {
+      const key = rowKey(r), tk = taskKey(r);
+      const tt = r.bbnt ? r.tt : (ttOverride.get(tk) || r.tt);
+      const isRemoved = removed.has(key);
+      return { ...r, key, tk, tt, isRemoved, keep: !isRemoved && (r.known || newGroups.has(r.ma)) };
+    });
+  }
+
+  function defaultGroup(loai) {
+    for (const g of GROUPS.keys()) if (groupLoai(g) === loai) return g;
+    return [...GROUPS.keys()][0] || '';
+  }
+  function groupOptions(selected) {
+    return [...GROUPS.keys()].map(g => `<option value="${esc(g)}"${g === selected ? ' selected' : ''}>${esc(g)} (${esc(groupLoai(g))})</option>`).join('');
+  }
+
+  function currentRows() {
+    const ngay = $('ngay').value || (parsed && parsed.date) || TODAY;
+    const out = [], seen = new Set();
+    stateRows().filter(r => r.keep).forEach(r => {
+      let ten = r.ten, nhom = r.nhom, loai = r.loai;
+      if (!r.known) {
+        nhom = newGroups.get(r.ma) || defaultGroup(r.loai);
+        ten = resolveHint(GROUPS.get(nhom) || [], r.hint);
+        loai = groupLoai(nhom) || r.loai;
+        if (!ten) return;
+      }
+      const key = r.ma + '|' + ten;
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ ngay, ma: r.ma, loai, nhom, ten, tt: r.tt, bbnt: r.bbnt || '' });
+    });
+    return out;
+  }
+
+  function newItems() {
+    const known = new Set(ITEMS.map(x => norm(x.ma)));
+    const news = new Map();
+    stateRows().filter(r => r.keep && !r.known).forEach(r => {
+      if (known.has(norm(r.ma))) return;
+      const nhom = newGroups.get(r.ma) || defaultGroup(r.loai);
+      const loai = groupLoai(nhom) || r.loai;
+      const vt = r.vt || '';
+      const pd = positionPd(vt);
+      news.set(r.ma, { ma: r.ma, loai, nhom, pd, mui: positionMui(pd), vt });
+    });
+    return [...news.values()];
+  }
+
+  function unresolvedUnknown() {
+    return stateRows().filter(r => r.keep && !r.known && !resolveHint(GROUPS.get(newGroups.get(r.ma) || defaultGroup(r.loai)) || [], r.hint));
+  }
+
+  function updateSave() {
+    const n = currentRows().length;
+    const btn = $('save');
+    btn.textContent = n ? `Lưu ${n} dòng` : 'Lưu';
+    btn.disabled = saving || n === 0 || !ITEMS.length || !API;
+    $('selInfo').classList.toggle('hidden', mode !== 'map');
+    $('selInfo').textContent = `Đã chọn ${n} · Lưu ${n} dòng`;
+  }
+
+  function renderPreview() {
+    const box = $('preview');
+    const rows = stateRows().filter(r => !r.isRemoved);
+    let html = '';
+    if (parsed && parsed.warnings && parsed.warnings.length) {
+      html += `<div class="warnbox"><b>Lưu ý</b><ul>${parsed.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>`;
+    }
+    if (!rows.length) { box.innerHTML = html; updateSave(); return; }
+
+    const groups = new Map();
+    rows.forEach(r => { const k = taskKey(r); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
+    [...groups.values()].forEach(rs => {
+      const r0 = rs[0];
+      const isNT = rs.every(r => r.bbnt);
+      const sample = rs.find(r => !r.bbnt) || r0;
+      const bbnt = [...new Set(rs.map(r => r.bbnt).filter(Boolean))];
+      const loais = [...new Set(rs.map(r => r.loai))].join(', ');
+      const chips = rs.map(r => `<button type="button" class="chip${r.known ? '' : ' unknown'}${r.keep ? '' : ' unconfirmed'}" data-key="${esc(r.key)}" data-ma="${esc(r.ma)}" title="Bấm để bỏ mã">${esc(r.ma)}${r.vt ? ' · ' + esc(r.vt) : ''} ×</button>`).join('');
+      const warns = [...new Set(rs.filter(r => r.warn).map(r => `${r.ma}: ${r.warn}`))];
+      html += `<div class="group">
+        <div class="group-head">
+          <div>
+            <div class="group-title">${esc(r0.ten)}</div>
+            <div class="small">${rs.length} mã · ${esc(loais)}</div>
+          </div>
+          ${isNT ? `<span class="nt">Nghiệm thu ${esc(bbnt.join(', '))}</span>` : `<div class="seg">
+            <button type="button" data-tk="${esc(r0.tk)}" data-tt="Đang làm" class="${sample.tt === 'Đang làm' ? 'on' : ''}">Bắt đầu</button>
+            <button type="button" data-tk="${esc(r0.tk)}" data-tt="Xong" class="${sample.tt === 'Xong' ? 'on' : ''}">Xong</button>
+          </div>`}
+        </div>
+        <div class="chips">${chips}</div>
+        ${warns.map(w => `<div class="warnline">${esc(w)}</div>`).join('')}
+      </div>`;
+    });
+
+    const unknowns = [...new Map(rows.filter(r => !r.known).map(r => [r.ma, r])).values()];
+    if (unknowns.length) {
+      html += `<div class="unkbox"><b>Mã ngoài danh mục</b><div class="small">Có thể gõ nhầm. Chỉ lưu khi đánh dấu xác nhận và chọn nhóm công tác.</div>
+        ${unknowns.map(r => {
+          const g = newGroups.get(r.ma) || defaultGroup(r.loai);
+          const gl = groupLoai(g) || r.loai;
+          const bad = newGroups.has(r.ma) && !resolveHint(GROUPS.get(g) || [], r.hint);
+          return `<label><input type="checkbox" class="unk-cb" data-ma="${esc(r.ma)}" ${newGroups.has(r.ma) ? 'checked' : ''}>
+            Đúng mã này, thêm làm phát sinh: <b>${esc(r.ma)}</b> (${esc(gl)})</label>
+            <div class="unk-row"><span class="small">Nhóm</span><select class="unk-group" data-ma="${esc(r.ma)}">${groupOptions(g)}</select></div>
+            ${bad ? `<div class="warnline">Công tác "${esc(r.ten)}" không thuộc nhóm ${esc(g)} — chọn nhóm khác.</div>` : ''}`;
+        }).join('')}</div>`;
+    }
+    if (removed.size) html += `<button type="button" class="restore" id="restore">Khôi phục ${removed.size} mã đã bỏ</button>`;
+
+    box.innerHTML = html;
+    box.querySelectorAll('.chip').forEach(b => {
+      b.onclick = () => {
+        const r = stateRows().find(x => x.key === b.dataset.key);
+        if (!r) return;
+        if (!r.known && !newGroups.has(r.ma)) return;
+        if (mode === 'map') {
+          mapSel.delete(r.ma);
+          refreshMapRows(); renderDiagram();
+        } else {
+          removed.add(r.key); renderPreview();
+        }
+      };
+    });
+    box.querySelectorAll('.seg button[data-tk]').forEach(b => {
+      b.onclick = () => { ttOverride.set(b.dataset.tk, b.dataset.tt); renderPreview(); };
+    });
+    box.querySelectorAll('.unk-cb').forEach(cb => {
+      cb.onchange = () => {
+        const sel = [...box.querySelectorAll('.unk-group')].find(x => x.dataset.ma === cb.dataset.ma);
+        if (cb.checked) newGroups.set(cb.dataset.ma, sel ? sel.value : defaultGroup()); else newGroups.delete(cb.dataset.ma);
+        renderPreview();
+      };
+    });
+    box.querySelectorAll('.unk-group').forEach(sel => {
+      sel.onchange = () => {
+        if (newGroups.has(sel.dataset.ma)) { newGroups.set(sel.dataset.ma, sel.value); renderPreview(); }
+      };
+    });
+    if ($('restore')) $('restore').onclick = () => { removed.clear(); renderPreview(); };
+    updateSave();
+  }
+
+  // ---------- gửi lên Apps Script ----------
+  async function postReq(req) {
+    const res = await fetch(API, { method: 'POST', body: JSON.stringify(req), redirect: 'follow' });
+    const txt = await res.text();
+    let data;
+    try { data = JSON.parse(txt); }
+    catch (e) { throw new Error('Máy chủ trả về dữ liệu không phải JSON.'); }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return data;
+  }
+
+  function resetForm() {
+    $('msg').value = '';
+    $('ngay').value = TODAY;
+    mapSel.clear();
+    parsed = { date: TODAY, rows: [], warnings: [] };
+    ttOverride.clear(); removed.clear(); newGroups.clear();
+    renderPreview(); renderDiagram();
+  }
+
+  async function save() {
+    refreshParsed();
+    const bad = unresolvedUnknown();
+    if (bad.length) return say(`Công tác "${bad[0].hint}" không thuộc nhóm đã chọn cho ${bad[0].ma}.`, 'err');
+    const rows = currentRows();
+    if (!rows.length) return;
+    if (!API) return say('Chưa có Link Apps Script trong Cấu hình — cần deploy Apps Script trước.', 'err');
+    const nguoi = $('nguoi').value.trim();
+    if (!nguoi) { $('nguoi').focus(); return say('Nhập tên người nhập trước khi lưu.', 'err'); }
+    try { localStorage.setItem('nhap_nguoi', nguoi); } catch (e) {}
+
+    const req = { action: 'add', id: newId(), nguoi, ghichu: '', rows, newItems: newItems() };
+    saving = true; updateSave();
+    $('save').textContent = 'Đang lưu…';
+    if (!navigator.onLine) {
+      if (!enqueue(req)) {
+        saving = false; updateSave();
+        return say('Mất mạng và không lưu được hàng chờ trên máy này. Chưa lưu gì, thử lại khi có mạng.', 'err');
+      }
+      resetForm(); saving = false; updateSave();
+      return say(`Mất mạng: ${rows.length} dòng đã vào hàng chờ, sẽ tự gửi lại.`, 'warn');
+    }
+    try {
+      const data = await postReq(req);
+      if (!data.ok) {
+        saving = false; updateSave();
+        return say(data.error || 'Máy chủ không lưu được.', 'err');
+      }
+      resetForm(); saving = false; updateSave();
+      say(data.dup ? 'Lần nhập này đã có trên Sheet.' : `Đã lưu ${rows.length} dòng.`, 'ok');
+      reloadData();
+    } catch (e) {
+      // shortcut: lỗi mạng/máy chủ đều xếp hàng chờ; chỉ bỏ khi máy chủ trả ok:false (xem flushQueue)
+      if (!enqueue(req)) {
+        saving = false; updateSave();
+        return say(`Chưa gửi được (${e.message}) và không lưu được hàng chờ. Chưa lưu gì, thử lại.`, 'err');
+      }
+      resetForm(); saving = false; updateSave();
+      say(`Chưa gửi được (${e.message}): ${rows.length} dòng đã vào hàng chờ, sẽ tự gửi lại.`, 'warn');
+    }
+  }
+
+  async function flushQueue() {
+    if (flushing || !API || !navigator.onLine) { renderQueue(); return; }
+    const q = getQueue();
+    if (!q.length) { renderQueue(); return; }
+    flushing = true;
+    const remain = [];
+    let sent = 0, rejected = 0;
+    for (const req of q) {
+      try {
+        const data = await postReq(req);
+        if (data.ok) sent++; else rejected++;
+      } catch (e) { remain.push(req); }
+    }
+    setQueue(remain);
+    flushing = false;
+    if (sent) { say(`Đã gửi ${sent} lần nhập đang chờ.`, 'ok'); await reloadData(); }
+    if (rejected) say(`${rejected} lần chờ bị máy chủ từ chối, cần nhập lại.`, 'err');
+  }
+
+  async function undo(id, btn, n) {
+    if (!API) return say('Chưa có Link Apps Script trong Cấu hình — cần deploy Apps Script trước.', 'err');
+    const msg = n > 30
+      ? `Hủy lần nhập ${n} dòng? Các dòng sẽ được đánh dấu Hủy.`
+      : 'Hủy lần nhập này? Các dòng sẽ được đánh dấu Hủy.';
+    if (!confirm(msg)) return;
+    btn.disabled = true; btn.textContent = 'Đang hủy…';
+    try {
+      const data = await postReq({ action: 'undo', id });
+      if (!data.ok) throw new Error(data.error || 'Máy chủ không hủy được.');
+      say('Đã hủy lần nhập.', 'ok');
+      await reloadData();
+    } catch (e) {
+      say('Không hủy được: ' + e.message, 'err');
+      btn.disabled = false; btn.textContent = 'Hủy';
+    }
+  }
+
+  // ---------- khởi động ----------
+  $('ngay').value = TODAY;
+  try { $('nguoi').value = localStorage.getItem('nhap_nguoi') || ''; } catch (e) {}
+  try {
+    const savedMode = localStorage.getItem('nhap_mode');
+    if (savedMode === 'text' || savedMode === 'guide') setMode(savedMode);
+  } catch (e) {}
+  $('nguoi').addEventListener('input', () => { try { localStorage.setItem('nhap_nguoi', $('nguoi').value.trim()); } catch (e) {} });
+  let timer;
+  $('msg').addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      // tin đổi thì bỏ lựa chọn xem trước cũ, tránh áp nhầm sang mã mới
+      removed.clear(); ttOverride.clear();
+      parseNow();
+    }, 200);
+  });
+  $('ngay').addEventListener('change', refreshParsed);
+  $('save').addEventListener('click', save);
+
+  $('modeTabs').querySelectorAll('button').forEach(b => { b.onclick = () => setMode(b.dataset.mode); });
+  $('statusSeg').querySelectorAll('button').forEach(b => {
+    b.onclick = () => {
+      mapStatus = b.dataset.tt;
+      $('statusSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      ttOverride.clear();
+      if (mode === 'map') refreshMapRows();
+    };
+  });
+  $('diagram').addEventListener('click', onDiagramClick);
+  $('clearSel').onclick = () => { mapSel.clear(); removed.clear(); ttOverride.clear(); afterSelChange(); };
+  window.addEventListener('resize', () => { clearTimeout(window.__nhapRz); window.__nhapRz = setTimeout(renderDiagram, 150); });
+  window.addEventListener('online', () => { say('Có mạng lại, đang gửi hàng chờ…', 'warn'); reloadData().then(flushQueue); });
+  renderQueue();
+  reloadData(true).then(flushQueue);
+})();
+</script>
+</body>
+</html>

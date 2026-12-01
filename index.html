@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tiến độ PTSC Đình Vũ</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1f2937;--mut:#5f6773;--line:#e5e7eb;--brand:#0f4c81;--none:#d5dbe3;--doing:#eda100;--done:#008300;--p:#2a78d6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.hero{background:linear-gradient(135deg,#0f4c81,#1f7a8c);color:#fff;padding:26px 0 60px}
+.hero h1{margin:6px 0 4px;font-size:clamp(21px,3.2vw,31px)}
+.hero p{margin:0;opacity:.92}
+.badge{display:inline-block;background:rgba(255,255,255,.18);border-radius:99px;padding:3px 12px;font-size:13px}
+.badge.warn{background:#fde68a;color:#7c2d12}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.entry{color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.38);border-radius:99px;padding:5px 14px;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
+.entry:hover{background:rgba(255,255,255,.3)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:-40px 0 20px}
+.kpi,.card{background:var(--card);border-radius:14px;box-shadow:0 2px 10px rgba(15,76,129,.09)}
+.kpi{padding:14px 18px}
+.kpi .l,.kpi .n{font-size:13px;color:var(--mut)}
+.kpi .v{font-size:32px;font-weight:700;color:var(--brand)}
+.kpi .v small{font-size:17px;color:var(--mut)}
+.card{padding:18px 20px;margin-bottom:20px;min-width:0}
+.card h2{margin:0 0 4px;font-size:18px;color:var(--brand)}
+.d{margin:0 0 12px;color:var(--mut);font-size:13.5px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin-bottom:8px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px}
+.row{display:grid;grid-template-columns:150px 1fr 150px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.track{display:flex;gap:2px;height:20px;background:#eef1f5;border-radius:5px;overflow:hidden}
+.track i{display:block;height:100%}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow:auto;max-height:480px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:#f8fafc;color:var(--mut);position:sticky;top:0}
+td.h{text-align:center}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+select,input{padding:6px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;background:#fff}
+.map{overflow-x:auto}.map svg{min-width:900px;width:100%;height:auto;display:block}
+.cols{display:flex;gap:6px;align-items:flex-end;height:190px;overflow-x:auto}
+.col{flex:1 0 34px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px}
+.col i{width:100%;max-width:34px;background:var(--p);border-radius:4px 4px 0 0}
+#warn{border-left:5px solid var(--doing)}
+footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 0 30px}
+a{color:var(--brand)}
+@media(max-width:600px){.row{grid-template-columns:96px 1fr 92px;font-size:12.5px}}
+</style>
+</head>
+<body>
+<div class="hero"><div class="wrap">
+  <div class="hero-top"><span class="badge" id="badge">Đang tải sổ tiến độ…</span><a class="entry" href="nhap.html">Nhập tiến độ →</a></div>
+  <h1 id="title">Tiến độ sửa chữa cầu cảng PTSC Đình Vũ</h1>
+  <p id="desc"></p>
+</div></div>
+<div class="wrap" id="main" hidden>
+  <div class="kpis" id="kpis"></div>
+  <div class="card" id="warn" hidden><h2>Dòng nhật ký chưa được tính</h2><p class="d">Sửa trong sổ rồi tải lại trang.</p><div id="warnlist"></div></div>
+  <div class="card"><h2>Tiến độ theo hạng mục</h2>
+    <p class="d">Thanh chia số cấu kiện theo tình trạng. Phần trăm là trung bình số bước đã xong của từng cấu kiện, chưa tính theo khối lượng hay giá trị.</p>
+    <div class="legend" id="leg1"></div><div id="groups"></div></div>
+  <div class="card"><h2>Hạng mục theo phân đoạn</h2><p class="d">Phần trăm bước đã xong và số cấu kiện. Mũi 1: phân đoạn 1–3. Mũi 2: phân đoạn 4–5.</p><div class="tw"><table id="matrix"></table></div></div>
+  <div class="card"><h2>Số cấu kiện đã qua từng bước</h2><p class="d">Ghi bước sau được hiểu là các bước trước đã xong.</p>
+    <div class="filters"><select id="sg" aria-label="Hạng mục"></select></div><div id="steps"></div></div>
+  <div class="card"><h2>Mặt bằng cọc</h2><p class="d">Sơ đồ đơn giản hóa: hàng A–G theo trục số, theo ký hiệu vị trí trong bảng cọc. Rê chuột hoặc chạm vào cọc để xem chi tiết.</p>
+    <div class="legend" id="leg2"></div><div class="map" id="map"></div><p class="d" id="mapnote"></p></div>
+  <div class="card"><h2>Sản lượng theo ngày</h2><p class="d">Số lượt cấu kiện – công tác ghi "Xong" mỗi ngày (30 ngày có ghi gần nhất).</p><div class="cols" id="cols"></div></div>
+  <div class="card"><h2>Chi tiết cấu kiện</h2>
+    <div class="filters">
+      <input id="q" placeholder="Tìm mã…" aria-label="Tìm mã">
+      <select id="fg" aria-label="Hạng mục"><option value="">Tất cả hạng mục</option></select>
+      <select id="fp" aria-label="Phân đoạn"><option value="">Tất cả phân đoạn</option></select>
+      <select id="fs" aria-label="Tình trạng"><option value="">Tất cả tình trạng</option></select>
+    </div>
+    <p class="d" id="count"></p>
+    <div class="tw"><table><thead><tr><th>Mã</th><th>Hạng mục</th><th>PĐ</th><th>Vị trí</th><th>Tình trạng</th><th>Bước đã xong</th><th>Cập nhật</th><th>BBNT</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+  <footer>Nguồn: <a id="src" target="_blank" rel="noopener">sổ tiến độ (Google Sheet)</a>. Tải lại trang để lấy số liệu mới. Danh mục cấu kiện chép từ bản vẽ, cần đối chiếu trước khi dùng để nghiệm thu, thanh toán.</footer>
+</div>
+<script>
+const SHEET_ID='17zurasvU-54SQCI0ZiX64AmdEGYGtky0dJecA9SoFGc';
+const ALL='Hoàn thành toàn bộ';
+const ST=[['Chưa làm','var(--none)'],['Đang thi công','var(--doing)'],['Xong','var(--done)']];
+const $=id=>document.getElementById(id);
+function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+const norm=s=>String(s||'').normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
+function iso(s){let m=s.match(/^Date\((\d+),(\d+),(\d+)/); if(m) return `${m[1]}-${String(+m[2]+1).padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/); if(m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  return /^\d{4}-\d{2}-\d{2}$/.test(s)?s:''}
+const vn=s=>s?s.split('-').reverse().join('/'):'';
+
+async function sheet(name,head){
+  const url=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(name)}&_=${Date.now()}`;
+  const txt=await (await fetch(url,{cache:'no-store'})).text();
+  const j=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
+  if(j.status==='error') throw new Error('Không đọc được tab '+name);
+  // gviz trả tab đầu tiên nếu sai tên, nên phải kiểm tra tiêu đề
+  if(norm(j.table.cols[0]&&j.table.cols[0].label)!==norm(head)) throw new Error(`Tab "${name}" thiếu hoặc đã đổi tiêu đề cột`);
+  return j.table.rows.map(r=>r.c.map(c=>{if(!c||c.v==null) return ''; if(typeof c.v==='string') return c.v.trim(); return String(c.v)}));
+}
+
+function compute(items,steps,log){
+  const G=new Map();
+  steps.forEach(([g,i,n])=>{if(!g) return; if(!G.has(g)) G.set(g,[]); G.get(g)[+i-1]=n});
+  const I=items.filter(r=>r[0]&&G.has(r[2])).map(([ma,loai,g,pd,mui,vt])=>({ma,loai,g,pd,mui,vt,steps:G.get(g),level:0,doing:false,last:'',bbnt:new Set()}));
+  const by=new Map(I.map(x=>[norm(x.ma),x]));
+  const warn=[], daily=new Map(), seen=new Set();
+  log.forEach((r,k)=>{
+    const [d='',codes='',task='',status='',bbnt='']=r; if(!codes&&!task) return;
+    const row=k+2, st=norm(status), date=iso(d);
+    if(st==='hủy'||st==='huỷ') return;
+    if(st&&st!=='xong'&&st!=='đang làm'){warn.push(`Dòng ${row}: trạng thái "${status}" không hợp lệ`);return}
+    if(!codes||!task){warn.push(`Dòng ${row}: thiếu mã hoặc công tác`);return}
+    if(!date) warn.push(`Dòng ${row}: thiếu hoặc sai ngày (vẫn tính tiến độ, không tính sản lượng ngày)`);
+    codes.split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean).forEach(code=>{
+      const x=by.get(norm(code)); if(!x){warn.push(`Dòng ${row}: không có mã "${code}" trong Danh mục`);return}
+      const idx=norm(task)===norm(ALL)?x.steps.length-1:x.steps.findIndex(s=>norm(s)===norm(task));
+      if(idx<0){warn.push(`Dòng ${row}: "${task}" không thuộc nhóm ${x.g} của ${x.ma}`);return}
+      if(date>x.last) x.last=date;
+      if(bbnt) x.bbnt.add(bbnt);
+      if(st==='đang làm'){x.doing=true;return}
+      x.level=Math.max(x.level,idx+1);
+      const key=x.ma+'|'+idx; if(date&&!seen.has(key)){seen.add(key);daily.set(date,(daily.get(date)||0)+1)}
+    });
+  });
+  I.forEach(x=>{x.pct=x.level/x.steps.length; x.s=x.level===x.steps.length?2:(x.level||x.doing)?1:0});
+  return {I,G,warn,daily};
+}
+const avg=a=>a.length?a.reduce((s,x)=>s+x.pct,0)/a.length:0;
+// không làm tròn lên 100% khi chưa xong, không làm tròn xuống 0% khi đã làm
+const pc=p=>p>0&&p<.01?'<1%':Math.floor(p*100+1e-9)+'%';
+const cnt=(a,s)=>a.filter(x=>x.s===s).length;
+
+function render({I,G,warn,daily},cfg){
+  $('main').hidden=false;
+  const end=iso(cfg.get('hạn hoàn thành')||''), begin=iso(cfg.get('ngày khởi công')||'');
+  const today=new Date(); today.setHours(0,0,0,0);
+  const left=end?Math.round((new Date(end+'T00:00:00')-today)/864e5):null;
+  const kpi=(l,v,total,n)=>$('kpis').append(el('div',{className:'kpi'},el('div',{className:'l'},l),el('div',{className:'v'},v,el('small',{},total)),el('div',{className:'n'},n)));
+  kpi('Tiến độ chung',pc(avg(I)),'','Trung bình theo số bước');
+  [['Cọc',x=>x.loai==='Cọc'],['Dầm',x=>x.loai==='Dầm'],['Bản và đệm tàu',x=>x.loai!=='Cọc'&&x.loai!=='Dầm']].forEach(([l,f])=>{const a=I.filter(f);kpi(l+' đã xong',cnt(a,2),' / '+a.length,`${cnt(a,1)} đang thi công · ${pc(avg(a))}`)});
+  if(left===null) kpi('Hạn hoàn thành','—','','Chưa ghi ở tab Cấu hình');
+  else kpi(left>=0?'Còn lại':'Quá hạn',Math.abs(left),' ngày','Hạn '+vn(end)+(begin?' · khởi công '+vn(begin):''));
+  if(warn.length){$('warn').hidden=false; warn.slice(0,40).forEach(w=>$('warnlist').append(el('div',{},w))); if(warn.length>40) $('warnlist').append(el('div',{},`… và ${warn.length-40} dòng khác`))}
+  ['leg1','leg2'].forEach(id=>ST.forEach(([l,c])=>$(id).append(el('span',{},el('i',{className:'sw',style:'background:'+c}),l))));
+
+  const names=[...G.keys()].filter(g=>I.some(x=>x.g===g));
+  names.forEach(g=>{const a=I.filter(x=>x.g===g), tr=el('div',{className:'track'});
+    [2,1,0].forEach(s=>{const n=cnt(a,s); if(n) tr.append(el('i',{style:`flex:${n} 0 0;background:${ST[s][1]}`,title:`${ST[s][0]}: ${n}`}))});
+    $('groups').append(el('div',{className:'row'},el('b',{},g),tr,el('span',{className:'num'},`${cnt(a,2)}/${a.length} xong · ${pc(avg(a))}`)))});
+
+  const pds=[...new Set(I.map(x=>x.pd).filter(Boolean))].sort();
+  const cell=a=>{if(!a.length) return el('td',{className:'h'},'–'); const p=avg(a);
+    return el('td',{className:'h',style:`background:rgba(42,120,214,${(p*.85).toFixed(2)});color:${p>.6?'#fff':'inherit'}`},`${pc(p)} (${a.length})`)};
+  const cols=[...pds.map(p=>['PĐ '+p,x=>x.pd===p]),['Chưa gán PĐ',x=>!x.pd],['Tổng',()=>true]].filter(([,f])=>I.some(f));
+  $('matrix').append(el('thead',{},el('tr',{},el('th',{},'Hạng mục'),...cols.map(c=>el('th',{},c[0])))),
+    el('tbody',{},...[...names,null].map(g=>el('tr',{},el('td',{},el('b',{},g||'Tất cả')),...cols.map(([,f])=>cell(I.filter(x=>(!g||x.g===g)&&f(x))))))));
+
+  names.forEach(g=>$('sg').append(new Option(g,g)));
+  const drawSteps=()=>{const g=$('sg').value, a=I.filter(x=>x.g===g); $('steps').replaceChildren(...G.get(g).map((n,i)=>{const v=a.filter(x=>x.level>i).length;
+    return el('div',{className:'row'},el('span',{},`${i+1}. ${n}`),el('div',{className:'track'},el('i',{style:`width:${v/a.length*100}%;background:var(--p)`})),el('span',{className:'num'},`${v}/${a.length}`))}))};
+  $('sg').onchange=drawSteps; drawSteps();
+
+  drawMap(I);
+
+  const days=[...daily].sort().slice(-30), mx=Math.max(1,...days.map(d=>d[1]));
+  if(!days.length) $('cols').textContent='Chưa có công tác nào ghi "Xong".';
+  days.forEach(([d,v])=>$('cols').append(el('div',{className:'col',title:`${vn(d)}: ${v}`},el('b',{},v),el('i',{style:`height:${v/mx*70}%`}),el('span',{},vn(d).slice(0,5)))));
+
+  names.forEach(g=>$('fg').append(new Option(g,g))); pds.forEach(p=>$('fp').append(new Option('PĐ '+p,p))); ST.forEach((s,i)=>$('fs').append(new Option(s[0],i)));
+  const draw=()=>{const q=norm($('q').value),g=$('fg').value,p=$('fp').value,s=$('fs').value;
+    const a=I.filter(x=>(!q||norm(x.ma).includes(q))&&(!g||x.g===g)&&(!p||x.pd===p)&&(s===''||x.s===+s));
+    $('count').textContent=`${a.length} cấu kiện`;
+    $('tb').replaceChildren(...a.map(x=>el('tr',{},el('td',{},el('b',{},x.ma)),el('td',{},x.g),el('td',{},x.pd),el('td',{},x.vt),
+      el('td',{},el('i',{className:'sw',style:'background:'+ST[x.s][1]}),ST[x.s][0]),
+      el('td',{},`${x.level}/${x.steps.length}`+(x.level?' · '+x.steps[x.level-1]:'')),el('td',{},vn(x.last)),el('td',{},[...x.bbnt].join(', ')))))};
+  ['q','fg','fp','fs'].forEach(id=>$(id).addEventListener('input',draw)); draw();
+}
+
+function drawMap(I){
+  const NS='http://www.w3.org/2000/svg';
+  const sv=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e};
+  const range={1:[1,33],2:[34,65],3:[66,98],4:[99,132],5:[133,165]}, rows=['G','F','E','D','C','B','A'];
+  const W=1000,x0=50,H=200, svg=sv('svg',{viewBox:`0 0 ${W} ${H*5}`,role:'img','aria-label':'Mặt bằng tiến độ cọc'});
+  const off=[];
+  Object.entries(range).forEach(([pd,[a,b]],k)=>{const oy=k*H, X=n=>x0+(n-a)/(b-a)*(W-x0-30);
+    svg.append(sv('text',{x:0,y:oy+14,'font-size':13,'font-weight':700,fill:'#0f4c81'},`Phân đoạn ${pd} (trục ${a}–${b})`));
+    rows.forEach((r,i)=>{const y=oy+34+i*23; svg.append(sv('line',{x1:30,x2:W-10,y1:y,y2:y,stroke:'#e5e7eb'}),sv('text',{x:8,y:y+4,'font-size':11,fill:'#5f6773'},r))});
+    I.filter(x=>x.loai==='Cọc'&&x.pd===pd).forEach(x=>{const m=x.vt.match(/^([A-G])-(\d+)$/);
+      if(!m||+m[2]<a||+m[2]>b){off.push(`${x.ma} (${x.vt||'không có vị trí'}, PĐ ${pd})`);return}
+      const cx=X(+m[2]), cy=oy+34+rows.indexOf(m[1])*23, g=sv('g',{});
+      g.append(sv('title',{},`${x.ma} · ${x.g} · ${x.vt} · ${ST[x.s][0]} ${x.level}/${x.steps.length}`),
+        sv('rect',{x:cx-14,y:cy-9,width:28,height:18,rx:4,fill:ST[x.s][1],stroke:'#fff'}),
+        sv('text',{x:cx,y:cy+3.5,'text-anchor':'middle','font-size':9.5,'font-weight':700,fill:x.s===2?'#fff':'#1f2937'},x.ma));
+      svg.append(g)});
+  });
+  $('map').replaceChildren(svg);
+  $('mapnote').textContent=off.length?'Chưa vẽ được do vị trí nằm ngoài phân đoạn: '+off.join('; ')+'. Cần đối chiếu bản vẽ.':'';
+}
+
+$('src').href=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit`;
+Promise.all([sheet('Danh mục','Mã'),sheet('Công tác','Nhóm'),sheet('Nhật ký','Ngày'),sheet('Cấu hình','Khóa')]).then(([items,steps,log,conf])=>{
+  const cfg=new Map(conf.map(r=>[norm(r[0]),r[1]||'']));
+  if(cfg.get('tên công trình')) $('title').textContent=cfg.get('tên công trình');
+  $('desc').textContent=cfg.get('mô tả')||'';
+  const data=compute(items,steps,log); if(!data.I.length) throw new Error('Danh mục trống');
+  render(data,cfg);
+  const now=new Date(); $('badge').textContent=`Số liệu từ sổ tiến độ · tải lúc ${now.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})} ${now.toLocaleDateString('vi-VN')}`;
+}).catch(e=>{console.error(e); $('badge').className='badge warn';
+  $('badge').textContent='Không đọc được sổ tiến độ. Kiểm tra quyền chia sẻ "Bất kỳ ai có đường liên kết: Người xem". '+(e.message.startsWith('Tab')||e.message.startsWith('Danh')?e.message:'')});
+</script>
+</body>
+</html>
