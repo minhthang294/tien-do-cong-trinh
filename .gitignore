@@ -1,3 +1,5 @@
 tools/private/
 docs/SPEC-bao-cao-chi-phi.md
 docs/SPEC-pd1.md
+docs/SPEC-pd3.md
+__pycache__/

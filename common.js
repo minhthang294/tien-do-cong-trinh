@@ -189,7 +189,7 @@ function derive(items, log) {
     const steps = Array.isArray(it.steps) ? it.steps : [];
     return {
       ...it, steps,
-      st: steps.map(n => ({ ten: n, bd: '', xong: '', done: false, bbnt: new Set() })),
+      st: steps.map(n => ({ ten: n, bd: '', xong: '', done: false, chuyen: false, bbnt: new Set() })),
       level: 0, doing: new Set(), done: new Set(), last: '',
       accepted: new Set(), bbnt: new Set(),
     };
@@ -221,6 +221,9 @@ function derive(items, log) {
         it.bbnt.add(bb);
         return;
       }
+      const chuyen = /^CHUYEN-/i.test(String(r.id || '').trim());
+      // Dòng nhập lịch sử CHUYEN- vẫn tính tiến độ nhưng không tính sản lượng ngày.
+      s.chuyen = s.done ? (s.chuyen && chuyen) : chuyen;
       s.done = true;
       if (date && date > s.xong) s.xong = date;
       if (!s.bd) s.bd = s.xong || date;
@@ -405,6 +408,19 @@ function paceOf(remaining, recent7, daysLeft) {
 }
 
 const isExtra = it => !!(it && (it.phatSinh || norm(it.nguon).includes('phat sinh')));
+const areaRank = label => label === 'Phân đoạn 1' ? 0 : label === 'Cầu chính' ? 1 : label === 'Bunke' ? 2 : 3;
+function areaSummary(its) {
+  const map = new Map();
+  (its || []).filter(it => !isExtra(it)).forEach(it => {
+    const label = it.khuLabel || areaLabel(it.khu);
+    if (!map.has(label)) map.set(label, { label, count: 0, totalSteps: 0, doneSteps: 0, pct: 0 });
+    const x = map.get(label);
+    const pct = Number.isFinite(it.pct) ? it.pct : ((it.steps || []).length ? (it.level || 0) / it.steps.length : 0);
+    x.count++; x.totalSteps += (it.steps || []).length; x.doneSteps += it.level; x.pct += pct;
+  });
+  return [...map.values()].map(x => ({ ...x, pct: x.count ? x.pct / x.count : 0 }))
+    .sort((a, b) => areaRank(a.label) - areaRank(b.label) || a.label.localeCompare(b.label, 'vi'));
+}
 const stepIndex = (it, name) => {
   const k = norm(name);
   return (it.steps || []).findIndex(s => norm(s) === k);
@@ -531,7 +547,7 @@ function groupPace(its, today, deadline) {
       && (isExtra(it) ? 'Phát sinh' : 'Thiết kế') === sec.source);
     const remaining = items.reduce((s, it) => s + Math.max(0, it.steps.length - it.level), 0);
     const from = addDays(today, -6), to = today;
-    const recent7 = items.reduce((s, it) => s + it.st.filter(x => x.xong >= from && x.xong <= to).length, 0);
+    const recent7 = items.reduce((s, it) => s + it.st.filter(x => !x.chuyen && x.xong >= from && x.xong <= to).length, 0);
     return { ...sec, pace: paceOf(remaining, recent7, daysLeft) };
   }).sort((a, b) => {
     const rank = x => x.pace.status === 'late' ? 0 : x.pace.status === 'no-deadline' ? 1 : x.pace.status === 'on-track' ? 2 : 3;
@@ -620,7 +636,7 @@ function dailyByTask(its, today, days) {
   (its || []).forEach(it => {
     (it.steps || []).forEach((name, idx) => {
       const s = it.st[idx];
-      if (!s || !s.done || !s.xong || !dates.includes(s.xong)) return;
+      if (!s || !s.done || !s.xong || s.chuyen || !dates.includes(s.xong)) return;
       const key = norm(name);
       if (!rows.has(key)) rows.set(key, { ten: name, cells: new Map() });
       const row = rows.get(key);
@@ -655,7 +671,7 @@ function summarize(items, log, cfg, today) {
 
   const daily = new Map();
   its.forEach(it => it.st.forEach(s => {
-    if (s.xong) daily.set(s.xong, (daily.get(s.xong) || 0) + 1);
+    if (s.xong && !s.chuyen) daily.set(s.xong, (daily.get(s.xong) || 0) + 1);
   }));
   const daily14 = Array.from({ length: 14 }, (_, i) => {
     const date = addDays(today, i - 13);
@@ -1320,7 +1336,7 @@ if (typeof module !== 'undefined') {
     buildPhotos, groupPhotos, photosToday, loadPhotos,
     derive, progressState, summarize, submissions, latestSubmission,
     paceOf, milestoneSummary, stageBars, groupPace, classificationBars,
-    doingTasks, waitingAcceptance, dailyByTask,
+    doingTasks, waitingAcceptance, dailyByTask, areaSummary,
     parseMessage, matchSteps, resolveHint, tokenize, inferLoai,
     parsePosition, positionPd, positionMui, layoutMap,
     normalizeProjects, resolveProject, pageHref, loadProjects,

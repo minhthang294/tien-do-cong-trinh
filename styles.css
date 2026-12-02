@@ -108,6 +108,8 @@ input:disabled, select:disabled, textarea:disabled { background: var(--color-pap
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .chip { min-height: 44px; max-width: 100%; padding: var(--space-2xs) var(--space-sm); border: var(--rule-hair) solid var(--color-rule); border-radius: 0; background: var(--color-paper); color: var(--color-ink); font: 500 var(--text-sm)/1.25 var(--font-body); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .chip:hover { border-color: var(--color-ink-2); background: var(--color-paper-2); }
+.chip:disabled { cursor: default; }
+.chip:disabled:hover { border-color: var(--color-rule); background: var(--color-paper); }
 .chip:active { transform: translateY(1px); }
 .chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .chip--static { min-height: 32px; cursor: default; }

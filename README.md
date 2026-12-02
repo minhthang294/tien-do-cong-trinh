@@ -37,7 +37,7 @@ Thiếu hoặc sai `p` (và không có `sheet`) thì trang tự về `index.html
 - `Công tác` — `Nhóm | Thứ tự | Công tác`: chuỗi bước theo từng nhóm. Không hard-code công tác trong code.
 - `Danh mục` — bắt buộc `Mã | Loại | Nhóm`. Tùy chọn: `Khu vực` **hoặc** `Phân đoạn` (coi là cùng nghĩa; số `1` hiển thị “Phân đoạn 1”), `Mũi`, `Vị trí`, `Nguồn` (`Thiết kế` / `Phát sinh`), `t (cm)`, `Phân loại`, `Ghi chú`.
   - Tiến độ % chỉ tính mục `Nguồn` không phải phát sinh. Phát sinh tổng hợp riêng.
-  - `Vị trí`: cọc dạng `A-153`; dầm dạng `A-B-153` (ngang) hoặc `A-152-153` (dọc). Không có vị trí thì không vẽ, hiện thành chip theo khu vực.
+  - `Vị trí`: cọc dạng `A-153`; dầm dạng `A-B-153` (ngang) hoặc `A-152-153` (dọc, kể cả nhiều nhịp như `F-1-11`). Không có vị trí thì không vẽ, hiện thành chip theo khu vực.
 - `Nhật ký` — 7 cột đầu như PTSC: `Ngày | Mã cấu kiện | Công tác | Trạng thái | Số BBNT | Người nhập | Ghi chú`; 3 cột thêm bên phải: `ID lần nhập | Thời điểm nhập | Hủy`.
   - `Trạng thái`: `Đang làm`, `Xong`, `Nghiệm thu`. Dòng có `Hủy = Đã hủy` (hoặc dòng cũ có `Trạng thái = Hủy`) bị bỏ qua.
   - `Hoàn thành toàn bộ` vẫn là công tác đặc biệt.
@@ -47,6 +47,7 @@ Thiếu hoặc sai `p` (và không có `sheet`) thì trang tự về `index.html
 - `Báo cáo ngày` — `Ngày | CHT | Kỹ thuật | Lái xe | Bảo vệ | Công nhân | Việc khác | Dự kiến | Người nhập | ID lần nhập | Thời điểm nhập | Hủy`. Đọc theo tên cột; mọi cột số nằm giữa `Kỹ thuật` và `Việc khác` là một loại nhân lực. Một ngày có thể lưu nhiều lần; dashboard lấy bản mới nhất chưa hủy. `setupSheet` tạo tab nếu thiếu.
 - `Kế hoạch` — `Ngày | % kế hoạch lũy kế` (tùy chọn). Có tab thì % kế hoạch nội suy theo tab; không có thì nội suy tuyến tính từ `Ngày khởi công` đến `Hạn hoàn thành`. Thiếu cả hai mốc thì ghi “chưa có kế hoạch”, không đoán.
 - `Hạng mục thủ công` — `Hạng mục | % đã làm | Ngày | Người nhập | ID lần nhập | Thời điểm nhập | Hủy` (chỉ %, không có tiền). Danh sách tên lấy từ `Cấu hình` → `Hạng mục thủ công`, cách nhau bởi `;`.
+- `Khối lượng cấu kiện` (Sheet chi phí riêng, tùy chọn) — `Mã | Công tác | Khối lượng | Đơn vị | Nguồn`. Có dữ liệu cho một (Loại, Phân loại, Công tác) thì giá trị cấu kiện chia theo khối lượng thay vì chia đều.
 
 Sheet kiểu DAP (thứ tự cột Nhật ký khác, có `ID lần nhập`/`Thời điểm nhập`/`Hủy`) vẫn đọc được vì code dò theo tên cột.
 
@@ -100,11 +101,12 @@ Tương thích bản PTSC cũ: form vẫn gửi `id`, `nguoi`, `rows` với `ma/
    - `du-toan.xlsx` — tab `Dự toán` (đúng cột `Hạng mục | Nhóm dự toán | STT | Công việc | Đơn vị | Khối lượng | Đơn giá | Thành tiền | Loại | Phân loại | Công tác | Cách tính`) và tab `Hệ số`;
    - `bao-cao.md` — tổng đối chiếu tiền, thuế và danh sách dòng không gán được.
 3. Script in ra số dòng, trạng thái khớp dòng `GIA DỰ THẦU`, cảnh báo thuế và danh sách dòng không gán được. `python -I tools/chuyen-du-toan.py --self-test` chạy kiểm tra bằng số giả.
+4. Tab `Hệ số` ghi `Hệ số sau thuế = 1` (giá `gia thau` là giá cuối cùng, đã gồm chi phí chung, thu nhập chịu thuế, VAT và nhà tạm) và `Hệ số trước thuế = Gxdtt / TỔNG CỘNG` đọc từ `THKP hạng mục`.
 
 ### Sheet chi phí riêng
 
 1. Tạo một Google Sheet riêng trên Drive, **không chia sẻ**. Nhập `du-toan.xlsx` vào (hoặc tạo tab `Dự toán`, `Hệ số` rồi dán dữ liệu).
-2. Chạy `setupChiPhi('<ID Sheet chi phí>', '<mã xem>')` một lần trong Apps Script để tạo tab `Cấu hình` và lưu SHA-256 của mã. Có thể thêm tab tùy chọn `Khối lượng cấu kiện`: `Mã | Công tác | Khối lượng`.
+2. Chạy `setupChiPhi('<ID Sheet chi phí>', '<mã xem>')` một lần trong Apps Script để tạo tab `Cấu hình` và lưu SHA-256 của mã. Có thể thêm tab tùy chọn `Khối lượng cấu kiện`: `Mã | Công tác | Khối lượng | Đơn vị | Nguồn`.
 3. Chạy `ganSheetChiPhi('<ID Sheet công khai>', '<ID Sheet chi phí>', '<mã xem>')` để lưu ánh xạ trong Script Properties. Hàm này chỉ chạy trong trình soạn Apps Script, không cần đưa lên web.
 
 ### Apps Script
@@ -113,6 +115,24 @@ Tương thích bản PTSC cũ: form vẫn gửi `id`, `nguoi`, `rows` với `ma/
 - `action: 'chiPhi'` (cần mã) trả tổng dự toán, đã làm, còn lại (trước thuế và sau hệ số), theo hạng mục, theo công tác, hạng mục thủ công và phát sinh chưa có đơn giá. Mã đúng được giữ trong `sessionStorage` của tab; mã sai báo “Mã không đúng”; sai 5 lần trong 15 phút thì khóa 15 phút.
 - Cùng quy tắc tính với `common.js`; test đối chiếu hai bên bằng số giả.
 - Excel tổng hợp ở trang Tổng hợp **không** chứa tiền.
+
+## Phân đoạn 1 đã xong
+
+`tools/chuyen-pd1.py` chuyển báo cáo khối lượng Phân đoạn 1 (đã hoàn thành) vào `tools/private/pd1.json`: 84 cọc thiết kế, 10 dầm thiết kế, nhật ký `CHUYEN-PD1` ngày `2026-11-23` và khối lượng từng cấu kiện. Chạy:
+
+```
+python -I tools/chuyen-pd1.py
+```
+
+Script đọc file báo cáo mặc định trong `Downloads` (hoặc `--src`), đọc `tools/private/ban-ve-coc.csv` để tính khối lượng thiết kế PĐ2, và kiểm tra:
+
+- không trùng mã với tab `Danh mục` hiện có (đọc gviz, chỉ đọc);
+- tổng khối lượng theo từng bước khớp cột tổng của file;
+- công thức `DGKL coc` tái hiện đúng cho 84 cọc PĐ1.
+
+Kết quả phụ: `tools/private/kl-pd2.json` là khối lượng thiết kế PĐ2 tính từ bản vẽ; cọc thiếu thông số hoặc 17 cọc Bunke được chia đều trong nhóm. Chỗ Sheet và bản vẽ lệch nhau thì lấy theo Sheet.
+
+Sau khi kiểm tra, dán `pd1.json` vào tab `Danh mục`, `Nhật ký` của Sheet công khai và tab `Khối lượng cấu kiện` của Sheet chi phí. Dòng nhật ký có ID bắt đầu bằng `CHUYEN-` vẫn tính tiến độ nhưng **không** vào sản lượng theo ngày và tốc độ 7 ngày trên dashboard.
 
 ## Thêm công trình mới
 
@@ -140,7 +160,7 @@ node test/estimate.test.js
 node test/apps-script.test.js
 ```
 
-Mọi test dùng số tiền giả, không đọc dữ liệu thật. `test/stats.test.js` kiểm tra mốc thống kê, tốc độ, phân loại, danh sách đang làm/chờ nghiệm thu và sản lượng theo ngày. `test/report.test.js` kiểm tra % kế hoạch, tổng hợp công việc, văn bản Zalo, nhân lực theo tên cột và giá trị đã làm (chia đều, theo khối lượng, thủ công, bỏ phát sinh). `test/estimate.test.js` chạy tự kiểm tra của bộ chuyển dự toán. `test/apps-script.test.js` dùng SpreadsheetApp, DriveApp, PropertiesService và CacheService giả, không ghi lên Google Sheet hay Drive thật; test này kiểm tra thêm `report`, `manualProgress`, `tienDoGiaTri`, `chiPhi` (mã đúng, mã sai, khóa sau 5 lần, không lộ tiền khi không có mã) và đối chiếu kết quả với `common.js`. `test/common.test.js` kiểm tra hàm nhóm ảnh theo ngày.
+Mọi test dùng số tiền giả, không đọc dữ liệu thật. `test/stats.test.js` kiểm tra mốc thống kê, tốc độ, phân loại, danh sách đang làm/chờ nghiệm thu và sản lượng theo ngày. `test/report.test.js` kiểm tra % kế hoạch, tổng hợp công việc, văn bản Zalo, nhân lực theo tên cột và giá trị đã làm (chia đều, theo khối lượng, thủ công, bỏ phát sinh). `test/estimate.test.js` chạy tự kiểm tra của bộ chuyển dự toán và bộ chuyển PĐ1. `test/apps-script.test.js` dùng SpreadsheetApp, DriveApp, PropertiesService và CacheService giả, không ghi lên Google Sheet hay Drive thật; test này kiểm tra thêm `report`, `manualProgress`, `tienDoGiaTri`, `chiPhi` (mã đúng, mã sai, khóa sau 5 lần, không lộ tiền khi không có mã) và đối chiếu kết quả với `common.js`. `test/common.test.js` kiểm tra hàm nhóm ảnh theo ngày, dòng `CHUYEN-` và tổng hợp theo khu vực.
 
 ## Ghi chú
 

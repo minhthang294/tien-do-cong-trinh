@@ -32,6 +32,12 @@ test('vị trí không hợp lệ → null', () => {
   assert.equal(parsePosition('A-B-C'), null);
 });
 
+test('dầm dọc nhiều nhịp: F-1-11 → nối F-1 với F-11', () => {
+  assert.deepEqual(parsePosition('F-1-11'), { kind: 'beam', r1: 'F', c1: 1, r2: 'F', c2: 11 });
+  assert.deepEqual(parsePosition('F-28'), { kind: 'pile', row: 'F', axis: 28 });
+  assert.deepEqual(parsePosition('F-24-28'), { kind: 'beam', r1: 'F', c1: 24, r2: 'F', c2: 28 });
+});
+
 test('phân đoạn và mũi suy từ trục', () => {
   assert.equal(positionPd('A-1'), '1');
   assert.equal(positionPd('A-33'), '1');

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {
   buildData, buildDailyReports, latestReport, reportForDate, reportTypes, reportPeople,
   dailyWorkSummary, buildZaloText, plannedPercent, planPoints,
-  buildManualProgress, latestManualProgress, quantityMap, valueProgress,
+  buildManualProgress, latestManualProgress, quantityMap, valueProgress, norm,
 } = require('../common.js');
 
 const TODAY = '2026-11-30';
@@ -180,6 +180,15 @@ test('giá trị: mã thiếu khối lượng lấy trung bình nhóm', () => {
   // C3, C4 thiếu -> trung bình 20; tổng 80, đã xong C1 + C2 = 40
   const v = valueProgress(items, log, budget, { quantities: qty });
   assert.equal(v.done, 1000 * 40 / 80);
+});
+
+test('khối lượng cấu kiện: đọc thêm cột Đơn vị và Nguồn, bỏ dòng khối lượng 0', () => {
+  const qty = quantityMap({
+    headers: ['Mã', 'Công tác', 'Khối lượng', 'Đơn vị', 'Nguồn'],
+    rows: [['C1', steps[1], 12.5, 'm²', 'Bản vẽ'], ['C2', steps[1], 0, 'm²', 'Bản vẽ']],
+  });
+  assert.equal(qty.get('c1|' + norm(steps[1])), 12.5);
+  assert.equal(qty.has('c2|' + norm(steps[1])), false);
 });
 
 test('giá trị: chưa có dự toán thì pct null', () => {

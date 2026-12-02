@@ -20,7 +20,7 @@ const CHI_PHI_HEADERS = {
   'Dự toán': ['Hạng mục', 'Nhóm dự toán', 'STT', 'Công việc', 'Đơn vị', 'Khối lượng', 'Đơn giá', 'Thành tiền', 'Loại', 'Phân loại', 'Công tác', 'Cách tính'],
   'Hệ số': ['Khóa', 'Giá trị'],
   'Cấu hình': ['Khóa', 'Giá trị'],
-  'Khối lượng cấu kiện': ['Mã', 'Công tác', 'Khối lượng'],
+  'Khối lượng cấu kiện': ['Mã', 'Công tác', 'Khối lượng', 'Đơn vị', 'Nguồn'],
 };
 const PHOTO_ROOT = 'Ảnh tiến độ';
 const PHOTO_MAX = 10 * 1024 * 1024;

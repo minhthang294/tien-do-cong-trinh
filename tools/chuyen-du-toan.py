@@ -185,6 +185,15 @@ def summary_rows(rows):
     return out
 
 
+def coefficients(direct):
+    """Giá trong "gia thau" là giá cuối cùng (đã gồm VAT và nhà tạm)."""
+    total = direct['total'] or 0
+    return {
+        'Hệ số trước thuế': direct['before'] / total if total else 1,
+        'Hệ số sau thuế': 1,
+    }
+
+
 def reconcile(path, rows, unassigned):
     sh = xlrd.open_workbook(path).sheet_by_name('gia thau')
     bid_total = contract = discount = 0.0
@@ -216,19 +225,15 @@ def reconcile(path, rows, unassigned):
         rel = diff / value
         if closest is None or rel < closest['rel']:
             closest = {'ten': name, 'value': value, 'rel': rel}
-    if line_sum and direct['direct'] and abs(line_sum - direct['direct']) / direct['direct'] < 1e-6:
-        tax_note = 'Giá trong "gia thau" là chi phí trực tiếp: chưa gồm chi phí chung, thu nhập chịu thuế và VAT.'
-    elif line_sum and direct['before'] and abs(line_sum - direct['before']) / direct['before'] < 1e-6:
-        tax_note = 'Giá trong "gia thau" đã gồm chi phí chung và thu nhập chịu thuế, chưa gồm VAT.'
-    elif line_sum and direct['after'] and abs(line_sum - direct['after']) / direct['after'] < 1e-6:
-        tax_note = 'Giá trong "gia thau" đã gồm VAT.'
-    elif line_sum and direct['total'] and abs(line_sum - direct['total']) / direct['total'] < 1e-6:
-        tax_note = 'Giá trong "gia thau" đã gồm VAT và chi phí nhà tạm.'
+    if closest:
+        tax_note = (
+            'Giá trong "gia thau" là giá cuối cùng, đã gồm chi phí chung, thu nhập chịu thuế, '
+            'VAT và chi phí nhà tạm: tổng các dòng gần dòng TỔNG CỘNG của "THKP hạng mục" '
+            '(dòng gần nhất: %s, lệch %s%%).'
+            % (closest['ten'], round(closest['rel'] * 100, 3))
+        )
     else:
-        tax_note = ('Không xác định chắc chắn: tổng "gia thau" không khớp dòng tổng nào của '
-                    '"THKP hạng mục". Trong "gia thau" chỉ có đơn giá và thành tiền, không có cột '
-                    'chi phí chung, thu nhập chịu thuế hay VAT; nhiều khả năng đây là giá trực tiếp, '
-                    'nhưng cần đối chiếu lại phạm vi/hạng mục trước khi dùng hệ số.')
+        tax_note = 'Không đọc được dòng tổng của "THKP hạng mục" để đối chiếu thuế.'
     return {
         'lineSum': line_sum,
         'bidTotal': bid_total,
@@ -239,11 +244,7 @@ def reconcile(path, rows, unassigned):
         'thkp': direct,
         'closest': closest,
         'taxNote': tax_note,
-        'coefficients': {
-            'Hệ số trước thuế': direct['before'] / direct['direct'] if direct['direct'] else 1,
-            'Hệ số sau thuế': direct['after'] / direct['direct'] if direct['direct'] else 1,
-            'Hệ số tổng cộng': direct['total'] / direct['direct'] if direct['direct'] else 1,
-        },
+        'coefficients': coefficients(direct),
         'unassigned': unassigned,
     }
 
@@ -321,7 +322,9 @@ def self_test():
     assert classify('Dán vải sợi carbon', 'pile', 'Nhóm 2')[2] == PILE_STEPS[5]
     assert classify('Sơn UV bảo vệ sợi', 'beam', '')[2] == BEAM_STEPS[8]
     assert classify('Đào bùn', 'manual', '')[3] == 'Thủ công'
-    print('ok  tự kiểm tra cộng tổng và gán công tác')
+    c = coefficients({'before': 80.0, 'after': 90.0, 'total': 100.0})
+    assert c == {'Hệ số trước thuế': 0.8, 'Hệ số sau thuế': 1}
+    print('ok  tự kiểm tra cộng tổng, gán công tác và hệ số thuế')
 
 
 def main():

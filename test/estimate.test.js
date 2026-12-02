@@ -10,8 +10,20 @@ function test(name, fn) {
   catch (e) { console.error('FAIL ' + name + '\n     ' + e.message); process.exitCode = 1; }
 }
 
-test('chuyển dự toán: tự kiểm tra cộng tổng và gán công tác', () => {
+test('chuyển dự toán: tự kiểm tra cộng tổng, gán công tác và hệ số thuế', () => {
   const py = spawnSync('python', ['-I', path.join(__dirname, '..', 'tools', 'chuyen-du-toan.py'), '--self-test'], {
+    encoding: 'utf8',
+  });
+  if (py.error && py.error.code === 'ENOENT') {
+    console.log('bỏ qua: không có python trên máy này');
+    return;
+  }
+  assert.equal(py.status, 0, py.stderr || py.stdout);
+  assert.match(py.stdout, /ok/);
+});
+
+test('chuyển PD1: tự kiểm tra công thức DGKL coc và vị trí', () => {
+  const py = spawnSync('python', ['-I', path.join(__dirname, '..', 'tools', 'chuyen-pd1.py'), '--self-test'], {
     encoding: 'utf8',
   });
   if (py.error && py.error.code === 'ENOENT') {

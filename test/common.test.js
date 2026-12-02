@@ -1,7 +1,7 @@
 // Test đọc Sheet theo tên cột, tính tiến độ và tổng hợp. Chạy: node test/common.test.js
 const assert = require('node:assert/strict');
 const { buildData, derive, progressState, summarize, submissions, normalizeProjects, resolveProject, pageHref,
-  buildPhotos, groupPhotos, photosToday } = require('../common.js');
+  buildPhotos, groupPhotos, photosToday, groupPace, areaSummary } = require('../common.js');
 
 const TODAY = '2026-11-30';
 
@@ -278,6 +278,64 @@ test('ảnh: bỏ ảnh đã hủy, nhóm theo ngày mới nhất trước', () 
 test('ảnh: thiếu tab hoặc bảng rỗng trả về rỗng', () => {
   assert.deepEqual(buildPhotos(null), []);
   assert.deepEqual(buildPhotos({ headers: ['Ngày'], rows: [] }), []);
+});
+
+test('dòng CHUYEN- vẫn tính tiến độ nhưng không vào sản lượng ngày và tốc độ 7 ngày', () => {
+  const tables = {
+    cfg: {
+      headers: ['Khóa', 'Giá trị'],
+      rows: [['Ngày khởi công', '2026-11-01'], ['Hạn hoàn thành', '2026-12-31']],
+    },
+    ct: {
+      headers: ['Nhóm', 'Thứ tự', 'Công tác'],
+      rows: [['Cọc I', 1, 'Đục'], ['Cọc I', 2, 'Quét keo']],
+    },
+    dm: {
+      headers: ['Mã', 'Loại', 'Nhóm', 'Khu vực', 'Nguồn'],
+      rows: [
+        ['P1', 'Cọc', 'Cọc I', 'Phân đoạn 1', 'Thiết kế'],
+        ['P2', 'Cọc', 'Cọc I', 'Phân đoạn 1', 'Thiết kế'],
+      ],
+    },
+    nk: {
+      headers: ['Ngày', 'Mã cấu kiện', 'Công tác', 'Trạng thái', 'ID lần nhập'],
+      rows: [
+        ['2026-11-25', 'P1', 'Đục', 'Xong', 'CHUYEN-PD1'],
+        ['2026-11-26', 'P2', 'Đục', 'Xong', 'real-1'],
+      ],
+    },
+  };
+  const d = buildData(tables);
+  const s = summarize(d.items, d.log, d.cfg, '2026-11-30');
+  assert.equal(s.doneSteps, 2);
+  assert.equal(s.daily14.find(x => x.date === '2026-11-25').count, 0);
+  assert.equal(s.daily14.find(x => x.date === '2026-11-26').count, 1);
+  assert.ok(Math.abs(s.speed7 - 1 / 7) < 1e-9);
+  const pace = groupPace(derive(d.items, d.log), '2026-11-30', '2026-12-31');
+  assert.ok(Math.abs(pace[0].pace.actual - 1 / 7) < 1e-9);
+});
+
+test('tổng hợp theo khu vực: Phân đoạn 1, Cầu chính, Bunke xếp trước', () => {
+  const d = buildData(dapTables);
+  const areas = areaSummary(derive(d.items, d.log));
+  assert.deepEqual(areas.map(x => x.label), ['Cầu chính']);
+  assert.equal(areas[0].count, 3);
+  assert.ok(Math.abs(areas[0].pct - 1 / 3) < 1e-9);
+  const custom = areaSummary(derive([
+    { ma: 'A1', loai: 'Cọc', khu: '2', khuLabel: 'Cầu chính', steps: ['a', 'b'], nguon: 'Thiết kế' },
+    { ma: 'B1', loai: 'Cọc', khu: '3', khuLabel: 'Bunke', steps: ['a', 'b'], nguon: 'Thiết kế' },
+    { ma: 'C1', loai: 'Cọc', khu: '1', khuLabel: 'Phân đoạn 1', steps: ['a', 'b'], nguon: 'Thiết kế' },
+  ], [
+    { ngay: '2026-11-20', ma: 'A1', ten: 'a', tt: 'Xong' },
+    { ngay: '2026-11-20', ma: 'B1', ten: 'a', tt: 'Xong' },
+    { ngay: '2026-11-20', ma: 'B1', ten: 'b', tt: 'Xong' },
+    { ngay: '2026-11-20', ma: 'C1', ten: 'a', tt: 'Xong' },
+    { ngay: '2026-11-20', ma: 'C1', ten: 'b', tt: 'Xong' },
+  ]));
+  assert.deepEqual(custom.map(x => x.label), ['Phân đoạn 1', 'Cầu chính', 'Bunke']);
+  assert.deepEqual(custom.map(x => x.count), [1, 1, 1]);
+  assert.ok(Math.abs(custom[0].pct - 1) < 1e-9);
+  assert.ok(Math.abs(custom[2].pct - 1) < 1e-9);
 });
 
 console.log(`\n${passed} test xong.`);
