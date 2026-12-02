@@ -22,6 +22,7 @@ const catalog = [
   ['H3', 'Dầm', 'Dầm I.3', '1', '1', ''],
   ['H93', 'Dầm', 'Dầm vỡ', '1', '1', ''],
   ['DT1', 'Đệm tàu', 'Đệm tàu', '', '', 'Vị trí 1'],
+  ['F-66-67', 'Dầm', 'Dầm I.3', '1', '1', 'A-B-153'],
 ].map(([ma, loai, nhom, pd, mui, vt]) => ({ ma, loai, nhom, pd, mui, vt, steps: STEPS[nhom] }));
 
 const log = [
@@ -64,14 +65,33 @@ test('ngày 28/11 trám đầu cọc C1', () => {
   assert.deepEqual(rows(r), ['C1|Trám đầu cọc|Xong']);
 });
 
-test('nghiệm thu NT-12 C64 C65 → Hoàn thành toàn bộ', () => {
-  assert.deepEqual(rows(parse('nghiệm thu NT-12 C64 C65')),
-    ['C64|Hoàn thành toàn bộ|Xong|NT-12', 'C65|Hoàn thành toàn bộ|Xong|NT-12']);
+test('nghiệm thu thiếu công tác → lỗi, không lưu', () => {
+  const r = parse('nghiệm thu NT-12 C64 C65');
+  assert.deepEqual(r.rows, []);
+  assert.ok(r.errors.some(w => /công tác/i.test(w)), r.errors.join(' / '));
 });
 
-test('nghiệm thu kèm công tác', () => {
+test('nghiệm thu kèm công tác → Trạng thái Nghiệm thu', () => {
   assert.deepEqual(rows(parse('nghiệm thu trám đầu cọc NT-12 C65')),
-    ['C65|Trám đầu cọc|Xong|NT-12']);
+    ['C65|Trám đầu cọc|Nghiệm thu|NT-12']);
+});
+
+test('nghiệm thu bọc vỏ NT-31 C64 C65 → mỗi mã một dòng Nghiệm thu', () => {
+  assert.deepEqual(rows(parse('nghiệm thu bọc vỏ NT-31 C64 C65')),
+    ['C64|Nối tấm vỏ composite|Nghiệm thu|NT-31', 'C65|Nối tấm vỏ composite|Nghiệm thu|NT-31']);
+});
+
+test('nghiệm thu công tác chưa Xong → cảnh báo vàng', () => {
+  const r = parse('nghiệm thu bọc vỏ NT-31 C64');
+  assert.ok(r.rows[0].warn.includes('chưa ghi thi công xong'), r.rows[0].warn);
+});
+
+test('nghiệm thu công tác đã Xong → không cảnh báo', () => {
+  const done = progressState(catalog, log.concat([
+    { ma: 'C64', ten: 'Nối tấm vỏ composite', tt: 'Xong', ngay: '2026-11-29' },
+  ]));
+  const r = parseMessage('nghiệm thu bọc vỏ NT-31 C64', catalog, TODAY, done);
+  assert.equal(r.rows[0].warn, '');
 });
 
 test('từ khớp theo nhóm của từng mã', () => {
@@ -117,6 +137,24 @@ test('vị trí ngoài danh mục giữ được vị trí', () => {
   const r = parse('đục hà A-99');
   assert.equal(r.rows[0].known, false);
   assert.equal(r.rows[0].vt, 'A-99');
+});
+
+test('mã dầm có gạch vẫn đọc được', () => {
+  const r = parse('đục F-66-67');
+  assert.deepEqual(rows(r), ['F-66-67|Đục BT, tẩy gỉ|Xong']);
+  assert.equal(r.rows[0].known, true);
+});
+
+test('vị trí dầm A-B-153 quy về mã dầm', () => {
+  const r = parse('đục A-B-153');
+  assert.deepEqual(rows(r), ['F-66-67|Đục BT, tẩy gỉ|Xong']);
+  assert.equal(r.rows[0].vt, 'A-B-153');
+});
+
+test('vị trí dầm ngoài danh mục suy ra loại Dầm', () => {
+  const r = parse('đục A-152-153');
+  assert.equal(r.rows[0].known, false);
+  assert.equal(r.rows[0].loai, 'Dầm');
 });
 
 test('xong toàn bộ', () => {
@@ -186,9 +224,9 @@ test('hướng dẫn: hôm qua đục hà C1', () => {
   assert.deepEqual(rows(r), ['C1|Đục hà, mài vệ sinh|Xong']);
 });
 
-test('hướng dẫn: nghiệm thu NT-12 C64 C65', () => {
-  assert.deepEqual(rows(parse('nghiệm thu NT-12 C64 C65')),
-    ['C64|Hoàn thành toàn bộ|Xong|NT-12', 'C65|Hoàn thành toàn bộ|Xong|NT-12']);
+test('hướng dẫn: nghiệm thu bọc vỏ NT-31 C64 C65', () => {
+  assert.deepEqual(rows(parse('nghiệm thu bọc vỏ NT-31 C64 C65')),
+    ['C64|Nối tấm vỏ composite|Nghiệm thu|NT-31', 'C65|Nối tấm vỏ composite|Nghiệm thu|NT-31']);
 });
 
 test('hướng dẫn: đục hà C999 là mã ngoài danh mục', () => {
@@ -199,6 +237,26 @@ test('hướng dẫn: đục hà C999 là mã ngoài danh mục', () => {
 
 test('hướng dẫn: gõ không dấu', () => {
   assert.deepEqual(rows(parse('duc ha C65')), ['C65|Đục hà, mài vệ sinh|Xong']);
+});
+
+const dapBeam = {
+  ma: 'F-66-67', loai: 'Dầm', nhom: 'Dầm', vt: '',
+  steps: ['Đục BT, xử lý cốt thép', 'Quét keo epoxy liên kết', 'Lắp ván khuôn, hệ đỡ', 'Bơm vữa',
+    'Tháo ván khuôn, trám vá lỗ vữa', 'Mài vệ sinh trước dán sợi', 'Dán sợi', 'Quét epoxy bảo vệ', 'Sơn UV'],
+};
+const parseDap = text => parseMessage(text, [dapBeam], TODAY);
+
+test('DAP: dán sợi chọn bước Dán sợi, không chọn Mài vệ sinh trước dán sợi', () => {
+  assert.equal(parseDap('dán sợi F-66-67').rows[0].ten, 'Dán sợi');
+});
+
+test('DAP: tháo ván khuôn chọn đúng bước tháo', () => {
+  assert.equal(parseDap('tháo ván khuôn F-66-67').rows[0].ten, 'Tháo ván khuôn, trám vá lỗ vữa');
+});
+
+test('DAP: epoxy bảo vệ chọn đúng bước bảo vệ', () => {
+  assert.equal(parseDap('epoxy bảo vệ F-66-67').rows[0].ten, 'Quét epoxy bảo vệ');
+  assert.equal(parseDap('quét epoxy bảo vệ F-66-67').rows[0].ten, 'Quét epoxy bảo vệ');
 });
 
 console.log(`\n${passed} test xong.`);

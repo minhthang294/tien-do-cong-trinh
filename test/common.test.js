@@ -1,0 +1,258 @@
+// Test đọc Sheet theo tên cột, tính tiến độ và tổng hợp. Chạy: node test/common.test.js
+const assert = require('node:assert/strict');
+const { buildData, derive, progressState, summarize, submissions, normalizeProjects, resolveProject, pageHref } = require('../common.js');
+
+const TODAY = '2026-11-30';
+
+const ptTables = {
+  cfg: {
+    headers: ['Khóa', 'Giá trị'],
+    rows: [['Tên công trình', 'PTSC Đình Vũ'], ['Ngày khởi công', '2026-01-01'], ['Hạn hoàn thành', '2026-12-31']],
+  },
+  ct: {
+    headers: ['Nhóm', 'Thứ tự', 'Công tác'],
+    rows: [
+      ['Cọc I.1', 1, 'Đục hà, mài vệ sinh'],
+      ['Cọc I.1', 2, 'Quét keo, phun cát'],
+      ['Cọc I.1', 3, 'Nối tấm vỏ composite'],
+      ['Dầm I.1', 1, 'Mài vệ sinh'],
+      ['Dầm I.1', 2, 'Quét epoxy'],
+    ],
+  },
+  dm: {
+    headers: ['Mã', 'Loại', 'Nhóm', 'Phân đoạn', 'Mũi', 'Vị trí', 'Nguồn', 'Ghi chú'],
+    rows: [
+      ['C64', 'Cọc', 'Cọc I.1', '1', '1', 'A-33', 'Thiết kế', ''],
+      ['C65', 'Cọc', 'Cọc I.1', '1', '1', 'A-31', 'Thiết kế', ''],
+      ['H1', 'Dầm', 'Dầm I.1', '1', '1', '', 'Thiết kế', ''],
+      ['C99', 'Cọc', 'Cọc I.1', '1', '1', 'A-99', 'Phát sinh', ''],
+    ],
+  },
+  nk: {
+    headers: ['Ngày', 'Mã cấu kiện', 'Công tác', 'Trạng thái', 'Số BBNT', 'Người nhập', 'Ghi chú', 'ID lần nhập', 'Thời điểm nhập', 'Hủy'],
+    rows: [
+      ['2026-11-20', 'C64', 'Đục hà, mài vệ sinh', 'Xong', '', 'An', '', 's1', '2026-11-20 08:00:00', ''],
+      ['2026-11-24', 'C64', 'Quét keo, phun cát', 'Đang làm', '', 'An', '', 's2', '2026-11-24 09:00:00', ''],
+      ['2026-11-25', 'C64', 'Đục hà, mài vệ sinh', 'Nghiệm thu', 'NT-1', 'Bình', '', 's3', '2026-11-25 10:00:00', ''],
+      ['2026-11-26', 'C65', 'Đục hà, mài vệ sinh', 'Xong', '', 'An', '', 's4', '2026-11-26 07:00:00', ''],
+      ['2026-11-27', 'C65', 'Quét keo, phun cát', 'Xong', '', 'An', '', 's5', '2026-11-27 07:00:00', ''],
+      ['2026-11-28', 'H1', 'Mài vệ sinh', 'Xong', '', 'An', '', 's6', '2026-11-28 07:00:00', ''],
+      ['2026-11-29', 'C99', 'Đục hà, mài vệ sinh', 'Xong', '', 'An', '', 's7', '2026-11-29 07:00:00', ''],
+      ['2026-11-30', 'C64', 'Quét keo, phun cát', 'Hủy', '', 'An', '', 's8', '2026-11-30 07:00:00', ''],
+      ['2026-11-30', 'H1', 'Quét epoxy', 'Xong', '', 'An', '', 's9', '2026-11-30 07:00:00', ''],
+    ],
+  },
+};
+
+const dapTables = {
+  cfg: {
+    headers: ['Khóa', 'Giá trị'],
+    rows: [['Tên công trình', 'DAP PD2'], ['Ngày khởi công', '2026-02-01'], ['Hạn hoàn thành', '2026-12-31']],
+  },
+  ct: {
+    headers: ['Nhóm', 'Thứ tự', 'Công tác'],
+    rows: [
+      ['Cọc I', 1, 'Đục BT, tẩy gỉ, vệ sinh'],
+      ['Cọc I', 2, 'Lăn keo epoxy, xoa cát'],
+      ['Dầm I', 1, 'Đục BT, xử lý cốt thép'],
+      ['Dầm I', 2, 'Quét keo epoxy liên kết'],
+    ],
+  },
+  dm: {
+    headers: ['Mã', 'Loại', 'Nhóm', 't (cm)', 'Khu vực', 'Nguồn', 'Ghi chú'],
+    rows: [
+      ['I49', 'Cọc', 'Cọc I', '80', 'Cầu chính', 'Thiết kế', ''],
+      ['I55', 'Cọc', 'Cọc I', '80', 'Cầu chính', 'Thiết kế', ''],
+      ['F-66-67', 'Dầm', 'Dầm I', '', 'Cầu chính', 'Thiết kế', ''],
+      ['I99', 'Cọc', 'Cọc I', '80', 'Cầu chính', 'Phát sinh ngoài thiết kế', ''],
+    ],
+  },
+  nk: {
+    headers: ['ID lần nhập', 'Thời điểm nhập', 'Ngày', 'Mã', 'Loại', 'Mã CT', 'Công tác', 'Trạng thái', 'Số BBNT', 'Người nhập', 'Ghi chú', 'Hủy'],
+    rows: [
+      ['d1', '2026-11-20 08:00:00', '2026-11-20', 'I49', 'Cọc', 'DUC', 'Đục BT, tẩy gỉ, vệ sinh', 'Bắt đầu', '', 'An', '', ''],
+      ['d2', '2026-11-21 08:00:00', '2026-11-21', 'I49', 'Cọc', 'DUC', 'Đục BT, tẩy gỉ, vệ sinh', 'Xong', '', 'An', '', ''],
+      ['d3', '2026-11-22 08:00:00', '2026-11-22', 'I49', 'Cọc', 'EPOXY', 'Lăn keo epoxy, xoa cát', 'Nghiệm thu', 'NT-9', 'An', '', ''],
+      ['d4', '2026-11-23 08:00:00', '2026-11-23', 'F-66-67', 'Dầm', 'DUC', 'Đục BT, xử lý cốt thép', 'Xong', '', 'Bình', '', ''],
+      ['d5', '2026-11-24 08:00:00', '2026-11-24', 'I99', 'Cọc', 'DUC', 'Đục BT, tẩy gỉ, vệ sinh', 'Xong', '', 'An', '', ''],
+      ['d6', '2026-11-25 08:00:00', '2026-11-25', 'I55', 'Cọc', 'DUC', 'Đục BT, tẩy gỉ, vệ sinh', 'Bắt đầu', '', 'An', '', ''],
+      ['old', '2026-11-26 08:00:00', '2026-11-26', 'I49', 'Cọc', 'DUC', 'Đục BT, tẩy gỉ, vệ sinh', 'Xong', '', 'An', '', 'Đã hủy'],
+    ],
+  },
+};
+
+let passed = 0;
+function test(name, fn) {
+  try { fn(); passed++; console.log('ok  ' + name); }
+  catch (e) { console.error('FAIL ' + name + '\n     ' + e.message); process.exitCode = 1; }
+}
+
+test('đọc PTSC theo tên cột, giữ nhãn Phân đoạn', () => {
+  const d = buildData(ptTables);
+  const c64 = d.items.find(x => x.ma === 'C64');
+  assert.equal(c64.khu, '1');
+  assert.equal(c64.khuLabel, 'Phân đoạn 1');
+  assert.equal(c64.vt, 'A-33');
+  assert.equal(c64.steps.length, 3);
+  assert.equal(d.log.length, 8); // dòng Hủy bị bỏ
+  assert.equal(d.allLog.length, 9); // vẫn giữ để hiện "5 lần nhập gần nhất"
+  assert.equal(d.allLog.some(r => r.id === 's8'), true);
+});
+
+test('tiến độ PTSC: ngày bắt đầu/xong, nghiệm thu, phát sinh', () => {
+  const d = buildData(ptTables);
+  const its = derive(d.items, d.log);
+  const c64 = its.find(x => x.ma === 'C64');
+  assert.equal(c64.level, 1);
+  assert.deepEqual([...c64.done], [0]);
+  assert.deepEqual([...c64.doing], [1]);
+  assert.equal(c64.st[0].bd, '2026-11-20');
+  assert.equal(c64.st[0].xong, '2026-11-20');
+  assert.equal(c64.st[0].bbnt.has('NT-1'), true);
+  assert.equal(c64.st[1].bd, '2026-11-24');
+  assert.equal(c64.accepted.has(0), true);
+  const c65 = its.find(x => x.ma === 'C65');
+  assert.equal(c65.level, 2);
+  assert.equal(c65.st[0].bd, '2026-11-26'); // Xong không có Đang làm thì BĐ = ngày xong
+  assert.equal(c65.st[0].xong, '2026-11-26');
+  assert.equal(c65.st[1].xong, '2026-11-27');
+  const extra = its.find(x => x.ma === 'C99');
+  assert.equal(extra.phatSinh, true);
+  const h1 = its.find(x => x.ma === 'H1');
+  assert.equal(h1.st[1].xong, '2026-11-30');
+});
+
+test('đọc DAP theo tên cột khác thứ tự, hiểu Bắt đầu như Đang làm', () => {
+  const d = buildData(dapTables);
+  const i49 = d.items.find(x => x.ma === 'I49');
+  assert.equal(i49.loai, 'Cọc');
+  assert.equal(i49.nhom, 'Cọc I');
+  assert.equal(i49.khu, 'Cầu chính');
+  assert.equal(i49.t, '80');
+  assert.equal(d.items.find(x => x.ma === 'F-66-67').loai, 'Dầm');
+  assert.equal(d.items.find(x => x.ma === 'I99').phatSinh, true);
+  assert.equal(d.log.length, 6); // dòng Hủy = Đã hủy bị bỏ
+
+  const its = derive(d.items, d.log);
+  const i49s = its.find(x => x.ma === 'I49');
+  assert.equal(i49s.level, 1);
+  assert.equal(i49s.doing.size, 0); // Bắt đầu rồi Xong
+  assert.equal(i49s.st[0].bd, '2026-11-20');
+  assert.equal(i49s.st[0].xong, '2026-11-21');
+  assert.equal(i49s.st[1].bbnt.has('NT-9'), true);
+  assert.equal(i49s.accepted.has(1), true);
+
+  const i55 = its.find(x => x.ma === 'I55');
+  assert.deepEqual([...i55.doing], [0]);
+  assert.equal(i55.st[0].bd, '2026-11-25');
+  assert.equal(i55.level, 0);
+});
+
+test('tổng hợp: % chỉ tính thiết kế, phát sinh tách riêng', () => {
+  const d = buildData(ptTables);
+  const s = summarize(d.items, d.log, d.cfg, TODAY);
+  assert.equal(s.design.length, 3);
+  assert.equal(s.extra.length, 1);
+  assert.equal(s.totalSteps, 8);
+  assert.equal(s.doneSteps, 5);
+  assert.ok(Math.abs(s.pct - 2 / 3) < 1e-9, String(s.pct));
+  assert.equal(s.accepted, 1);
+  assert.deepEqual(s.bbnt, ['NT-1']);
+  assert.equal(s.deadline, '2026-12-31');
+  assert.equal(s.daysLeft, 31);
+  assert.equal(s.behind, false);
+});
+
+test('tổng hợp: sản lượng 14 ngày và lần nhập mới nhất hôm nay', () => {
+  const d = buildData(ptTables);
+  const s = summarize(d.items, d.log, d.cfg, TODAY);
+  assert.equal(s.daily14.length, 14);
+  const count = date => s.daily14.find(x => x.date === date).count;
+  assert.equal(count('2026-11-20'), 1);
+  assert.equal(count('2026-11-27'), 1);
+  assert.equal(count('2026-11-29'), 1);
+  assert.equal(count('2026-11-30'), 1);
+  assert.equal(count('2026-11-18'), 0);
+  assert.equal(s.latest.id, 's9');
+  assert.equal(s.latest.nguoi, 'An');
+  assert.equal(s.latest.ngay, '2026-11-30');
+  assert.equal(s.latest.today, true);
+});
+
+test('tổng hợp DAP: phát sinh không vào % thiết kế', () => {
+  const d = buildData(dapTables);
+  const s = summarize(d.items, d.log, d.cfg, TODAY);
+  assert.equal(s.design.length, 3);
+  assert.equal(s.extra.length, 1);
+  assert.equal(s.totalSteps, 6);
+  assert.equal(s.doneSteps, 2);
+  assert.ok(Math.abs(s.pct - 1 / 3) < 1e-9, String(s.pct));
+  assert.equal(s.accepted, 1);
+  assert.deepEqual(s.bbnt, ['NT-9']);
+});
+
+test('lần nhập: gom theo ID, lấy mới nhất, đánh dấu hôm nay', () => {
+  const d = buildData(ptTables);
+  const groups = submissions(d.log, TODAY);
+  assert.equal(groups.length, 8);
+  const latest = groups.find(g => g.id === 's9');
+  assert.equal(latest.rows.length, 1);
+  assert.equal(latest.today, true);
+});
+
+test('PTSC cũ 7 cột: ID trong Ghi chú, Trạng thái Hủy bị bỏ qua', () => {
+  const old = {
+    cfg: ptTables.cfg, ct: ptTables.ct, dm: ptTables.dm,
+    nk: {
+      headers: ['Ngày', 'Mã cấu kiện', 'Công tác', 'Trạng thái', 'Số BBNT', 'Người nhập', 'Ghi chú'],
+      rows: [
+        ['2026-11-20', 'C64', 'Đục hà, mài vệ sinh', 'Xong', '', 'An', '#nhap:legacy1'],
+        ['2026-11-21', 'C65', 'Đục hà, mài vệ sinh', 'Hủy', '', 'An', ''],
+        ['2026-11-22', 'C65', 'Đục hà, mài vệ sinh', 'Xong', '', 'An', '#nhap:legacy2'],
+      ],
+    },
+  };
+  const d = buildData(old);
+  assert.equal(d.log.length, 2);
+  assert.equal(d.allLog.length, 3);
+  assert.deepEqual(d.log.map(r => r.id), ['legacy1', 'legacy2']);
+  assert.equal(d.allLog[1].tt, 'Hủy');
+  assert.equal(d.log.find(r => r.ma === 'C65').ngay, '2026-11-22');
+});
+
+test('tiến độ không đổi khi có dòng Hủy ở cột Hủy', () => {
+  const d = buildData(ptTables);
+  const clean = d.log.filter(r => r.id !== 's9');
+  const its = derive(d.items, clean);
+  assert.equal(its.find(x => x.ma === 'H1').level, 1);
+});
+
+test('progressState trả level/doing/done giữ tương thích parser', () => {
+  const d = buildData(ptTables);
+  const st = progressState(d.items, d.log);
+  const c64 = st.get('c64');
+  assert.equal(c64.level, 1);
+  assert.deepEqual([...c64.doing], [1]);
+  assert.deepEqual([...c64.done], [0]);
+});
+
+test('projects.json: nhận object có script dùng chung hoặc mảng cũ', () => {
+  const a = normalizeProjects({ script: 'https://x', projects: [{ slug: 'a', sheet: 's1' }] });
+  assert.equal(a.script, 'https://x');
+  assert.equal(a.projects.length, 1);
+  const b = normalizeProjects([{ slug: 'b', sheet: 's2' }]);
+  assert.equal(b.script, '');
+  assert.equal(b.projects[0].slug, 'b');
+});
+
+test('chọn công trình theo p hoặc sheet; thiếu/sai p thì không có', () => {
+  const projects = [{ slug: 'ptsc', ten: 'PTSC', sheet: 's1' }, { slug: 'dap', ten: 'DAP', sheet: '' }];
+  assert.equal(resolveProject(projects, '?p=ptsc').sheet, 's1');
+  assert.equal(resolveProject(projects, '?p=missing'), null);
+  assert.equal(resolveProject(projects, '?p=missing&sheet=s9').direct, true);
+  assert.equal(resolveProject(projects, '?sheet=s9').sheet, 's9');
+  assert.equal(pageHref('du-an.html', projects[0]), 'du-an.html?p=ptsc');
+  assert.equal(pageHref('nhap.html', { slug: '', sheet: 's9', direct: true }), 'nhap.html?sheet=s9');
+});
+
+console.log(`\n${passed} test xong.`);

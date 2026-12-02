@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tiến độ công trình</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1f2937;--mut:#5f6773;--line:#e5e7eb;--brand:#0f4c81;--none:#d5dbe3;--doing:#eda100;--done:#008300;--p:#2a78d6;--bad:#b91c1c;--badbg:#fee2e2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.hero{background:linear-gradient(135deg,#0f4c81,#1f7a8c);color:#fff;padding:26px 0 60px}
+.hero h1{margin:6px 0 4px;font-size:clamp(21px,3.2vw,31px)}
+.hero p{margin:0;opacity:.92}
+.badge{display:inline-block;background:rgba(255,255,255,.18);border-radius:99px;padding:3px 12px;font-size:13px}
+.badge.warn{background:#fde68a;color:#7c2d12}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.entry{color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.38);border-radius:99px;padding:5px 14px;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
+.entry:hover{background:rgba(255,255,255,.3)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:-40px 0 20px}
+.kpi,.card{background:var(--card);border-radius:14px;box-shadow:0 2px 10px rgba(15,76,129,.09)}
+.kpi{padding:14px 18px}
+.kpi .l,.kpi .n{font-size:13px;color:var(--mut)}
+.kpi .v{font-size:32px;font-weight:700;color:var(--brand)}
+.kpi .v small{font-size:17px;color:var(--mut)}
+.card{padding:18px 20px;margin-bottom:20px;min-width:0}
+.card h2{margin:0 0 4px;font-size:18px;color:var(--brand)}
+.d{margin:0 0 12px;color:var(--mut);font-size:13.5px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin-bottom:8px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px}
+.row{display:grid;grid-template-columns:170px 1fr 170px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.track{display:flex;gap:2px;height:20px;background:#eef1f5;border-radius:5px;overflow:hidden}
+.track i{display:block;height:100%}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:#f8fafc;color:var(--mut);position:sticky;top:0}
+td.h{text-align:center}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+select,input{padding:6px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;background:#fff}
+.map{overflow-x:auto}.map svg{min-width:900px;width:100%;height:auto;display:block}
+.cols{display:flex;gap:6px;align-items:flex-end;height:150px;overflow-x:auto}
+.col{flex:1 0 34px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px}
+.col i{width:100%;max-width:34px;background:var(--p);border-radius:4px 4px 0 0}
+.col.today i{background:var(--brand)}
+#warn{border-left:5px solid var(--doing)}
+#accept{border-left:5px solid #7c3aed}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{background:#eef2f7;border-radius:8px;padding:3px 8px;font-size:13px}
+.chip.nt{background:#ede9fe;color:#5b21b6;font-weight:700}
+.chip.ps{border:1px dashed #111}
+.err{background:var(--badbg);color:var(--bad);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px}
+footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 0 30px}
+a{color:var(--brand)}
+@media(max-width:700px){.row{grid-template-columns:110px 1fr 110px;font-size:12.5px}.card{padding:15px 13px}}
+</style>
+</head>
+<body>
+<div class="hero"><div class="wrap">
+  <div class="hero-top"><span class="badge" id="badge">Đang tải sổ tiến độ…</span><a class="entry" id="entry" href="nhap.html">Nhập tiến độ →</a></div>
+  <h1 id="title">Tiến độ công trình</h1>
+  <p id="desc"></p>
+</div></div>
+<div class="wrap" id="main" hidden>
+  <div class="kpis" id="kpis"></div>
+  <div class="card" id="warn" hidden><h2>Dòng nhật ký chưa được tính</h2><p class="d">Sửa trong sổ rồi tải lại trang.</p><div id="warnlist"></div></div>
+  <div class="card"><h2>Tiến độ theo hạng mục</h2>
+    <p class="d">Thanh chia số cấu kiện theo tình trạng. Phần trăm là trung bình số bước đã xong của từng cấu kiện, chỉ tính cấu kiện thiết kế; phát sinh tính riêng.</p>
+    <div class="legend" id="leg1"></div><div id="groups"></div></div>
+  <div class="card"><h2>Hạng mục theo khu vực</h2><p class="d">Phần trăm bước đã xong và số cấu kiện thiết kế. Khu vực đọc từ cột Khu vực hoặc Phân đoạn.</p><div class="tw"><table id="matrix"></table></div></div>
+  <div class="card"><h2>Số cấu kiện đã qua từng bước</h2><p class="d">Ghi bước sau được hiểu là các bước trước đã xong.</p>
+    <div class="filters"><select id="sg" aria-label="Hạng mục"></select></div><div id="steps"></div></div>
+  <div class="card"><h2>Mặt bằng</h2><p class="d">Vẽ từ cột Vị trí và Khu vực. Cọc là điểm; dầm nối hai cọc. Cấu kiện không có vị trí được liệt kê bên dưới.</p>
+    <div class="legend" id="leg2"></div><div class="map" id="map"></div><p class="d" id="mapnote"></p></div>
+  <div class="card"><h2>Sản lượng theo ngày</h2><p class="d">Số công tác ghi “Xong” mỗi ngày trong 14 ngày gần nhất.</p><div class="cols" id="cols"></div></div>
+  <div class="card" id="accept"><h2>Nghiệm thu</h2><p class="d">Số công tác đã nghiệm thu và danh sách BBNT. Nghiệm thu không tự đánh dấu công tác đã Xong.</p><div id="acceptBox"></div></div>
+  <div class="card" id="extra" hidden><h2>Phát sinh</h2><p class="d">Cấu kiện Nguồn = Phát sinh, không tính vào tiến độ chính.</p><div id="extraBox"></div></div>
+  <div class="card"><h2>Chi tiết cấu kiện</h2>
+    <div class="filters">
+      <input id="q" placeholder="Tìm mã…" aria-label="Tìm mã">
+      <select id="fg" aria-label="Hạng mục"><option value="">Tất cả hạng mục</option></select>
+      <select id="fa" aria-label="Khu vực"><option value="">Tất cả khu vực</option></select>
+      <select id="fs" aria-label="Tình trạng"><option value="">Tất cả tình trạng</option></select>
+    </div>
+    <p class="d" id="count"></p>
+    <div class="tw"><table><thead><tr><th>Mã</th><th>Loại</th><th>Hạng mục</th><th>Khu vực</th><th>Vị trí</th><th>Nguồn</th><th>Tình trạng</th><th>Bước</th><th>Công tác hiện tại</th><th>Bắt đầu</th><th>Xong</th><th>Cập nhật</th><th>BBNT</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+  <footer>Nguồn: <a id="src" target="_blank" rel="noopener">sổ tiến độ (Google Sheet)</a>. Tải lại trang để lấy số liệu mới. Danh mục cấu kiện cần đối chiếu trước khi dùng để nghiệm thu, thanh toán.</footer>
+</div>
+<script src="common.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const TODAY = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  const fd = s => s ? String(s).split('-').reverse().join('/') : '';
+  const pc = p => p > 0 && p < .01 ? '<1%' : Math.floor(p * 100 + 1e-9) + '%';
+  const avg = a => a.length ? a.reduce((s, x) => s + x.pct, 0) / a.length : 0;
+  const nat = (a, b) => a.ma.localeCompare(b.ma, 'vi', { numeric: true });
+  let CTX = null, DATA = null, SUM = null;
+  const COLORS = ['var(--none)', 'var(--doing)', 'var(--done)'];
+
+  function setBadge(text, warn) {
+    $('badge').textContent = text;
+    $('badge').className = 'badge' + (warn ? ' warn' : '');
+  }
+  function errorBox(text) {
+    setBadge(text, true);
+    $('desc').textContent = '';
+    $('main').hidden = true;
+  }
+  function avgPct(list) { return avg(list); }
+  function stateOf(it) {
+    if (it.level === it.steps.length) return 2;
+    return it.level || it.doing.size ? 1 : 0;
+  }
+  function statusText(it) {
+    const s = it.level === it.steps.length ? 'Hoàn thành' : it.level || it.doing.size ? 'Đang thi công' : 'Chưa bắt đầu';
+    return s + (it.accepted.size ? ' · đã nghiệm thu' : '');
+  }
+  function currentStep(it) {
+    if (it.level >= it.steps.length) return '—';
+    const idx = Math.min(it.level, it.steps.length - 1);
+    return it.steps[idx] || '—';
+  }
+  function currentDates(it) {
+    if (it.level >= it.steps.length) {
+      const last = it.st[it.st.length - 1] || {};
+      return { bd: last.bd || '', xong: last.xong || '' };
+    }
+    const idx = Math.min(it.level, it.steps.length - 1);
+    return it.st[idx] || { bd: '', xong: '' };
+  }
+  function fillOf(it) {
+    const s = stateOf(it);
+    return s === 2 ? ['#008300', '#fff'] : s === 1 ? (it.doing.size ? ['#eda100', '#1f2937'] : ['#2a78d6', '#fff']) : ['#d5dbe3', '#1f2937'];
+  }
+
+  function kpi(label, value, total, note) {
+    $('kpis').insertAdjacentHTML('beforeend', `<div class="kpi"><div class="l">${esc(label)}</div><div class="v">${value}<small>${esc(total || '')}</small></div><div class="n">${esc(note || '')}</div></div>`);
+  }
+
+  function renderKpis() {
+    const s = SUM;
+    kpi('Tiến độ chung', pc(s.pct), '', `Trung bình ${s.design.length} cấu kiện thiết kế`);
+    const types = [...new Set(s.design.map(x => x.loai))];
+    types.forEach(t => {
+      const a = s.design.filter(x => x.loai === t);
+      const done = a.filter(x => x.level === x.steps.length).length;
+      const doing = a.filter(x => x.level < x.steps.length && (x.level || x.doing.size)).length;
+      kpi(t + ' đã xong', done, ' / ' + a.length, `${doing} đang thi công · ${pc(avgPct(a))}`);
+    });
+    if (s.daysLeft == null) kpi('Hạn hoàn thành', '—', '', 'Chưa ghi trong Cấu hình');
+    else kpi(s.daysLeft >= 0 ? 'Còn lại' : 'Quá hạn', Math.abs(s.daysLeft), ' ngày', 'Hạn ' + fd(s.deadline) + (s.start ? ' · khởi công ' + fd(s.start) : ''));
+    kpi('Nghiệm thu', s.accepted, '', s.bbnt.length ? 'BBNT: ' + s.bbnt.join(', ') : 'Chưa có BBNT');
+    if (s.extra.length) {
+      const done = s.extra.filter(x => x.level === x.steps.length).length;
+      kpi('Phát sinh', done, ' / ' + s.extra.length, 'Tính riêng, không vào tiến độ chính');
+    }
+  }
+
+  function renderWarnings() {
+    const list = (DATA.warnings || []).slice();
+    if (!list.length) return;
+    $('warn').hidden = false;
+    $('warnlist').innerHTML = list.slice(0, 40).map(w => `<div>${esc(w)}</div>`).join('')
+      + (list.length > 40 ? `<div>… và ${list.length - 40} dòng khác</div>` : '');
+  }
+
+  function renderGroups() {
+    const s = SUM;
+    $('leg1').innerHTML = [['Chưa làm', COLORS[0]], ['Đang thi công', COLORS[1]], ['Xong', COLORS[2]]]
+      .map(([l, c]) => `<span><i class="sw" style="background:${c}"></i>${l}</span>`).join('');
+    const names = [...new Set(s.design.map(x => x.nhom))];
+    $('groups').innerHTML = names.map(g => {
+      const a = s.design.filter(x => x.nhom === g);
+      const track = [2, 1, 0].map(st => {
+        const n = a.filter(x => stateOf(x) === st).length;
+        return n ? `<i style="flex:${n} 0 0;background:${COLORS[st]}" title="${st === 0 ? 'Chưa làm' : st === 1 ? 'Đang thi công' : 'Xong'}: ${n}"></i>` : '';
+      }).join('');
+      return `<div class="row"><b>${esc(g)}</b><div class="track">${track}</div><span class="num">${a.filter(x => stateOf(x) === 2).length}/${a.length} xong · ${pc(avgPct(a))}</span></div>`;
+    }).join('') || '<p class="d">Chưa có cấu kiện thiết kế.</p>';
+  }
+
+  function renderMatrix() {
+    const s = SUM;
+    const groups = [...new Set(s.design.map(x => x.nhom))];
+    const areas = [...new Set(s.design.map(x => x.khuLabel || 'Chưa có khu vực'))];
+    const cell = a => {
+      if (!a.length) return '<td class="h">–</td>';
+      const p = avgPct(a);
+      return `<td class="h" style="background:rgba(42,120,214,${(p * .85).toFixed(2)});color:${p > .6 ? '#fff' : 'inherit'}">${pc(p)} (${a.length})</td>`;
+    };
+    const cols = areas.map(a => [a, x => (x.khuLabel || 'Chưa có khu vực') === a]).concat([['Tổng', () => true]]);
+    $('matrix').innerHTML = `<thead><tr><th>Hạng mục</th>${cols.map(c => `<th>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>`
+      + groups.map(g => `<tr><td><b>${esc(g)}</b></td>${cols.map(([, f]) => cell(s.design.filter(x => x.nhom === g && f(x)))).join('')}</tr>`).join('')
+      + `</tbody>`;
+  }
+
+  function renderSteps() {
+    const s = SUM;
+    const names = [...new Set(s.design.map(x => x.nhom))];
+    $('sg').innerHTML = names.map(g => `<option>${esc(g)}</option>`).join('');
+    const draw = () => {
+      const g = $('sg').value, a = s.design.filter(x => x.nhom === g);
+      const steps = a.length ? a[0].steps : [];
+      $('steps').innerHTML = steps.map((n, i) => {
+        const v = a.filter(x => x.level > i).length;
+        return `<div class="row"><span>${i + 1}. ${esc(n)}</span><div class="track"><i style="width:${a.length ? v / a.length * 100 : 0}%;background:var(--p)"></i></div><span class="num">${v}/${a.length}</span></div>`;
+      }).join('') || '<p class="d">Chưa có dữ liệu.</p>';
+    };
+    $('sg').onchange = draw; draw();
+  }
+
+  function drawMap() {
+    const s = SUM;
+    $('leg2').innerHTML = [['Chưa làm', COLORS[0]], ['Đang thi công', COLORS[1]], ['Xong', COLORS[2]], ['Phát sinh', 'dashed']]
+      .map(([l, c]) => `<span><i class="sw" style="background:${c === 'dashed' ? 'transparent' : c};${c === 'dashed' ? 'border:1.5px dashed #111' : ''}"></i>${l}</span>`).join('');
+    const blocks = layoutMap(s.items);
+    if (!blocks.length) { $('map').innerHTML = '<p class="d">Danh mục chưa có cấu kiện.</p>'; $('mapnote').textContent = ''; return; }
+    const NS = 'http://www.w3.org/2000/svg';
+    const sv = (t, a, txt) => {
+      const e = document.createElementNS(NS, t);
+      for (const k in a) e.setAttribute(k, a[k]);
+      if (txt != null) e.textContent = txt;
+      return e;
+    };
+    const unplaced = [];
+    const svg = sv('svg', { role: 'img', 'aria-label': 'Mặt bằng tiến độ' });
+    let oy = 0;
+    const W = 1000, x0 = 55, rowH = 25, head = 30, axisH = 26;
+    blocks.forEach(b => {
+      const axisCount = Math.max(1, b.axes.length);
+      const span = W - x0 - 30;
+      const dx = axisCount > 1 ? span / (axisCount - 1) : span;
+      const X = a => x0 + (b.axes.indexOf(a) >= 0 ? b.axes.indexOf(a) : 0) * dx;
+      const H = head + Math.max(1, b.rows.length) * rowH + axisH;
+      svg.append(sv('text', { x: 0, y: oy + 15, 'font-size': 13, 'font-weight': 700, fill: '#0f4c81' }, b.label + (b.axes.length ? ` (trục ${b.axes[0]}–${b.axes[b.axes.length - 1]})` : '')));
+      b.rows.forEach((r, i) => {
+        const y = oy + head + i * rowH + rowH / 2;
+        svg.append(sv('line', { x1: 30, x2: W - 10, y1: y, y2: y, stroke: '#e5e7eb' }));
+        svg.append(sv('text', { x: 8, y: y + 4, 'font-size': 11, fill: '#5f6773' }, r));
+      });
+      b.axes.forEach(a => {
+        const x = X(a);
+        if (b.axes.length <= 40 || (a - b.axes[0]) % 3 === 0) {
+          svg.append(sv('line', { x1: x, x2: x, y1: oy + head - 4, y2: oy + head + b.rows.length * rowH, stroke: '#eef2f7' }));
+          svg.append(sv('text', { x, y: oy + H - 8, 'text-anchor': 'middle', 'font-size': 10, fill: '#94a3b8' }, a));
+        }
+      });
+      const yOf = r => oy + head + Math.max(0, b.rows.indexOf(r)) * rowH + rowH / 2;
+      b.beams.forEach(beam => {
+        const x1 = X(beam.c1), y1 = yOf(beam.r1), x2 = X(beam.c2), y2 = yOf(beam.r2);
+        const [fill] = fillOf(beam.item);
+        const g = sv('g', {});
+        g.append(sv('title', {}, `${beam.item.ma} · ${beam.item.nhom} · ${statusText(beam.item)}`));
+        g.append(sv('line', { x1, y1, x2, y2, stroke: '#fff', 'stroke-width': 11, 'stroke-linecap': 'round' }));
+        g.append(sv('line', { x1, y1, x2, y2, stroke: fill, 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-dasharray': beam.item.phatSinh ? '5 3' : '' }));
+        svg.append(g);
+      });
+      b.piles.forEach(p => {
+        const x = X(p.axis), y = yOf(p.row);
+        const [fill, tc] = fillOf(p.item);
+        const g = sv('g', {});
+        g.append(sv('title', {}, `${p.item.ma} · ${p.item.nhom} · ${p.item.vt} · ${statusText(p.item)} ${p.item.level}/${p.item.steps.length}`));
+        g.append(sv('rect', { x: x - 15, y: y - 9, width: 30, height: 18, rx: 4, fill, stroke: p.item.phatSinh ? '#111' : '#fff', 'stroke-width': p.item.phatSinh ? 1.5 : 1, 'stroke-dasharray': p.item.phatSinh ? '3 2' : '' }));
+        g.append(sv('text', { x, y: y + 3.5, 'text-anchor': 'middle', 'font-size': 9, 'font-weight': 700, fill: tc }, p.item.ma));
+        svg.append(g);
+      });
+      if (b.unplaced.length) unplaced.push(`${b.label}: ${b.unplaced.map(x => x.ma).join(', ')}`);
+      oy += H + 12;
+    });
+    svg.setAttribute('viewBox', `0 0 ${W} ${oy}`);
+    $('map').replaceChildren(svg);
+    $('mapnote').textContent = unplaced.length ? 'Chưa vẽ được do thiếu hoặc sai Vị trí — ' + unplaced.join('; ') + '.' : '';
+  }
+
+  function renderDaily() {
+    const daily = SUM.daily14, mx = Math.max(1, ...daily.map(d => d.count));
+    $('cols').innerHTML = daily.map(d => `<div class="col${d.date === TODAY ? ' today' : ''}" title="${esc(fd(d.date))}: ${d.count}"><b>${d.count}</b><i style="height:${d.count / mx * 70}%"></i><span>${esc(fd(d.date).slice(0, 5))}</span></div>`).join('');
+  }
+
+  function renderAccept() {
+    const s = SUM;
+    const accepted = [];
+    s.items.forEach(it => it.st.forEach((st, i) => {
+      if (st.bbnt.size) accepted.push({ it, ten: st.ten, bbnt: [...st.bbnt].join(', ') });
+    }));
+    $('acceptBox').innerHTML = accepted.length
+      ? `<p><b>${s.accepted}</b> lượt công tác đã nghiệm thu · <b>${s.bbnt.length}</b> BBNT: ${s.bbnt.map(b => `<span class="chip nt">${esc(b)}</span>`).join(' ')}</p>
+        <div class="chips">${accepted.slice(0, 300).map(x => `<span class="chip">${esc(x.it.ma)} · ${esc(x.ten)} · ${esc(x.bbnt)}</span>`).join('')}</div>`
+      : '<p class="d">Chưa có công tác nào được nghiệm thu.</p>';
+  }
+
+  function renderExtra() {
+    const s = SUM;
+    if (!s.extra.length) { $('extra').hidden = true; return; }
+    $('extra').hidden = false;
+    $('extraBox').innerHTML = `<p><b>${s.extra.length}</b> cấu kiện phát sinh · ${s.extra.filter(x => stateOf(x)).length} đã thi công · ${s.extra.filter(x => stateOf(x) === 2).length} hoàn thành.</p>
+      <div class="chips">${s.extra.slice().sort(nat).map(it => `<span class="chip ps" title="${esc(statusText(it))}">${esc(it.ma)} · ${esc(it.nhom)}</span>`).join('')}</div>`;
+  }
+
+  function renderTable() {
+    const s = SUM;
+    const all = s.items.slice().sort((a, b) => (a.loai === b.loai ? nat(a, b) : a.loai.localeCompare(b.loai, 'vi')));
+    $('fg').innerHTML = '<option value="">Tất cả hạng mục</option>' + [...new Set(all.map(x => x.nhom))].map(g => `<option>${esc(g)}</option>`).join('');
+    $('fa').innerHTML = '<option value="">Tất cả khu vực</option>' + [...new Set(all.map(x => x.khuLabel || 'Chưa có khu vực'))].map(g => `<option>${esc(g)}</option>`).join('');
+    $('fs').innerHTML = '<option value="">Tất cả tình trạng</option><option value="0">Chưa bắt đầu</option><option value="1">Đang thi công</option><option value="2">Hoàn thành</option>';
+    const draw = () => {
+      const q = $('q').value.trim().toLowerCase(), g = $('fg').value, a = $('fa').value, st = $('fs').value;
+      const rows = all.filter(x => (!q || String(x.ma).toLowerCase().includes(q))
+        && (!g || x.nhom === g) && (!a || (x.khuLabel || 'Chưa có khu vực') === a)
+        && (st === '' || stateOf(x) === +st));
+      $('count').textContent = `${rows.length} cấu kiện`;
+      $('tb').innerHTML = rows.map(x => {
+        const cur = currentDates(x), bb = x.st.flatMap(t => [...t.bbnt]);
+        return `<tr><td><b>${esc(x.ma)}</b></td><td>${esc(x.loai)}</td><td>${esc(x.nhom)}</td><td>${esc(x.khuLabel || '')}</td><td>${esc(x.vt)}</td><td>${esc(x.phatSinh ? 'Phát sinh' : x.nguon)}</td>
+          <td>${esc(statusText(x))}</td><td>${x.level}/${x.steps.length}</td><td>${esc(currentStep(x))}</td><td>${esc(fd(cur.bd))}</td><td>${esc(fd(cur.xong))}</td><td>${esc(fd(x.last))}</td><td>${esc([...new Set(bb)].join(', '))}</td></tr>`;
+      }).join('');
+    };
+    ['q'].forEach(id => $(id).addEventListener('input', draw));
+    ['fg', 'fa', 'fs'].forEach(id => $(id).addEventListener('change', draw));
+    draw();
+  }
+
+  function render(d, s) {
+    DATA = d; SUM = s;
+    const ten = cfgGet(d.cfg, 'Tên công trình') || CTX.ten || 'Công trình';
+    $('title').textContent = ten;
+    $('desc').textContent = cfgGet(d.cfg, 'Mô tả') || '';
+    document.title = 'Tiến độ – ' + ten;
+    $('entry').href = pageHref('nhap.html', CTX);
+    $('src').href = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(CTX.sheet)}/edit`;
+    $('main').hidden = false;
+    renderKpis(); renderWarnings(); renderGroups(); renderMatrix(); renderSteps();
+    drawMap(); renderDaily(); renderAccept(); renderExtra(); renderTable();
+    const now = new Date();
+    setBadge(`Số liệu từ sổ tiến độ · tải lúc ${now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${now.toLocaleDateString('vi-VN')}`, s.behind);
+  }
+
+  async function start() {
+    try {
+      const pj = await loadProjects();
+      const project = resolveProject(pj.projects, location.search);
+      if (!project) { location.replace('index.html'); return; }
+      CTX = project;
+      $('entry').href = pageHref('nhap.html', project);
+      if (!String(project.sheet || '').trim()) {
+        $('title').textContent = project.ten || 'Công trình';
+        $('desc').textContent = 'Đang chuyển dữ liệu.';
+        setBadge('Đang chuyển dữ liệu', false);
+        return;
+      }
+      const d = await loadAll(String(project.sheet).trim());
+      const s = summarize(d.items, d.log, d.cfg, TODAY);
+      render(d, s);
+    } catch (e) {
+      console.error(e);
+      errorBox('Không đọc được sổ tiến độ. Kiểm tra quyền chia sẻ "Bất kỳ ai có đường liên kết: Người xem". ' + (e.message || e));
+    }
+  }
+  start();
+})();
+</script>
+</body>
+</html>
