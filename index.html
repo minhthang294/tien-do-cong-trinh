@@ -99,9 +99,11 @@
       if (x.error) return `<li><b>${name}</b><span class="warn">chưa đọc được sổ tiến độ.</span></li>`;
       if (!x.s) return `<li><b>${name}</b><span class="muted">đang tải sổ tiến độ…</span></li>`;
       const l = x.s.latest;
-      if (!l) return `<li><b>${name}</b><span class="warn">chưa có lần nhập nào.</span></li>`;
-      if (!l.today) return `<li><b>${name}</b><span class="warn">hôm nay chưa có lần nhập nào. Lần gần nhất ${esc(fd(l.ngay))}, ${esc(l.nguoi || 'Không tên')}, ${l.rows.length} dòng.</span></li>`;
-      return `<li><b>${name}</b><span>${esc(l.nguoi || 'Không tên')}, ${l.rows.length} dòng, ${esc(fd(l.ngay))}${timeOf(l) ? ' ' + esc(timeOf(l)) : ''}.</span></li>`;
+      const rt = reportForDate(x.reports || [], TODAY);
+      const reportText = rt ? `Báo cáo ngày ${esc(fd(rt.ngay))}: ${reportTotal(rt)} người.` : 'Hôm nay chưa có báo cáo ngày.';
+      if (!l) return `<li><b>${name}</b><span class="warn">chưa có lần nhập nào. ${esc(reportText)}</span></li>`;
+      if (!l.today) return `<li><b>${name}</b><span class="warn">hôm nay chưa có lần nhập nào. Lần gần nhất ${esc(fd(l.ngay))}, ${esc(l.nguoi || 'Không tên')}, ${l.rows.length} dòng. ${esc(reportText)}</span></li>`;
+      return `<li><b>${name}</b><span>${esc(l.nguoi || 'Không tên')}, ${l.rows.length} dòng, ${esc(fd(l.ngay))}${timeOf(l) ? ' ' + esc(timeOf(l)) : ''}. ${esc(reportText)}</span></li>`;
     }).join('');
   }
 
@@ -122,11 +124,12 @@
   }
 
   function links(p, x) {
-    const hrefDash = pageHref('du-an.html', p), hrefNhap = pageHref('nhap.html', p), hrefAnh = pageHref('anh.html', p);
+    const hrefDash = pageHref('du-an.html', p), hrefNhap = pageHref('nhap.html', p), hrefAnh = pageHref('anh.html', p), hrefReport = pageHref('bao-cao.html', p);
     const nAnh = photosToday(x.photos || [], TODAY);
     return `<div class="project__links">
       <a href="${esc(hrefDash)}">Mở dashboard</a>
       <a href="${esc(hrefNhap)}">Nhập tiến độ</a>
+      <a href="${esc(hrefReport)}">Báo cáo ngày</a>
       <a href="${esc(hrefAnh)}">Ảnh hiện trường${x.s ? ` (${nAnh} hôm nay)` : ''}</a>
     </div>`;
   }
@@ -164,6 +167,10 @@
       : latest.today
         ? `<p class="project__today">Hôm nay: <b>${esc(latest.nguoi || 'Không tên')}</b>, ${latest.rows.length} dòng${timeOf(latest) ? ', ' + esc(timeOf(latest)) : ''}.</p>`
         : `<p class="project__today is-warn">Hôm nay chưa có lần nhập nào. Lần gần nhất ${esc(fd(latest.ngay))}, ${esc(latest.nguoi || 'Không tên')}.</p>`;
+    const rt = reportForDate(x.reports || [], TODAY);
+    const peopleLine = rt
+      ? `<p class="project__today">Nhân lực hôm nay: <b>${reportTotal(rt)}</b> người, báo cáo ${esc(fd(rt.ngay))}${rt.nguoi ? ', ' + esc(rt.nguoi) : ''}.</p>`
+      : '<p class="project__today is-warn">Hôm nay chưa có báo cáo ngày.</p>';
     const meta = `<dl class="meta">
       <div><dt>Hạn hoàn thành</dt><dd>${s.deadline ? '<span class="mono">' + esc(fd(s.deadline)) + '</span>' : 'Chưa có hạn'}</dd></div>
       <div><dt>Còn lại</dt><dd>${s.daysLeft == null ? 'chưa có hạn' : (s.daysLeft >= 0 ? '<span class="mono">' + s.daysLeft + '</span> ngày' : 'Quá <span class="mono">' + Math.abs(s.daysLeft) + '</span> ngày')}</dd></div>
@@ -181,6 +188,7 @@
       ${meta}
       <div>${dailyBars(s.daily14)}</div>
     </div>
+    ${peopleLine}
     ${todayLine}`;
     return shell(x, `<span class="${st.cls}">${st.text}</span>`, body);
   }
@@ -243,16 +251,17 @@
     try {
       const pj = await loadProjects();
       if (!pj.projects.length) throw new Error('projects.json chưa có công trình.');
-      state = pj.projects.map(p => ({ project: p, s: null, photos: [], error: '', placeholder: !String(p.sheet || '').trim() }));
+      state = pj.projects.map(p => ({ project: p, s: null, photos: [], reports: [], error: '', placeholder: !String(p.sheet || '').trim() }));
       render();
       await Promise.all(state.map(async x => {
         if (x.placeholder) return;
         try {
           const sheet = String(x.project.sheet).trim();
-          const [d, photos] = await Promise.all([loadAll(sheet), loadPhotos(sheet)]);
+          const [d, photos, reportTable] = await Promise.all([loadAll(sheet), loadPhotos(sheet), loadReportTable(sheet)]);
           x.s = summarize(d.items, d.log, d.cfg, TODAY);
           x.s.warnings = d.warnings;
           x.photos = photos;
+          x.reports = buildDailyReports(reportTable);
         } catch (e) {
           x.error = e.message || String(e);
         }

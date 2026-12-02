@@ -20,6 +20,7 @@
     <nav class="appnav" aria-label="Trang">
       <a href="index.html">Tổng hợp</a>
       <a id="dashLink" href="index.html" aria-label="Dashboard công trình"><span class="nav-long">Dashboard công trình</span><span class="nav-short">Dashboard</span></a>
+      <a id="reportLink" href="bao-cao.html" aria-label="Báo cáo ngày"><span class="nav-long">Báo cáo ngày</span><span class="nav-short">Báo cáo</span></a>
       <a id="anhLink" href="anh.html" aria-label="Ảnh hiện trường"><span class="nav-long">Ảnh hiện trường</span><span class="nav-short">Ảnh</span></a>
     </nav>
   </div>
@@ -48,6 +49,7 @@
     <div class="tabs" id="modeTabs" role="tablist">
       <button type="button" data-mode="map" class="on">Sơ đồ</button>
       <button type="button" data-mode="text">Tin nhắn</button>
+      <button type="button" data-mode="report">Báo cáo ngày</button>
       <button type="button" data-mode="guide">Hướng dẫn</button>
     </div>
 
@@ -216,6 +218,49 @@
         <p>Cuối trang có <b>5 lần nhập gần nhất</b>. Bấm <b>Hủy</b> ở lần nhập sai và xác nhận. Dữ liệu không bị xóa; các dòng được đánh dấu <b>Đã hủy</b> và không tính vào tiến độ. Lần đã hủy hiện chữ “Đã hủy”.</p>
       </div>
     </div>
+
+    <div id="reportPanel" class="hidden">
+      <div class="report-head">
+        <label class="field" for="reportCht"><span>CHT</span>
+          <input id="reportCht" placeholder="Tên chỉ huy trưởng" autocomplete="off">
+        </label>
+        <label class="field" for="reportKyThuat"><span>Kỹ thuật</span>
+          <input id="reportKyThuat" placeholder="Các tên, cách nhau bằng dấu phẩy" autocomplete="off">
+        </label>
+      </div>
+      <div class="report-block">
+        <h3>Nhân lực</h3>
+        <p class="small">Tự điền theo báo cáo gần nhất. Sửa chỗ đổi; các loại còn lại bấm − hoặc +.</p>
+        <div id="reportPeople" class="report-people"></div>
+      </div>
+      <div class="report-block">
+        <h3>Công việc thực hiện</h3>
+        <p class="small">Tự tổng hợp từ Nhật ký của ngày đang chọn, nhóm theo công tác và kèm mã.</p>
+        <div id="reportWork" class="report-work"></div>
+      </div>
+      <div class="report-block">
+        <label class="field" for="reportOther"><span>Việc khác</span>
+          <textarea id="reportOther" placeholder="Mỗi dòng một việc, cho việc không gắn mã. Ví dụ: Hàn bổ sung cốt thép"></textarea>
+        </label>
+      </div>
+      <div class="report-block">
+        <label class="field" for="reportPlan"><span>Dự kiến công việc ngày mai</span>
+          <textarea id="reportPlan" placeholder="Mỗi dòng một việc. Ví dụ: Đục tẩy bê tông om vỡ cọc phân đoạn 2"></textarea>
+        </label>
+      </div>
+      <div class="report-block" id="reportManualBlock">
+        <h3>Hạng mục khác</h3>
+        <p class="small">Phần trăm đã làm của từng hạng mục thủ công. Chỉ lưu %, không lưu tiền.</p>
+        <div id="reportManual" class="report-manual"></div>
+      </div>
+      <div class="report-actions">
+        <button type="button" class="btn" id="reportSave" disabled>Lưu báo cáo ngày</button>
+        <button type="button" class="btn btn--quiet" id="reportCopy">Copy báo cáo Zalo</button>
+        <a id="reportView" href="bao-cao.html">Xem lại báo cáo</a>
+      </div>
+      <div id="reportStatus" class="status hidden" role="status" aria-live="polite"></div>
+    </div>
+
     <div id="preview"></div>
   </section>
 
@@ -269,6 +314,8 @@
   let API = '', parsed = null, flushing = false, saving = false;
   let mode = 'map', mapLoai = '', mapCt = '', mapStatus = 'Xong', mapSeg = '';
   let PHOTOS = [], photoState = new Map(), uploadingPhotos = false, photoMem = [];
+  let REPORT_TABLE = null, REPORTS = [], REPORT_TYPES = [], MANUAL_NAMES = [], REPORT_WORK = [], GALLERY = null;
+  let MANUAL_TABLE = null, MANUAL_LATEST = new Map();
   const mapSel = new Set();
   const ttOverride = new Map();
   const removed = new Set();
@@ -302,6 +349,162 @@
     el.className = 'status ' + (kind || 'ok');
     clearTimeout(say.t);
     say.t = setTimeout(() => { el.className = 'status hidden'; }, 7000);
+  }
+
+  // ---------- báo cáo ngày ----------
+  function sayReport(text, kind) {
+    const el = $('reportStatus');
+    el.textContent = text;
+    el.className = 'status ' + (kind || 'ok');
+    clearTimeout(sayReport.t);
+    sayReport.t = setTimeout(() => { el.className = 'status hidden'; }, 7000);
+  }
+
+  function reportPeopleInputs() {
+    return [...document.querySelectorAll('#reportPeople input[data-label]')].map(i => [i.dataset.label, Number(i.value) || 0]);
+  }
+
+  function renderReportPeople(first, latest) {
+    const box = $('reportPeople');
+    const types = REPORT_TYPES.length ? REPORT_TYPES : ['Lái xe', 'Bảo vệ', 'Công nhân'];
+    if (!first && box.children.length) return;
+    box.innerHTML = types.map((label, i) => {
+      const v = latest && latest.people ? Number(latest.people[label]) || 0 : 0;
+      return `<div class="report-person">
+        <span class="report-person__label">${esc(label)}</span>
+        <button type="button" data-step="-1" data-for="rp${i}" aria-label="Giảm ${esc(label)}">−</button>
+        <input id="rp${i}" type="number" min="0" max="100000" step="1" inputmode="numeric" value="${v}" data-label="${esc(label)}" aria-label="${esc(label)}">
+        <button type="button" data-step="1" data-for="rp${i}" aria-label="Tăng ${esc(label)}">+</button>
+      </div>`;
+    }).join('');
+    box.querySelectorAll('button[data-step]').forEach(b => {
+      b.onclick = () => {
+        const input = $(b.dataset.for);
+        if (!input) return;
+        input.value = Math.max(0, (Number(input.value) || 0) + Number(b.dataset.step));
+      };
+    });
+  }
+
+  function renderReportWork() {
+    const ngay = $('ngay').value || TODAY;
+    REPORT_WORK = dailyWorkSummary(ITEMS, LOG, ngay);
+    $('reportWork').innerHTML = REPORT_WORK.length
+      ? REPORT_WORK.map(w => `<div class="report-line">${esc(w.text)}</div>`).join('')
+      : `<p class="empty">Chưa có công tác nào trong Nhật ký ngày ${esc(fd(ngay))}.</p>`;
+  }
+
+  function renderReportManual(first) {
+    const names = String(cfgGet(CFG, 'Hạng mục thủ công') || '').split(';').map(s => s.trim()).filter(Boolean);
+    MANUAL_NAMES = [...new Set(names)];
+    $('reportManualBlock').hidden = !MANUAL_NAMES.length;
+    if (!MANUAL_NAMES.length) { $('reportManual').innerHTML = ''; return; }
+    if (!first && $('reportManual').children.length) return;
+    $('reportManual').innerHTML = MANUAL_NAMES.map((name, i) => {
+      const old = MANUAL_LATEST.get(norm(name));
+      const value = old == null ? 0 : Number(old.pct != null ? old.pct : old) || 0;
+      return `<label class="field" for="rm${i}"><span>${esc(name)}</span>
+        <input id="rm${i}" type="number" min="0" max="100" step="1" inputmode="numeric" value="${value}" data-name="${esc(name)}" aria-label="${esc(name)}, phần trăm đã làm"></label>`;
+    }).join('');
+  }
+
+  function renderReportForm(first) {
+    REPORTS = buildDailyReports(REPORT_TABLE);
+    REPORT_TYPES = REPORT_TABLE ? reportTypes(REPORT_TABLE) : [];
+    const latest = latestReport(REPORTS);
+    $('reportCht').value = first ? (latest ? latest.cht : '') : $('reportCht').value;
+    $('reportKyThuat').value = first ? (latest ? latest.kyThuat : '') : $('reportKyThuat').value;
+    renderReportPeople(first, latest);
+    renderReportWork();
+    renderReportManual(first);
+    $('reportSave').disabled = !ITEMS.length || !API;
+    $('reportView').href = pageHref('bao-cao.html', CTX);
+  }
+
+  function reportRequest() {
+    const nguoi = $('nguoi').value.trim();
+    const ngay = $('ngay').value || TODAY;
+    const people = Object.fromEntries(reportPeopleInputs());
+    const manual = [...document.querySelectorAll('#reportManual input[data-name]')].map(i => ({
+      hangMuc: i.dataset.name, pct: Math.max(0, Math.min(100, Number(i.value) || 0)),
+    }));
+    return {
+      action: 'report', sheet: SHEET, id: newId(), nguoi, ngay,
+      cht: $('reportCht').value.trim(), kyThuat: $('reportKyThuat').value.trim(),
+      people, viecKhac: $('reportOther').value.trim(), duKien: $('reportPlan').value.trim(), manual,
+    };
+  }
+
+  async function saveReport() {
+    if (saving) return;
+    const nguoi = $('nguoi').value.trim();
+    if (!nguoi) { $('nguoi').focus(); return sayReport('Nhập tên người nhập trước khi lưu báo cáo.', 'err'); }
+    if (!API) return sayReport('Chưa có URL Apps Script: cần deploy Apps Script trước.', 'err');
+    const req = reportRequest();
+    saving = true;
+    $('reportSave').disabled = true;
+    $('reportSave').textContent = 'Đang lưu…';
+    if (!navigator.onLine) {
+      if (!enqueue(req)) {
+        saving = false; $('reportSave').disabled = false; $('reportSave').textContent = 'Lưu báo cáo ngày';
+        return sayReport('Mất mạng và không lưu được hàng chờ trên máy này.', 'err');
+      }
+      saving = false; $('reportSave').disabled = false; $('reportSave').textContent = 'Lưu báo cáo ngày';
+      return sayReport('Mất mạng: báo cáo đã vào hàng chờ, sẽ tự gửi lại.', 'warn');
+    }
+    try {
+      const data = await postReq(req);
+      if (!data.ok) {
+        saving = false; $('reportSave').disabled = false; $('reportSave').textContent = 'Lưu báo cáo ngày';
+        return sayReport(data.error || 'Máy chủ không lưu được báo cáo.', 'err');
+      }
+      sayReport(data.dup ? 'Báo cáo này đã có trên Sheet.' : 'Đã lưu báo cáo ngày.', 'ok');
+      await reloadData();
+    } catch (e) {
+      if (enqueue(req)) sayReport(`Chưa gửi được (${e.message}): báo cáo đã vào hàng chờ.`, 'warn');
+      else sayReport(`Chưa gửi được (${e.message}) và không lưu được hàng chờ.`, 'err');
+    } finally {
+      saving = false;
+      $('reportSave').disabled = !ITEMS.length;
+      $('reportSave').textContent = 'Lưu báo cáo ngày';
+    }
+  }
+
+  async function ensureGallery() {
+    if (GALLERY) return GALLERY;
+    try { GALLERY = await loadPhotos(SHEET); } catch (e) { GALLERY = []; }
+    return GALLERY;
+  }
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    }
+  }
+
+  async function copyReport() {
+    const ngay = $('ngay').value || TODAY;
+    const people = Object.fromEntries(reportPeopleInputs());
+    const photos = await ensureGallery();
+    const photoUrl = photos.some(p => p.ngay === ngay)
+      ? new URL(pageHref('anh.html', CTX), location.href).href : '';
+    const text = buildZaloText({
+      ten: cfgGet(CFG, 'Tên công trình') || CTX.ten || 'Công trình',
+      ngay,
+      report: { cht: $('reportCht').value.trim(), kyThuat: $('reportKyThuat').value.trim(), people },
+      work: REPORT_WORK,
+      other: $('reportOther').value,
+      plan: $('reportPlan').value,
+      photoUrl,
+    });
+    const ok = await copyText(text);
+    sayReport(ok ? 'Đã copy báo cáo Zalo.' : 'Không copy được. Chọn toàn bộ văn bản và copy thủ công.', ok ? 'ok' : 'err');
   }
 
   // ---------- hàng chờ offline ----------
@@ -580,9 +783,14 @@
   // ---------- tải dữ liệu ----------
   async function reloadData(first) {
     try {
-      const d = await loadAll(SHEET);
+      const [d, reportTable, manualTable] = await Promise.all([
+        loadAll(SHEET), loadReportTable(SHEET), loadManualTable(SHEET),
+      ]);
       if (!d.items.length) throw new Error('Danh mục trống hoặc chưa khớp Nhóm với tab Công tác.');
       ITEMS = d.items; GROUPS = d.stepsByGroup; LOG = d.log; ALLLOG = d.allLog || d.log; CFG = d.cfg;
+      REPORT_TABLE = reportTable;
+      MANUAL_TABLE = manualTable;
+      MANUAL_LATEST = latestManualProgress(buildManualProgress(MANUAL_TABLE));
       STATE = progressState(ITEMS, LOG);
       API = String(CTX.script || CTX.sharedScript || cfgGet(CFG, 'Link Apps Script') || '').trim();
       const ten = cfgGet(CFG, 'Tên công trình') || CTX.ten || 'Công trình';
@@ -595,6 +803,7 @@
       renderRecent(ALLLOG);
       refreshParsed();
       renderDiagram();
+      renderReportForm(first);
     } catch (e) {
       $('loadErr').textContent = 'Không đọc được Google Sheet. Kiểm tra quyền chia sẻ "Bất kỳ ai có đường liên kết: Người xem". ' + e.message;
       $('loadErr').classList.remove('hidden');
@@ -835,11 +1044,13 @@
     $('mapPanel').classList.toggle('hidden', m !== 'map');
     $('textPanel').classList.toggle('hidden', m !== 'text');
     $('guidePanel').classList.toggle('hidden', m !== 'guide');
-    $('preview').classList.toggle('hidden', m === 'guide');
-    document.querySelector('.savebar').classList.toggle('hidden', m === 'guide');
+    $('reportPanel').classList.toggle('hidden', m !== 'report');
+    $('preview').classList.toggle('hidden', m === 'guide' || m === 'report');
+    document.querySelector('.savebar').classList.toggle('hidden', m === 'guide' || m === 'report');
     try { localStorage.setItem('nhap_mode', m); } catch (e) {}
-    refreshParsed();
-    renderDiagram();
+    if (m === 'report') renderReportForm(false);
+    else refreshParsed();
+    if (m === 'map') renderDiagram();
   }
 
   // ---------- đọc tin ----------
@@ -1119,6 +1330,7 @@
       $('dashLink').href = pageHref('du-an.html', CTX);
       $('dashLink2').href = $('dashLink').href;
       $('anhLink').href = pageHref('anh.html', CTX);
+      $('reportLink').href = pageHref('bao-cao.html', CTX);
       $('photoView').href = $('anhLink').href;
       $('projectName').textContent = CTX.ten || 'Đang tải…';
       document.title = 'Nhập tiến độ' + (CTX.ten ? ', ' + CTX.ten : '');
@@ -1148,7 +1360,7 @@
   $('photoNgay').value = TODAY;
   try {
     const savedMode = localStorage.getItem('nhap_mode');
-    if (savedMode === 'text' || savedMode === 'guide') setMode(savedMode);
+    if (savedMode === 'text' || savedMode === 'guide' || savedMode === 'report') setMode(savedMode);
   } catch (e) {}
   $('nguoi').addEventListener('input', () => { try { localStorage.setItem('nhap_nguoi', $('nguoi').value.trim()); } catch (e) {} });
   let timer;
@@ -1160,8 +1372,14 @@
       parseNow();
     }, 200);
   });
-  $('ngay').addEventListener('change', () => { $('photoNgay').value = $('ngay').value; refreshParsed(); });
+  $('ngay').addEventListener('change', () => {
+    $('photoNgay').value = $('ngay').value;
+    if (mode === 'report') renderReportWork();
+    else refreshParsed();
+  });
   $('save').addEventListener('click', save);
+  $('reportSave').addEventListener('click', saveReport);
+  $('reportCopy').addEventListener('click', copyReport);
   $('photoFiles').addEventListener('change', () => {
     const files = [...$('photoFiles').files];
     $('photoFiles').value = '';

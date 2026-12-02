@@ -952,6 +952,368 @@ async function loadProjects() {
   return normalizeProjects(await res.json());
 }
 
+// ---------- báo cáo ngày ----------
+const REPORT_NUMERIC = ['Lái xe', 'Bảo vệ', 'Công nhân'];
+
+// Đọc theo tên cột. Mọi cột số nằm giữa Kỹ thuật và Việc khác đều là một loại nhân lực.
+function dailyReportColumns(table) {
+  if (!table) return null;
+  const h = headerMap(table.headers);
+  const ky = pick(h, ['Kỹ thuật']);
+  const other = pick(h, ['Việc khác']);
+  const stopAt = [other, pick(h, ['Dự kiến'])].filter(i => i >= 0);
+  const start = ky >= 0 ? ky : 1;
+  const end = stopAt.length ? Math.min(...stopAt) : (table.headers || []).length;
+  const numeric = [];
+  for (let i = start + 1; i < end; i++) {
+    const name = String((table.headers || [])[i] || '').trim();
+    if (name && norm(name) !== norm('Việc khác')) numeric.push({ name, i });
+  }
+  if (!numeric.length) REPORT_NUMERIC.forEach(name => numeric.push({ name, i: -1 }));
+  return {
+    h, ngay: pick(h, ['Ngày']), cht: pick(h, ['CHT']), kyThuat: ky,
+    viecKhac: other, duKien: pick(h, ['Dự kiến']), nguoi: pick(h, ['Người nhập']),
+    id: pick(h, ['ID lần nhập']), at: pick(h, ['Thời điểm nhập']), huy: pick(h, ['Hủy']),
+    numeric,
+  };
+}
+
+function buildDailyReports(table) {
+  const c = dailyReportColumns(table);
+  if (!c) return [];
+  const out = [];
+  (table.rows || []).forEach((r, i) => {
+    const cancel = norm(valueAt(r, c.huy));
+    if (cancel && cancel !== 'khong') return;
+    const ngay = toIso(valueAt(r, c.ngay)) || valueAt(r, c.ngay);
+    if (!ngay) return;
+    const people = {};
+    c.numeric.forEach(t => { people[t.name] = Number(valueAt(r, t.i)) || 0; });
+    out.push({
+      ngay, cht: valueAt(r, c.cht), kyThuat: valueAt(r, c.kyThuat),
+      people, viecKhac: valueAt(r, c.viecKhac), duKien: valueAt(r, c.duKien),
+      nguoi: valueAt(r, c.nguoi), id: valueAt(r, c.id), at: valueAt(r, c.at),
+      _i: i,
+    });
+  });
+  return out;
+}
+
+const reportSort = r => [r.at || '', r.ngay || '', r._i || 0];
+function latestReport(reports) {
+  return (reports || []).slice().sort((a, b) => {
+    const x = reportSort(a), y = reportSort(b);
+    return y[0].localeCompare(x[0]) || y[1].localeCompare(x[1]) || y[2] - x[2];
+  })[0] || null;
+}
+const reportForDate = (reports, date) => latestReport((reports || []).filter(r => r.ngay === date));
+
+function reportTypes(table) {
+  const c = dailyReportColumns(table);
+  return c ? c.numeric.map(t => t.name) : REPORT_NUMERIC.slice();
+}
+
+function reportPeople(report) {
+  const text = s => String(s || '').split(/[,;]+/).map(x => x.trim()).filter(Boolean);
+  const cht = text(report && report.cht), ky = text(report && report.kyThuat);
+  const out = [
+    { label: 'CHT', value: cht.join(', ') || '0', count: cht.length },
+    { label: 'Kỹ thuật', value: ky.join(', ') || '0', count: ky.length },
+  ];
+  const people = (report && report.people) || {};
+  const labels = REPORT_NUMERIC.concat(Object.keys(people).filter(k => !REPORT_NUMERIC.some(n => norm(n) === norm(k))));
+  labels.forEach(label => {
+    const key = Object.keys(people).find(k => norm(k) === norm(label)) || label;
+    out.push({ label, value: String(Number(people[key]) || 0), count: Number(people[key]) || 0 });
+  });
+  return out;
+}
+const reportTotal = report => reportPeople(report).reduce((s, p) => s + p.count, 0);
+
+function reportForDisplay(report, types) {
+  const list = types && types.length ? types : REPORT_NUMERIC;
+  const people = (report && report.people) || {};
+  return list.map(label => ({ label, value: Number(people[label]) || 0 }));
+}
+
+function parseLines(text) {
+  return String(text || '').split(/\r?\n/).map(s => s.replace(/^\s*[-*]\s*/, '').trim()).filter(Boolean);
+}
+
+const zaloDate = iso => {
+  if (!iso) return '';
+  const p = String(iso).split('-');
+  return p.length === 3 ? `${+p[2]}/${+p[1]}/${p[0]}` : String(iso);
+};
+const nextDay = iso => iso ? addDays(iso, 1) : '';
+
+// Công việc thực hiện trong ngày, gom theo công tác, kèm mã.
+function dailyWorkSummary(items, log, date) {
+  const byMa = new Map((items || []).map(it => [norm(it.ma), it]));
+  const groups = new Map();
+  (log || []).forEach(r => {
+    if (r.ngay !== date) return;
+    const tt = norm(r.huy ? 'huy' : r.tt);
+    if (r.huy && norm(r.huy) !== 'khong') return;
+    if (tt !== 'xong' && tt !== 'dang lam' && tt !== 'bat dau') return;
+    const ten = String(r.ten || '').trim();
+    if (!ten) return;
+    const key = norm(ten);
+    if (!groups.has(key)) groups.set(key, { ten, codes: new Set(), loai: new Map() });
+    const g = groups.get(key);
+    String(r.ma || '').split(/[,;\n]+/).map(s => s.trim()).filter(Boolean).forEach(ma => {
+      if (g.codes.has(ma)) return;
+      g.codes.add(ma);
+      const it = byMa.get(norm(ma));
+      const loai = it ? it.loai : inferLoai(ma);
+      g.loai.set(loai, (g.loai.get(loai) || 0) + 1);
+    });
+  });
+  return [...groups.values()].map(g => {
+    const codes = [...g.codes].sort(naturalCode);
+    const unit = [...g.loai.entries()].map(([loai, n]) => `${n} ${unitOf(loai)}`).join(', ');
+    return {
+      ten: g.ten, codes, count: codes.length,
+      text: `${g.ten}: ${codes.join(', ')}${unit ? ` (${unit})` : ''}`,
+    };
+  }).sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
+}
+
+const unitOf = loai => {
+  const k = norm(loai);
+  if (k === 'coc') return 'cọc';
+  if (k === 'dam') return 'dầm';
+  if (k === 'ban') return 'bản';
+  if (k.includes('dem tau')) return 'đệm tàu';
+  return 'cấu kiện';
+};
+
+function buildZaloText({ ten, ngay, report, work, other, plan, photoUrl }) {
+  const name = String(ten || 'Công trình').trim();
+  const date = ngay || (report && report.ngay) || '';
+  const lines = [`Báo cáo công việc ${name} ${zaloDate(date)}`, '1. Nhân lực:'];
+  reportPeople(report).forEach(p => {
+    const sep = p.label === 'CHT' || p.label === 'Bảo vệ' ? ' : ' : ': ';
+    lines.push(`- ${p.label}${sep}${p.value}`);
+  });
+  lines.push('2. Công việc thực hiện');
+  const done = (work || []).map(x => typeof x === 'string' ? x : x.text).filter(Boolean)
+    .concat(parseLines(other));
+  if (done.length) done.forEach(x => lines.push(`- ${x}`));
+  else lines.push('- Không có');
+  const planLines = parseLines(plan);
+  lines.push(`Dự kiến công việc ngày ${zaloDate(nextDay(date))}`);
+  if (planLines.length) planLines.forEach(x => lines.push(`- ${x}`));
+  else lines.push('- Không có');
+  if (photoUrl) lines.push(`Ảnh hiện trường: ${photoUrl}`);
+  return lines.join('\n');
+}
+
+// ---------- kế hoạch ----------
+function planPoints(table) {
+  if (!table) return [];
+  const h = headerMap(table.headers);
+  const ngay = pick(h, ['Ngày']);
+  const pct = pick(h, ['% kế hoạch lũy kế', '% kế hoạch', 'Kế hoạch']);
+  if (ngay < 0 || pct < 0) return [];
+  return (table.rows || []).map(r => {
+    const date = toIso(valueAt(r, ngay));
+    const raw = String(valueAt(r, pct)).trim();
+    let p = Number(raw.replace('%', '').replace(',', '.'));
+    if (!date || raw === '' || !Number.isFinite(p)) return null;
+    if (raw.includes('%') || p > 1) p /= 100;
+    return { ngay: date, pct: Math.max(0, Math.min(1, p)) };
+  }).filter(Boolean).sort((a, b) => a.ngay.localeCompare(b.ngay));
+}
+
+// % kế hoạch: theo tab Kế hoạch nếu có, không thì nội suy tuyến tính. Thiếu mốc thì null.
+function plannedPercent(start, deadline, today, plan) {
+  const points = Array.isArray(plan) ? plan : planPoints(plan);
+  if (points.length) {
+    if (today <= points[0].ngay) return points[0].pct;
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i];
+      if (today <= b.ngay) {
+        const span = daysBetween(a.ngay, b.ngay);
+        return span ? a.pct + (b.pct - a.pct) * daysBetween(a.ngay, today) / span : b.pct;
+      }
+    }
+    return points[points.length - 1].pct;
+  }
+  const from = toIso(start) || start, to = toIso(deadline) || deadline;
+  if (!from || !to) return null;
+  if (today <= from) return 0;
+  if (today >= to) return 1;
+  const total = daysBetween(from, to);
+  return total > 0 ? Math.max(0, Math.min(1, daysBetween(from, today) / total)) : 1;
+}
+
+// ---------- hạng mục thủ công, khối lượng cấu kiện ----------
+function buildManualProgress(table) {
+  if (!table) return [];
+  const h = headerMap(table.headers);
+  const ten = pick(h, ['Hạng mục', 'Hạng mục thủ công']);
+  const pct = pick(h, ['% đã làm', '%', 'Phần trăm']);
+  if (ten < 0 || pct < 0) return [];
+  const out = [];
+  (table.rows || []).forEach((r, i) => {
+    const cancel = norm(valueAt(r, pick(h, ['Hủy'])));
+    if (cancel && cancel !== 'khong') return;
+    const hangMuc = valueAt(r, ten);
+    const rawPct = valueAt(r, pct);
+    const p = Number(String(rawPct).replace('%', '').replace(',', '.'));
+    if (!hangMuc || rawPct === '' || !Number.isFinite(p)) return;
+    out.push({
+      hangMuc, pct: Math.max(0, Math.min(100, p)), ngay: toIso(valueAt(r, pick(h, ['Ngày']))),
+      nguoi: valueAt(r, pick(h, ['Người nhập'])), id: valueAt(r, pick(h, ['ID lần nhập'])),
+      at: valueAt(r, pick(h, ['Thời điểm nhập'])), _i: i,
+    });
+  });
+  return out;
+}
+function latestManualProgress(list) {
+  const map = new Map();
+  (list || []).forEach(r => {
+    const key = norm(r.hangMuc);
+    const old = map.get(key);
+    const a = String(r.at || r.ngay || ''), b = old ? String(old.at || old.ngay || '') : '';
+    if (!old || a > b || (a === b && (r._i || 0) > (old._i || 0))) map.set(key, r);
+  });
+  return map;
+}
+
+function quantityMap(table) {
+  const map = new Map();
+  if (!table) return map;
+  const h = headerMap(table.headers);
+  const ma = pick(h, ['Mã']), ct = pick(h, ['Công tác']), kl = pick(h, ['Khối lượng']);
+  if (ma < 0 || ct < 0 || kl < 0) return map;
+  (table.rows || []).forEach(r => {
+    const code = valueAt(r, ma), task = valueAt(r, ct), qty = Number(valueAt(r, kl));
+    if (code && task && Number.isFinite(qty) && qty > 0) map.set(norm(code) + '|' + norm(task), qty);
+  });
+  return map;
+}
+
+// ---------- giá trị thực hiện so với dự toán ----------
+const budgetVal = (row, names) => {
+  for (const n of names) {
+    if (row && row[n] != null && row[n] !== '') return row[n];
+    const k = Object.keys(row || {}).find(x => norm(x) === norm(n));
+    if (k && row[k] != null && row[k] !== '') return row[k];
+  }
+  return '';
+};
+const budgetNum = (row, names) => {
+  const raw = budgetVal(row, names);
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+  const v = String(raw).trim().replace(/\./g, '').replace(',', '.');
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
+
+function valueProgress(items, log, budget, opts) {
+  const its = log ? derive(items, log) : (items || []);
+  const rows = Array.isArray(budget) ? budget : (budget && budget.rows) || [];
+  const heSo = (budget && budget.heSo) || (opts && opts.heSo) || {};
+  const heSoNum = (names, fallback) => {
+    const v = budgetVal(heSo, names);
+    return v === '' ? fallback : (Number(v) || fallback);
+  };
+  const truocThue = heSoNum(['truocThue', 'Hệ số trước thuế'], 1);
+  const sauHeSo = heSoNum(['sauHeSo', 'sauThue', 'Hệ số sau thuế', 'Hệ số tổng cộng'], truocThue);
+  const manualSource = opts && opts.manual;
+  const manualMap = manualSource instanceof Map
+    ? new Map([...manualSource].map(([k, v]) => [norm(k), v]))
+    : latestManualProgress(manualSource);
+  const qtySource = opts && opts.quantities;
+  const qty = qtySource instanceof Map
+    ? new Map([...qtySource].map(([k, v]) => [k.split('|').map(norm).join('|'), v]))
+    : quantityMap(qtySource);
+  const design = its.filter(it => !isExtra(it));
+  const extra = its.filter(isExtra);
+  const byHangMuc = new Map(), byCongTac = new Map(), manualRows = new Map();
+  let total = 0, done = 0;
+
+  const add = (map, key, t, d) => {
+    if (!map.has(key)) map.set(key, { ten: key, total: 0, done: 0 });
+    const x = map.get(key);
+    x.total += t; x.done += d;
+  };
+
+  rows.forEach(row => {
+    const amount = budgetNum(row, ['Thành tiền', 'thanhTien']);
+    const hangMuc = String(budgetVal(row, ['Hạng mục', 'hangMuc']) || 'Khác');
+    const loai = String(budgetVal(row, ['Loại', 'loai']) || '').trim();
+    const phanLoai = String(budgetVal(row, ['Phân loại', 'phanLoai']) || '').trim();
+    const congTac = String(budgetVal(row, ['Công tác', 'congTac']) || '').trim();
+    const cachTinh = norm(budgetVal(row, ['Cách tính', 'cachTinh']));
+    let value = 0;
+    if (cachTinh === 'cau kien') {
+      const group = design.filter(it => norm(it.loai) === norm(loai)
+        && (!phanLoai || norm(it.phanloai) === norm(phanLoai)));
+      const idx = group.map(it => stepIndex(it, congTac));
+      const doneFlags = group.map((it, i) => idx[i] >= 0 && it.level > idx[i]);
+      const qs = group.map(it => qty.get(norm(it.ma) + '|' + norm(congTac)) || 0);
+      const hasQty = qs.some(x => x > 0);
+      let share = 0;
+      if (group.length) {
+        if (hasQty) {
+          const avg = qs.filter(x => x > 0).reduce((s, x) => s + x, 0) / qs.filter(x => x > 0).length;
+          const weights = qs.map(x => x > 0 ? x : avg);
+          const totalW = weights.reduce((s, x) => s + x, 0);
+          const doneW = weights.reduce((s, x, i) => s + (doneFlags[i] ? x : 0), 0);
+          share = totalW ? doneW / totalW : 0;
+        } else {
+          share = doneFlags.filter(Boolean).length / group.length;
+        }
+      }
+      value = amount * share;
+    } else if (cachTinh === 'thu cong') {
+      const rec = manualMap.get(norm(hangMuc));
+      const pct = rec == null ? 0 : Number(rec.pct != null ? rec.pct : rec);
+      value = amount * Math.max(0, Math.min(100, pct)) / 100;
+      const key = norm(hangMuc);
+      if (!manualRows.has(key)) manualRows.set(key, { ten: hangMuc, pct: Math.max(0, Math.min(100, pct)), total: 0, done: 0 });
+      const m = manualRows.get(key);
+      m.total += amount; m.done += value;
+    }
+    total += amount; done += value;
+    add(byHangMuc, hangMuc, amount, value);
+    add(byCongTac, congTac || 'Thủ công', amount, value);
+  });
+
+  const result = {
+    coDuToan: rows.length > 0, pct: total ? done / total : null,
+    total, done, remaining: total - done,
+    truocThue: { total: total * truocThue, done: done * truocThue, remaining: (total - done) * truocThue },
+    sauHeSo: { total: total * sauHeSo, done: done * sauHeSo, remaining: (total - done) * sauHeSo },
+    heSo: { truocThue, sauHeSo },
+    byHangMuc: [...byHangMuc.values()].map(x => ({ ...x, pct: x.total ? x.done / x.total : 0 })),
+    byCongTac: [...byCongTac.values()].map(x => ({ ...x, pct: x.total ? x.done / x.total : 0 })),
+    manual: [...manualRows.values()],
+    extras: { count: extra.length, done: extra.filter(it => it.level > 0 || it.doing.size > 0).length, codes: extra.map(it => it.ma) },
+  };
+  return result;
+}
+
+// Đọc tab tùy chọn; gviz trả tab đầu khi tab không tồn tại nên phải kiểm tra tiêu đề.
+async function loadOptional(sheetId, tab, valid) {
+  try {
+    const t = await gviz(sheetId, tab);
+    return valid(t) ? t : null;
+  } catch (e) { return null; }
+}
+const loadPlan = sheetId => loadOptional(sheetId, 'Kế hoạch', t => planPoints(t).length > 0);
+const loadReportTable = sheetId => loadOptional(sheetId, 'Báo cáo ngày', t => {
+  const c = dailyReportColumns(t);
+  return !!(c && c.ngay >= 0 && c.kyThuat >= 0 && c.numeric.length);
+});
+const loadManualTable = sheetId => loadOptional(sheetId, 'Hạng mục thủ công', t => {
+  const h = headerMap(t.headers);
+  return pick(h, ['Hạng mục']) >= 0 && pick(h, ['% đã làm', '%']) >= 0;
+});
+
 if (typeof module !== 'undefined') {
   module.exports = {
     ALL, norm, toIso, cellStr, gviz, loadAll, buildData, cfgGet,
@@ -962,5 +1324,10 @@ if (typeof module !== 'undefined') {
     parseMessage, matchSteps, resolveHint, tokenize, inferLoai,
     parsePosition, positionPd, positionMui, layoutMap,
     normalizeProjects, resolveProject, pageHref, loadProjects,
+    dailyReportColumns, buildDailyReports, latestReport, reportForDate, reportTypes,
+    reportPeople, reportTotal, reportForDisplay, dailyWorkSummary, buildZaloText,
+    parseLines, zaloDate, nextDay,
+    planPoints, plannedPercent, buildManualProgress, latestManualProgress,
+    quantityMap, valueProgress, loadOptional, loadPlan, loadReportTable, loadManualTable,
   };
 }

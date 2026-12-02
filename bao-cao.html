@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="Xem lại báo cáo ngày của công trình: nhân lực, công việc thực hiện, dự kiến và ảnh hiện trường.">
+<title>Báo cáo ngày</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Bỏ tới nội dung</a>
+
+<header class="appbar">
+  <div class="container appbar__inner">
+    <a class="brand" href="index.html" aria-label="Tiến độ công trình, về Tổng hợp"><span class="brand-long">Tiến độ công trình</span><span class="brand-short">Tiến độ</span></a>
+    <nav class="appnav" aria-label="Trang">
+      <a href="index.html">Tổng hợp</a>
+      <a id="dashLink" href="du-an.html" aria-label="Dashboard công trình"><span class="nav-long">Dashboard công trình</span><span class="nav-short">Dashboard</span></a>
+      <a id="entryLink" href="nhap.html" aria-label="Nhập tiến độ"><span class="nav-long">Nhập tiến độ</span><span class="nav-short">Nhập</span></a>
+      <a id="anhLink" href="anh.html" aria-label="Ảnh hiện trường"><span class="nav-long">Ảnh hiện trường</span><span class="nav-short">Ảnh</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="page">
+  <div class="container">
+    <div class="pagehead">
+      <div>
+        <h1 id="title">Báo cáo ngày</h1>
+        <p id="desc">Đang tải sổ tiến độ…</p>
+        <div class="pagehead__meta"><span class="tag" id="badge">Đang tải</span></div>
+      </div>
+    </div>
+
+    <div id="loadState" class="notice">Đang đọc báo cáo ngày và nhật ký…</div>
+    <div id="loadErr" class="error" hidden></div>
+
+    <div id="content" hidden>
+      <section class="sheet sheet--first" aria-labelledby="reportTitle">
+        <div class="sheet__head">
+          <div>
+            <h2 id="reportTitle">Báo cáo ngày</h2>
+            <p>Chọn ngày để xem lại. Báo cáo mới nhất chưa hủy của ngày được dùng.</p>
+          </div>
+        </div>
+        <div class="report-sheet-head">
+          <label class="field" for="date"><span>Ngày</span><input id="date" type="date"></label>
+          <div class="report-actions">
+            <button type="button" class="btn" id="copy">Copy báo cáo Zalo</button>
+            <button type="button" class="btn btn--quiet" id="undo" hidden>Hủy báo cáo này</button>
+          </div>
+        </div>
+        <div id="reportStatus" class="status hidden" role="status" aria-live="polite"></div>
+        <div id="reportBody"></div>
+      </section>
+
+      <footer class="footer">
+        <div class="footer__in">
+          <p>Nguồn: sổ tiến độ trên Google Sheet. Báo cáo ngày chỉ đọc; hủy bằng nút Hủy báo cáo này.</p>
+        </div>
+      </footer>
+    </div>
+  </div>
+</main>
+
+<script src="common.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const TODAY = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  const fd = s => s ? String(s).split('-').reverse().join('/') : '';
+  let CTX = null, SHEET = '', API = '', DATA = null, REPORTS = [], PHOTOS = [], REPORT = null;
+
+  function say(text, kind) {
+    const el = $('reportStatus');
+    el.textContent = text;
+    el.className = 'status ' + (kind || 'ok');
+    clearTimeout(say.t);
+    say.t = setTimeout(() => { el.className = 'status hidden'; }, 7000);
+  }
+  async function postReq(req) {
+    const res = await fetch(API, { method: 'POST', body: JSON.stringify(req), redirect: 'follow' });
+    const txt = await res.text();
+    let data;
+    try { data = JSON.parse(txt); } catch (e) { throw new Error('Máy chủ trả về dữ liệu không phải JSON.'); }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return data;
+  }
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    }
+  }
+
+  function peopleHtml(report) {
+    if (!report) return '<p class="empty">Ngày này chưa có báo cáo ngày.</p>';
+    return `<div class="people__list">${reportPeople(report).map(p =>
+      `<span class="people__item"><span>${esc(p.label)}</span><b>${esc(p.value)}</b></span>`).join('')}</div>
+      <p class="people__total">Tổng <b>${reportTotal(report)}</b> người${report.nguoi ? `, người nhập ${esc(report.nguoi)}` : ''}.</p>`;
+  }
+
+  function linesHtml(items, empty) {
+    if (!items.length) return `<p class="empty">${esc(empty)}</p>`;
+    return items.map(x => `<div class="report-line">${esc(typeof x === 'string' ? x : x.text)}</div>`).join('');
+  }
+
+  function render() {
+    const ngay = $('date').value || TODAY;
+    REPORT = reportForDate(REPORTS, ngay);
+    const work = dailyWorkSummary(DATA.items, DATA.log, ngay);
+    const other = REPORT ? parseLines(REPORT.viecKhac) : [];
+    const plan = REPORT ? parseLines(REPORT.duKien) : [];
+    const photos = PHOTOS.filter(p => p.ngay === ngay);
+    $('undo').hidden = !(REPORT && REPORT.id && API);
+    $('badge').textContent = REPORT ? `Báo cáo ${fd(ngay)}` : `Chưa có báo cáo ${fd(ngay)}`;
+    $('badge').className = 'tag' + (REPORT ? ' tag--ok' : ' tag--warn');
+    const photoHtml = photos.length
+      ? `<div class="report-photos">${photos.map(p => {
+          const src = p.fileId ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(p.fileId)}&sz=w400` : p.link;
+          return `<a href="${esc(p.link || src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="${esc(p.ghichu || 'Ảnh hiện trường ' + fd(ngay))}" loading="lazy"></a>`;
+        }).join('')}</div>`
+      : '<p class="empty">Ngày này chưa có ảnh.</p>';
+    $('reportBody').innerHTML = `
+      <div class="report-block"><h3>Nhân lực</h3>${peopleHtml(REPORT)}</div>
+      <div class="report-block"><h3>Công việc thực hiện</h3>
+        ${linesHtml(work, 'Chưa có công tác nào trong Nhật ký ngày này.')}
+        ${other.length ? `<p class="small">Việc khác</p>${linesHtml(other, '')}` : ''}
+      </div>
+      <div class="report-block"><h3>Dự kiến ngày mai</h3>${linesHtml(plan, 'Chưa có dự kiến trong báo cáo.')}</div>
+      <div class="report-block"><h3>Ảnh hiện trường</h3>${photoHtml}
+        <p class="value-note"><a id="photoLink" href="${esc(pageHref('anh.html', CTX))}">Mở lưới ảnh công trình</a></p>
+      </div>`;
+    $('copy').onclick = async () => {
+      const photoUrl = photos.length ? new URL(pageHref('anh.html', CTX), location.href).href : '';
+      const text = buildZaloText({
+        ten: cfgGet(DATA.cfg, 'Tên công trình') || CTX.ten || 'Công trình',
+        ngay, report: REPORT,
+        work, other: REPORT ? REPORT.viecKhac : '', plan: REPORT ? REPORT.duKien : '', photoUrl,
+      });
+      const ok = await copyText(text);
+      say(ok ? 'Đã copy báo cáo Zalo.' : 'Không copy được. Chọn toàn bộ văn bản và copy thủ công.', ok ? 'ok' : 'err');
+    };
+    $('undo').onclick = async () => {
+      if (!REPORT || !REPORT.id || !API) return;
+      if (!confirm('Hủy báo cáo ngày ' + fd(ngay) + '? Dòng trên Sheet được đánh dấu Đã hủy.')) return;
+      $('undo').disabled = true;
+      try {
+        const data = await postReq({ action: 'undo', sheet: SHEET, id: REPORT.id, ngay });
+        if (!data.ok) throw new Error(data.error || 'Máy chủ không hủy được.');
+        location.reload();
+      } catch (e) {
+        $('undo').disabled = false;
+        say('Không hủy được: ' + e.message, 'err');
+      }
+    };
+  }
+
+  async function start() {
+    try {
+      const pj = await loadProjects();
+      const project = resolveProject(pj.projects, location.search);
+      if (!project) { location.replace('index.html'); return; }
+      CTX = project;
+      $('dashLink').href = pageHref('du-an.html', CTX);
+      $('entryLink').href = pageHref('nhap.html', CTX);
+      $('anhLink').href = pageHref('anh.html', CTX);
+      if (!String(project.sheet || '').trim()) {
+        $('title').textContent = project.ten || 'Công trình';
+        $('desc').textContent = 'Đang chuyển dữ liệu.';
+        $('loadState').hidden = true;
+        $('badge').textContent = 'Đang chuyển dữ liệu';
+        return;
+      }
+      SHEET = String(project.sheet).trim();
+      const [d, rt, photos] = await Promise.all([loadAll(SHEET), loadReportTable(SHEET), loadPhotos(SHEET)]);
+      DATA = d; REPORTS = buildDailyReports(rt); PHOTOS = photos || [];
+      API = String(pj.script || cfgGet(d.cfg, 'Link Apps Script') || '').trim();
+      const ten = cfgGet(d.cfg, 'Tên công trình') || CTX.ten || 'Công trình';
+      $('title').textContent = 'Báo cáo ngày, ' + ten;
+      $('desc').textContent = cfgGet(d.cfg, 'Mô tả') || '';
+      document.title = 'Báo cáo ngày, ' + ten;
+      $('date').value = reportForDate(REPORTS, TODAY) ? TODAY : ((latestReport(REPORTS) || {}).ngay || TODAY);
+      $('date').onchange = render;
+      $('loadState').hidden = true;
+      $('content').hidden = false;
+      render();
+    } catch (e) {
+      $('loadState').hidden = true;
+      $('loadErr').hidden = false;
+      $('loadErr').textContent = 'Không đọc được sổ tiến độ. ' + (e.message || e);
+      $('badge').textContent = 'Lỗi đọc Sheet';
+      $('badge').className = 'tag tag--late';
+    }
+  }
+  start();
+})();
+</script>
+</body>
+</html>

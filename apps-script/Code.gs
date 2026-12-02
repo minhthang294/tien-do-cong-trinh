@@ -12,6 +12,15 @@ const HEADERS = {
   'Danh mục': ['Mã', 'Loại', 'Nhóm', 'Khu vực', 'Mũi', 'Vị trí', 'Nguồn', 't (cm)', 'Phân loại', 'Ghi chú'],
   'Nhật ký': ['Ngày', 'Mã cấu kiện', 'Công tác', 'Trạng thái', 'Số BBNT', 'Người nhập', 'Ghi chú', 'ID lần nhập', 'Thời điểm nhập', 'Hủy'],
   'Ảnh': ['Ngày', 'Link ảnh', 'File ID', 'Người tải', 'Ghi chú', 'ID lần tải', 'Thời điểm tải', 'Hủy'],
+  'Báo cáo ngày': ['Ngày', 'CHT', 'Kỹ thuật', 'Lái xe', 'Bảo vệ', 'Công nhân', 'Việc khác', 'Dự kiến', 'Người nhập', 'ID lần nhập', 'Thời điểm nhập', 'Hủy'],
+  'Kế hoạch': ['Ngày', '% kế hoạch lũy kế'],
+  'Hạng mục thủ công': ['Hạng mục', '% đã làm', 'Ngày', 'Người nhập', 'ID lần nhập', 'Thời điểm nhập', 'Hủy'],
+};
+const CHI_PHI_HEADERS = {
+  'Dự toán': ['Hạng mục', 'Nhóm dự toán', 'STT', 'Công việc', 'Đơn vị', 'Khối lượng', 'Đơn giá', 'Thành tiền', 'Loại', 'Phân loại', 'Công tác', 'Cách tính'],
+  'Hệ số': ['Khóa', 'Giá trị'],
+  'Cấu hình': ['Khóa', 'Giá trị'],
+  'Khối lượng cấu kiện': ['Mã', 'Công tác', 'Khối lượng'],
 };
 const PHOTO_ROOT = 'Ảnh tiến độ';
 const PHOTO_MAX = 10 * 1024 * 1024;
@@ -37,9 +46,47 @@ function setupSheet(id) {
 }
 
 function setupStructure(ss) {
-  ['Cấu hình', 'Công tác', 'Danh mục', 'Nhật ký', 'Ảnh'].forEach(name => ensureSheet(ss, name));
+  Object.keys(HEADERS).forEach(name => ensureSheet(ss, name));
   Object.keys(HEADERS).forEach(name => ensureHeaders(ss.getSheetByName(name), HEADERS[name], HEADER_ALIASES[name]));
   ensureDefaults(ss);
+}
+
+// Tạo cấu trúc Sheet chi phí riêng và đặt mã xem (đã băm) vào Cấu hình.
+function setupChiPhi(id, maXem) {
+  const sid = String(id || '').trim();
+  if (!sid) throw new Error('Thiếu ID Sheet chi phí.');
+  const ss = SpreadsheetApp.openById(sid);
+  Object.keys(CHI_PHI_HEADERS).forEach(name => ensureSheet(ss, name));
+  Object.keys(CHI_PHI_HEADERS).forEach(name => ensureHeaders(ss.getSheetByName(name), CHI_PHI_HEADERS[name]));
+  const cfg = ss.getSheetByName('Cấu hình');
+  setCfg(cfg, 'Mã xem chi phí', hashText(String(maXem || '')));
+  return 'Đã kiểm tra cấu trúc Sheet chi phí ' + sid + '.';
+}
+
+// Chủ tài khoản chạy một lần trong trình soạn Apps Script.
+function ganSheetChiPhi(congKhaiId, chiPhiId, maXem) {
+  const pub = String(congKhaiId || '').trim();
+  const cost = String(chiPhiId || '').trim();
+  if (!pub || !cost) throw new Error('Thiếu ID Sheet công khai hoặc Sheet chi phí.');
+  PropertiesService.getScriptProperties().setProperty('chiPhi:' + pub, cost);
+  setupChiPhi(cost, maXem);
+  return 'Đã gắn Sheet chi phí cho ' + pub + '.';
+}
+
+function setCfg(sh, key, value) {
+  const h = readHeaders(sh);
+  const ki = findCol(h, ['Khóa']), vi = findCol(h, ['Giá trị']);
+  if (ki < 0 || vi < 0) return;
+  const last = sh.getLastRow();
+  const rows = last > 1 ? sh.getRange(2, 1, last - 1, Math.max(ki, vi) + 1).getValues() : [];
+  const at = rows.findIndex(r => normText(r[ki]) === normText(key));
+  if (at >= 0) sh.getRange(at + 2, vi + 1).setValue(value);
+  else {
+    const row = [];
+    row[ki] = key;
+    row[vi] = value;
+    sh.appendRow(row);
+  }
 }
 
 function ensureSheet(ss, name) {
@@ -119,6 +166,10 @@ function doPost(e) {
     if (!sid) return json({ ok: false, error: 'Thiếu sheet trong yêu cầu.' });
     const ss = SpreadsheetApp.openById(sid);
 
+    // Đọc tiến độ/chi phí không cần quyền ghi và không tạo tab.
+    if (req.action === 'tienDoGiaTri') return handleTienDoGiaTri(ss, sid);
+    if (req.action === 'chiPhi') return handleChiPhi(ss, req, sid);
+
     // Chỉ ghi khi chủ Sheet đã bật rõ trong Cấu hình.
     if (!isAllowed(ss)) return json({ ok: false, error: 'Sheet chưa bật "Cho phép form ghi" = Có trong Cấu hình.' });
 
@@ -133,6 +184,22 @@ function doPost(e) {
     if (req.action === 'photo-undo') {
       if (!req.id) return json({ ok: false, error: 'Thiếu ID lần tải cần hủy.' });
       undoPhotos(ss, String(req.id));
+      return json({ ok: true });
+    }
+    if (req.action === 'report') {
+      const bad = validateReport(req);
+      if (bad) return json({ ok: false, error: bad });
+      const sh = ss.getSheetByName('Báo cáo ngày');
+      if (findSubmission(sh, String(req.id))) return json({ ok: true, dup: true });
+      appendReport(ss, req);
+      return json({ ok: true });
+    }
+    if (req.action === 'manualProgress') {
+      const bad = validateManual(req);
+      if (bad) return json({ ok: false, error: bad });
+      const sh = ss.getSheetByName('Hạng mục thủ công');
+      if (findSubmission(sh, String(req.id))) return json({ ok: true, dup: true });
+      appendManual(ss, req);
       return json({ ok: true });
     }
     if (req.action !== 'add') return json({ ok: false, error: 'action không hợp lệ.' });
@@ -222,6 +289,7 @@ function groupLoai(nhom, items) {
   return '';
 }
 function isTask(steps, ten) { return ten === ALL || (steps || []).indexOf(ten) >= 0; }
+function isExtraItem(it) { return !!(it && normText(it.nguon).indexOf('phat sinh') >= 0); }
 
 // ---------- kiểm tra + ghi ----------
 function validateAdd(ss, req) {
@@ -345,18 +413,341 @@ function appendLog(ss, req) {
 }
 
 function undo(ss, id) {
-  const sh = ss.getSheetByName('Nhật ký');
-  const last = sh.getLastRow();
-  if (last < 2) return;
-  const h = readHeaders(sh);
-  const idCol = findCol(h, ['ID lần nhập']), noteCol = findCol(h, ['Ghi chú']), huyCol = findCol(h, ['Hủy']);
-  if (huyCol < 0) return;
-  const width = sh.getLastColumn();
-  sh.getRange(2, 1, last - 1, width).getValues().forEach((r, i) => {
-    const match = (idCol >= 0 && String(r[idCol] || '') === id)
-      || (noteCol >= 0 && String(r[noteCol] || '').indexOf('#nhap:' + id) >= 0);
-    if (match && !String(r[huyCol] || '').trim()) sh.getRange(i + 2, huyCol + 1).setValue('Đã hủy');
+  ['Nhật ký', 'Báo cáo ngày', 'Hạng mục thủ công'].forEach(name => {
+    const sh = ss.getSheetByName(name);
+    if (!sh) return;
+    const last = sh.getLastRow();
+    if (last < 2) return;
+    const h = readHeaders(sh);
+    const idCol = findCol(h, ['ID lần nhập']), noteCol = findCol(h, ['Ghi chú']), huyCol = findCol(h, ['Hủy']);
+    if (huyCol < 0) return;
+    const width = sh.getLastColumn();
+    sh.getRange(2, 1, last - 1, width).getValues().forEach((r, i) => {
+      const match = (idCol >= 0 && String(r[idCol] || '') === id)
+        || (noteCol >= 0 && String(r[noteCol] || '').indexOf('#nhap:' + id) >= 0);
+      if (match && !String(r[huyCol] || '').trim()) sh.getRange(i + 2, huyCol + 1).setValue('Đã hủy');
+    });
   });
+}
+
+// ---------- báo cáo ngày ----------
+function hashText(text) {
+  const args = [Utilities.DigestAlgorithm.SHA_256, String(text || '')];
+  if (Utilities.Charset && Utilities.Charset.UTF_8) args.push(Utilities.Charset.UTF_8);
+  const bytes = Utilities.computeDigest.apply(null, args);
+  return bytes.map(b => {
+    const v = b < 0 ? b + 256 : b;
+    return ('0' + v.toString(16)).slice(-2);
+  }).join('');
+}
+
+function costSheetFor(congKhaiId) {
+  const id = PropertiesService.getScriptProperties().getProperty('chiPhi:' + String(congKhaiId || '').trim());
+  if (!id) return null;
+  try { return SpreadsheetApp.openById(id); } catch (e) { return null; }
+}
+
+function readConfig(sh, key) {
+  if (!sh) return '';
+  const h = readHeaders(sh);
+  const ki = findCol(h, ['Khóa']), vi = findCol(h, ['Giá trị']);
+  if (ki < 0 || vi < 0 || sh.getLastRow() < 2) return '';
+  const row = sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(ki, vi) + 1).getValues()
+    .find(r => normText(r[ki]) === normText(key));
+  return row ? String(row[vi] || '').trim() : '';
+}
+
+function numValue(v) {
+  if (typeof v === 'number') return isFinite(v) ? v : 0;
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return 0;
+  const n = Number(s.replace(/\./g, '').replace(',', '.'));
+  return isFinite(n) ? n : 0;
+}
+
+function validateReport(req) {
+  if (!req.id || typeof req.id !== 'string' || req.id.length > 100) return 'ID lần nhập không hợp lệ.';
+  if (!validDate(String(req.ngay || ''))) return 'Ngày phải có dạng yyyy-mm-dd.';
+  if (!String(req.nguoi || '').trim()) return 'Thiếu tên người nhập.';
+  if (String(req.nguoi || '').length > 100) return 'Tên người nhập quá dài.';
+  if (String(req.cht || '').length > 200) return 'Tên CHT quá dài.';
+  if (String(req.kyThuat || '').length > 500) return 'Tên kỹ thuật quá dài.';
+  if (String(req.viecKhac || '').length > 5000 || String(req.duKien || '').length > 5000) return 'Nội dung quá dài.';
+  const people = req.people && typeof req.people === 'object' ? req.people : {};
+  if (Object.keys(people).length > 30) return 'Quá nhiều loại nhân lực.';
+  for (const k of Object.keys(people)) {
+    const n = Number(people[k]);
+    if (!isFinite(n) || n < 0 || n > 100000) return 'Số người không hợp lệ: ' + k;
+  }
+  const manual = Array.isArray(req.manual) ? req.manual : [];
+  if (manual.length > 100) return 'Quá nhiều hạng mục thủ công.';
+  for (const m of manual) {
+    if (!String(m && m.hangMuc || '').trim()) return 'Hạng mục thủ công thiếu tên.';
+    const p = Number(m && m.pct);
+    if (!isFinite(p) || p < 0 || p > 100) return 'Phần trăm hạng mục phải từ 0 đến 100: ' + m.hangMuc;
+  }
+  return '';
+}
+
+function validateManual(req) {
+  if (!req.id || typeof req.id !== 'string' || req.id.length > 100) return 'ID lần nhập không hợp lệ.';
+  if (!validDate(String(req.ngay || ''))) return 'Ngày phải có dạng yyyy-mm-dd.';
+  const rows = Array.isArray(req.rows) ? req.rows : [];
+  if (!rows.length) return 'Không có hạng mục nào để lưu.';
+  if (rows.length > 100) return 'Quá nhiều hạng mục thủ công.';
+  for (const r of rows) {
+    if (!String(r && r.hangMuc || '').trim()) return 'Hạng mục thủ công thiếu tên.';
+    const p = Number(r && r.pct);
+    if (!isFinite(p) || p < 0 || p > 100) return 'Phần trăm hạng mục phải từ 0 đến 100: ' + r.hangMuc;
+  }
+  return '';
+}
+
+function appendReport(ss, req) {
+  const sh = ss.getSheetByName('Báo cáo ngày');
+  const h = readHeaders(sh);
+  const people = req.people && typeof req.people === 'object' ? req.people : {};
+  const values = {
+    'Ngày': req.ngay, 'CHT': String(req.cht || '').slice(0, 200),
+    'Kỹ thuật': String(req.kyThuat || '').slice(0, 500),
+    'Việc khác': String(req.viecKhac || '').slice(0, 5000),
+    'Dự kiến': String(req.duKien || '').slice(0, 5000),
+    'Người nhập': String(req.nguoi || '').slice(0, 100),
+    'ID lần nhập': String(req.id),
+    'Thời điểm nhập': Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss'),
+    'Hủy': '',
+  };
+  Object.keys(people).forEach(k => { values[k] = Number(people[k]) || 0; });
+  const row = rowValues(h.headers, values);
+  sh.getRange(sh.getLastRow() + 1, 1, 1, Math.max(h.headers.length, 1)).setValues([row]);
+  if (Array.isArray(req.manual) && req.manual.length) appendManual(ss, req);
+}
+
+function appendManual(ss, req) {
+  const rows = Array.isArray(req.manual) ? req.manual : (Array.isArray(req.rows) ? req.rows : []);
+  if (!rows.length) return;
+  const sh = ss.getSheetByName('Hạng mục thủ công');
+  const h = readHeaders(sh);
+  const at = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
+  const values = rows.map(r => rowValues(h.headers, {
+    'Hạng mục': String(r.hangMuc || '').trim(),
+    '% đã làm': Number(r.pct) || 0,
+    'Ngày': String(req.ngay || ''),
+    'Người nhập': String(req.nguoi || '').slice(0, 100),
+    'ID lần nhập': String(req.id),
+    'Thời điểm nhập': at,
+    'Hủy': '',
+  }));
+  sh.getRange(sh.getLastRow() + 1, 1, values.length, Math.max(h.headers.length, 1)).setValues(values);
+}
+
+function readProgress(ss) {
+  const steps = readSteps(ss);
+  const items = readCatalog(ss).map(it => ({ ...it, steps: steps[it.nhom] || [] }));
+  const byMa = new Map(items.map(it => [normMa(it.ma), it]));
+  const level = new Map(), doing = new Map();
+  const sh = ss.getSheetByName('Nhật ký');
+  if (!sh || sh.getLastRow() < 2) return { items, level, doing };
+  const h = readHeaders(sh);
+  const ngay = findCol(h, ['Ngày']), ma = findCol(h, ['Mã cấu kiện', 'Mã']), ten = findCol(h, ['Công tác']);
+  const tt = findCol(h, ['Trạng thái']), huy = findCol(h, ['Hủy']);
+  if (ma < 0 || ten < 0 || tt < 0) return { items, level, doing };
+  sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().forEach(r => {
+    const cancel = normText(r[huy]);
+    if (huy >= 0 && cancel && cancel !== 'khong') return;
+    const status = normText(r[tt]);
+    if (status === 'huy' || status === 'da huy') return;
+    if (status !== 'xong' && status !== 'dang lam' && status !== 'bat dau') return;
+    const task = String(r[ten] || '').trim();
+    String(r[ma] || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean).forEach(code => {
+      const it = byMa.get(normMa(code));
+      if (!it) return;
+      const idx = task === ALL ? it.steps.length - 1 : it.steps.findIndex(n => normText(n) === normText(task));
+      if (idx < 0) return;
+      if (status === 'xong') level.set(normMa(code), Math.max(level.get(normMa(code)) || 0, idx + 1));
+      else {
+        if (!doing.has(normMa(code))) doing.set(normMa(code), new Set());
+        doing.get(normMa(code)).add(idx);
+      }
+    });
+  });
+  return { items, level, doing };
+}
+
+function readBudget(cs) {
+  const sh = cs.getSheetByName('Dự toán');
+  if (!sh || sh.getLastRow() < 2) return [];
+  const h = readHeaders(sh);
+  const cols = {
+    hangMuc: findCol(h, ['Hạng mục']), nhomDuToan: findCol(h, ['Nhóm dự toán']),
+    stt: findCol(h, ['STT']), congViec: findCol(h, ['Công việc']), donVi: findCol(h, ['Đơn vị']),
+    khoiLuong: findCol(h, ['Khối lượng']), donGia: findCol(h, ['Đơn giá']),
+    thanhTien: findCol(h, ['Thành tiền']), loai: findCol(h, ['Loại']),
+    phanLoai: findCol(h, ['Phân loại']), congTac: findCol(h, ['Công tác']), cachTinh: findCol(h, ['Cách tính']),
+  };
+  const val = (r, i) => (i >= 0 ? String(r[i] == null ? '' : r[i]).trim() : '');
+  return sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().map(r => ({
+    hangMuc: val(r, cols.hangMuc), nhomDuToan: val(r, cols.nhomDuToan), stt: val(r, cols.stt),
+    congViec: val(r, cols.congViec), donVi: val(r, cols.donVi),
+    khoiLuong: numValue(r[cols.khoiLuong]), donGia: numValue(r[cols.donGia]),
+    thanhTien: numValue(r[cols.thanhTien]), loai: val(r, cols.loai),
+    phanLoai: val(r, cols.phanLoai), congTac: val(r, cols.congTac), cachTinh: val(r, cols.cachTinh),
+  })).filter(r => r.cachTinh || r.thanhTien);
+}
+
+function readHeSo(cs) {
+  const sh = cs.getSheetByName('Hệ số');
+  const kv = {};
+  if (sh && sh.getLastRow() > 1) {
+    const h = readHeaders(sh);
+    const ki = findCol(h, ['Khóa']), vi = findCol(h, ['Giá trị']);
+    if (ki >= 0 && vi >= 0) sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(ki, vi) + 1).getValues()
+      .forEach(r => { if (r[ki]) kv[normText(r[ki])] = numValue(r[vi]); });
+  }
+  return {
+    truocThue: kv[normText('Hệ số trước thuế')] || 1,
+    sauHeSo: kv[normText('Hệ số sau thuế')] || kv[normText('Hệ số tổng cộng')] || 1,
+  };
+}
+
+function readQuantities(cs) {
+  const map = new Map();
+  const sh = cs.getSheetByName('Khối lượng cấu kiện');
+  if (!sh || sh.getLastRow() < 2) return map;
+  const h = readHeaders(sh);
+  const ma = findCol(h, ['Mã']), ct = findCol(h, ['Công tác']), kl = findCol(h, ['Khối lượng']);
+  if (ma < 0 || ct < 0 || kl < 0) return map;
+  sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().forEach(r => {
+    const q = numValue(r[kl]);
+    if (r[ma] && r[ct] && q > 0) map.set(normText(r[ma]) + '|' + normText(r[ct]), q);
+  });
+  return map;
+}
+
+function readManualProgress(ss) {
+  const map = new Map();
+  const sh = ss.getSheetByName('Hạng mục thủ công');
+  if (!sh || sh.getLastRow() < 2) return map;
+  const h = readHeaders(sh);
+  const ten = findCol(h, ['Hạng mục']), pct = findCol(h, ['% đã làm', '%']), at = findCol(h, ['Thời điểm nhập']);
+  const huy = findCol(h, ['Hủy']);
+  if (ten < 0 || pct < 0) return map;
+  sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().forEach(r => {
+    if (huy >= 0 && normText(r[huy]) && normText(r[huy]) !== 'khong') return;
+    if (String(r[pct] == null ? '' : r[pct]).trim() === '') return;
+    const key = normText(r[ten]), p = numValue(r[pct]);
+    const stamp = at >= 0 ? String(r[at] || '') : '';
+    const old = map.get(key);
+    if (!old || stamp >= old.stamp) map.set(key, { pct: Math.max(0, Math.min(100, p)), stamp });
+  });
+  const out = new Map();
+  map.forEach((v, k) => out.set(k, v.pct));
+  return out;
+}
+
+function calcValue(ss, cs, budget, heSo) {
+  const progress = readProgress(ss);
+  const qty = readQuantities(cs);
+  const manual = readManualProgress(ss);
+  const design = progress.items.filter(it => !isExtraItem(it));
+  const extra = progress.items.filter(isExtraItem);
+  const byHangMuc = new Map(), byCongTac = new Map(), manualRows = new Map();
+  let total = 0, done = 0;
+  const add = (map, key, t, d) => {
+    if (!map.has(key)) map.set(key, { ten: key, total: 0, done: 0 });
+    const x = map.get(key); x.total += t; x.done += d;
+  };
+  budget.forEach(row => {
+    const amount = row.thanhTien;
+    const keyHang = row.hangMuc || 'Khác';
+    const cach = normText(row.cachTinh);
+    let value = 0;
+    if (cach === 'cau kien') {
+      const group = design.filter(it => normText(it.loai) === normText(row.loai)
+        && (!row.phanLoai || normText(it.phanloai) === normText(row.phanLoai)));
+      const idx = group.map(it => it.steps.findIndex(n => normText(n) === normText(row.congTac)));
+      const doneFlags = group.map((it, i) => idx[i] >= 0 && (progress.level.get(normMa(it.ma)) || 0) > idx[i]);
+      const qs = group.map(it => qty.get(normMa(it.ma) + '|' + normText(row.congTac)) || 0);
+      const positive = qs.filter(x => x > 0);
+      if (group.length) {
+        if (positive.length) {
+          const avg = positive.reduce((s, x) => s + x, 0) / positive.length;
+          const weights = qs.map(x => x > 0 ? x : avg);
+          const tw = weights.reduce((s, x) => s + x, 0);
+          const dw = weights.reduce((s, x, i) => s + (doneFlags[i] ? x : 0), 0);
+          value = amount * (tw ? dw / tw : 0);
+        } else {
+          value = amount * doneFlags.filter(Boolean).length / group.length;
+        }
+      }
+    } else if (cach === 'thu cong') {
+      const pct = manual.get(normText(keyHang));
+      const p = pct == null ? 0 : pct;
+      value = amount * Math.max(0, Math.min(100, p)) / 100;
+      const mk = normText(keyHang);
+      if (!manualRows.has(mk)) manualRows.set(mk, { ten: keyHang, pct: p, total: 0, done: 0 });
+      const m = manualRows.get(mk);
+      m.total += amount; m.done += value;
+    }
+    total += amount; done += value;
+    add(byHangMuc, keyHang, amount, value);
+    add(byCongTac, row.congTac || 'Thủ công', amount, value);
+  });
+  const truocThue = Number(heSo.truocThue) || 1, sauHeSo = Number(heSo.sauHeSo) || 1;
+  return {
+    coDuToan: budget.length > 0, pct: total ? done / total : null,
+    total, done, remaining: total - done,
+    truocThue: { total: total * truocThue, done: done * truocThue, remaining: (total - done) * truocThue },
+    sauHeSo: { total: total * sauHeSo, done: done * sauHeSo, remaining: (total - done) * sauHeSo },
+    heSo: { truocThue, sauHeSo },
+    byHangMuc: [...byHangMuc.values()].map(x => ({ ...x, pct: x.total ? x.done / x.total : 0 })),
+    byCongTac: [...byCongTac.values()].map(x => ({ ...x, pct: x.total ? x.done / x.total : 0 })),
+    manual: [...manualRows.values()],
+    extras: {
+      count: extra.length,
+      done: extra.filter(it => (progress.level.get(normMa(it.ma)) || 0) > 0).length,
+      codes: extra.map(it => it.ma),
+    },
+  };
+}
+
+function handleTienDoGiaTri(ss, sid) {
+  const cs = costSheetFor(sid);
+  if (!cs) return json({ ok: true, coDuToan: false, pct: null });
+  const budget = readBudget(cs);
+  if (!budget.length) return json({ ok: true, coDuToan: false, pct: null });
+  const v = calcValue(ss, cs, budget, readHeSo(cs));
+  return json({ ok: true, coDuToan: true, pct: v.pct });
+}
+
+function handleChiPhi(ss, req, sid) {
+  const cache = CacheService.getScriptCache();
+  const lockKey = 'khoa:' + sid, failKey = 'sai:' + sid;
+  const until = Number(cache.get(lockKey) || 0);
+  if (until > Date.now()) {
+    const left = Math.max(1, Math.ceil((until - Date.now()) / 60000));
+    return json({ ok: false, locked: true, waitMinutes: left, error: 'Mã đang bị khóa. Thử lại sau ' + left + ' phút.' });
+  }
+  const cs = costSheetFor(sid);
+  if (!cs) return json({ ok: false, error: 'Chưa gắn Sheet chi phí cho công trình này.' });
+  const hash = readConfig(cs.getSheetByName('Cấu hình'), 'Mã xem chi phí');
+  if (!hash) return json({ ok: false, error: 'Chưa đặt mã xem chi phí trong Sheet chi phí.' });
+  const ma = String(req.ma || '').trim();
+  if (!ma || hashText(ma) !== hash) {
+    const n = Number(cache.get(failKey) || 0) + 1;
+    if (n >= 5) {
+      cache.put(lockKey, String(Date.now() + 15 * 60 * 1000), 15 * 60);
+      cache.remove(failKey);
+      return json({ ok: false, locked: true, waitMinutes: 15, error: 'Sai mã 5 lần. Khóa 15 phút.' });
+    }
+    cache.put(failKey, String(n), 15 * 60);
+    return json({ ok: false, error: 'Mã không đúng.' });
+  }
+  cache.remove(failKey);
+  const budget = readBudget(cs);
+  if (!budget.length) return json({ ok: true, coDuToan: false, pct: null });
+  const v = calcValue(ss, cs, budget, readHeSo(cs));
+  return json({ ok: true, ...v });
 }
 
 // ---------- ảnh hiện trường ----------

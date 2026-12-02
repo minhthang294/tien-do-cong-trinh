@@ -2,13 +2,14 @@
 
 Bộ form nhập + dashboard dùng chung cho nhiều công trình. Mỗi công trình là một Google Sheet; trang web đọc trực tiếp qua gviz, không có build step.
 
-- `index.html` — **Tổng hợp**: mỗi công trình một thẻ (tiến độ, hạn, ngày còn lại, cảnh báo chậm, sản lượng 14 ngày, lần nhập hôm nay) và nút **Tải Excel tổng hợp**.
-- `du-an.html?p=<slug>` — dashboard một công trình: mốc thống kê, tiến độ theo hạng mục, phân loại, đang làm dở, chờ nghiệm thu, mặt bằng, sản lượng 14 ngày, hạng mục theo khu vực, nghiệm thu và bảng chi tiết. Nhận thêm `?sheet=<ID>` cho Sheet chưa có trong `projects.json`.
-- `nhap.html?p=<slug>` — form nhập, 3 tab **Sơ đồ / Tin nhắn / Hướng dẫn**, kèm phần **Ảnh hiện trường**. Cũng nhận `?sheet=<ID>`.
+- `index.html` — **Tổng hợp**: mỗi công trình một thẻ (tiến độ, hạn, ngày còn lại, cảnh báo chậm, sản lượng 14 ngày, nhân lực hôm nay, lần nhập hôm nay, báo cáo ngày) và nút **Tải Excel tổng hợp**.
+- `du-an.html?p=<slug>` — dashboard một công trình: tiến độ thực tế so với kế hoạch, nhân lực hôm nay, giá trị thực hiện (cần mã), mốc thống kê, tiến độ theo hạng mục, phân loại, đang làm dở, chờ nghiệm thu, mặt bằng, sản lượng 14 ngày, hạng mục theo khu vực, nghiệm thu và bảng chi tiết. Nhận thêm `?sheet=<ID>` cho Sheet chưa có trong `projects.json`.
+- `nhap.html?p=<slug>` — form nhập, 4 tab **Sơ đồ / Tin nhắn / Báo cáo ngày / Hướng dẫn**, kèm phần **Ảnh hiện trường**. Cũng nhận `?sheet=<ID>`.
+- `bao-cao.html?p=<slug>` — xem lại báo cáo ngày theo ngày, nhân lực, công việc, dự kiến, ảnh và nút Copy Zalo.
 - `anh.html?p=<slug>` — lưới ảnh hiện trường theo ngày, lọc theo khoảng ngày và người tải.
 - `projects.json` — danh sách công trình và URL Apps Script dùng chung.
 - `apps-script/Code.gs` — một bản Apps Script độc lập, không gắn với Sheet nào.
-- `common.js` — đọc Sheet, tính tiến độ, đọc tin nhắn, vị trí sơ đồ, ảnh hiện trường; dùng chung cho các trang và test.
+- `common.js` — đọc Sheet, tính tiến độ, kế hoạch, báo cáo ngày, giá trị dự toán, đọc tin nhắn, vị trí sơ đồ, ảnh hiện trường; dùng chung cho các trang và test.
 
 Thiếu hoặc sai `p` (và không có `sheet`) thì trang tự về `index.html`. Mục có `sheet` rỗng hiện **Đang chuyển dữ liệu**, không báo lỗi.
 
@@ -43,6 +44,9 @@ Thiếu hoặc sai `p` (và không có `sheet`) thì trang tự về `index.html
   - Nghiệm thu theo từng công tác: `nghiệm thu bọc vỏ NT-31 C64 C65` ghi mỗi mã một dòng `Nghiệm thu`, đúng công tác, số BBNT NT-31. Thiếu công tác thì form báo lỗi và không lưu; nghiệm thu công tác chưa `Xong` có cảnh báo vàng.
   - Ngày bắt đầu / ngày xong từng công tác lấy từ `Đang làm` / `Xong` như DAP.
 - `Ảnh` — `Ngày | Link ảnh | File ID | Người tải | Ghi chú | ID lần tải | Thời điểm tải | Hủy`. Ảnh có `Hủy = Đã hủy` bị bỏ qua khi xem. Tab do `setupSheet` tạo nếu chưa có.
+- `Báo cáo ngày` — `Ngày | CHT | Kỹ thuật | Lái xe | Bảo vệ | Công nhân | Việc khác | Dự kiến | Người nhập | ID lần nhập | Thời điểm nhập | Hủy`. Đọc theo tên cột; mọi cột số nằm giữa `Kỹ thuật` và `Việc khác` là một loại nhân lực. Một ngày có thể lưu nhiều lần; dashboard lấy bản mới nhất chưa hủy. `setupSheet` tạo tab nếu thiếu.
+- `Kế hoạch` — `Ngày | % kế hoạch lũy kế` (tùy chọn). Có tab thì % kế hoạch nội suy theo tab; không có thì nội suy tuyến tính từ `Ngày khởi công` đến `Hạn hoàn thành`. Thiếu cả hai mốc thì ghi “chưa có kế hoạch”, không đoán.
+- `Hạng mục thủ công` — `Hạng mục | % đã làm | Ngày | Người nhập | ID lần nhập | Thời điểm nhập | Hủy` (chỉ %, không có tiền). Danh sách tên lấy từ `Cấu hình` → `Hạng mục thủ công`, cách nhau bởi `;`.
 
 Sheet kiểu DAP (thứ tự cột Nhật ký khác, có `ID lần nhập`/`Thời điểm nhập`/`Hủy`) vẫn đọc được vì code dò theo tên cột.
 
@@ -65,7 +69,7 @@ Sheet kiểu DAP (thứ tự cột Nhật ký khác, có `ID lần nhập`/`Th�
 6. Trong `Cấu hình` của từng Sheet, đặt `Cho phép form ghi` = `Có`. Script chỉ ghi khi đúng khóa này, để không ghi nhầm sang Sheet khác của chủ tài khoản.
 7. Mở form, nhập thử một tin, kiểm tra tab `Nhật ký`. Thêm một ảnh, kiểm tra thư mục `Ảnh tiến độ` trên Drive và tab `Ảnh` (lần đầu sẽ cần cấp quyền Drive).
 
-Khi sửa `Code.gs`: **Deploy → Manage deployments → bút → New version → Deploy** để giữ URL.
+Khi sửa `Code.gs` (kể cả thêm báo cáo ngày/chi phí): **Deploy → Manage deployments → bút chì → New version → Deploy** để giữ nguyên URL. Không tạo deployment mới nếu muốn giữ URL cũ trong `projects.json`.
 
 Tương thích bản PTSC cũ: form vẫn gửi `id`, `nguoi`, `rows` với `ma/ten/tt/bbnt/ngay`; bản cũ ghi 7 cột và đánh dấu `#nhap:<id>` trong `Ghi chú`. Bản mới đọc được cả hai kiểu. Muốn dùng `Nghiệm thu` và cột `Hủy` riêng thì cần deploy bản mới.
 
@@ -75,6 +79,40 @@ Tương thích bản PTSC cũ: form vẫn gửi `id`, `nguoi`, `rows` với `ma/
 - Apps Script dùng chung nhận `action: 'photo'` với `sheet`, `id`, `ngay`, `nguoi`, `ghichu`, `ten`, `mime`, `data` (base64). Ảnh lưu vào Drive của chủ tài khoản tại `Ảnh tiến độ/<Tên công trình>/<yyyy-mm-dd>/`, file được đặt quyền **Anyone with the link: Viewer**, và ghi một dòng vào tab `Ảnh`. Mỗi ảnh tối đa 10 MB, chỉ nhận JPEG/PNG/WebP. Gửi trùng `ID lần tải` không tạo thêm file/dòng. Vẫn cần `Cho phép form ghi = Có`.
 - Hủy ảnh bằng `action: 'photo-undo'` (hoặc `action: 'undo'` với cùng `id`): ghi `Đã hủy` vào cột `Hủy`, không xóa file trên Drive.
 - Trang `anh.html?p=<slug>` nhóm ảnh theo ngày, mới nhất trước; lọc theo khoảng ngày và người tải. Ảnh nhỏ dùng `drive.google.com/thumbnail?...&sz=w400` và tải lười; bấm vào xem lớn (`sz=w1600`), có nút trước/sau và link mở file gốc. Trang này có link từ dashboard, từ form và từ mỗi thẻ ở trang Tổng hợp (kèm số ảnh hôm nay).
+
+## Báo cáo ngày
+
+- Trong `nhap.html`, tab **Báo cáo ngày** điền sẵn nhân lực theo báo cáo gần nhất: CHT và kỹ thuật là ô chữ, các loại còn lại là số có nút − / +. Công việc thực hiện tự tổng hợp từ `Nhật ký` của ngày đang chọn, nhóm theo công tác và kèm mã.
+- Ô **Việc khác** và **Dự kiến công việc ngày mai** mỗi dòng một việc. Khối **Hạng mục khác** lấy tên từ `Cấu hình` → `Hạng mục thủ công` và lưu % vào tab `Hạng mục thủ công`.
+- Lưu bằng `action: 'report'` (kèm `manual`), có chống ghi trùng theo `ID lần nhập`, hàng chờ offline và hủy như các loại lưu khác. Lưu riêng % hạng mục bằng `action: 'manualProgress'`.
+- **Copy báo cáo Zalo** tạo văn bản đúng mẫu báo cáo hiện tại: tiêu đề từ `Tên công trình` và ngày, nhân lực, công việc thực hiện (tiến độ + việc khác), dự kiến ngày mai; thêm link `anh.html?p=…` nếu ngày đó có ảnh.
+- `bao-cao.html?p=<slug>` xem lại theo ngày, có Copy Zalo và Hủy báo cáo của ngày. Trang Tổng hợp báo công trình nào hôm nay chưa có báo cáo ngày.
+
+## Giá trị thực hiện so với dự toán
+
+Đây là **giá trị khối lượng đã thi công** (công tác đã Xong × đơn giá dự toán), không phải tab kế toán theo tháng. Số tiền và đơn giá không nằm trong Sheet công khai, repo hay output Apps Script khi chưa có mã đúng.
+
+### Chuyển file dự toán (chạy trên máy)
+
+1. Đặt file `.xls` (sheet `gia thau`) ở đường dẫn mặc định, hoặc truyền `--src`.
+2. Chạy `python -I tools/chuyen-du-toan.py`. Script đọc bằng `xlrd` và ghi `.xlsx` bằng `openpyxl` (cài thêm `python -m pip install openpyxl` nếu thiếu), ghi vào `tools/private/` (đã gitignore, **không commit**):
+   - `du-toan.json` — dữ liệu cho kiểm tra/đối chiếu;
+   - `du-toan.xlsx` — tab `Dự toán` (đúng cột `Hạng mục | Nhóm dự toán | STT | Công việc | Đơn vị | Khối lượng | Đơn giá | Thành tiền | Loại | Phân loại | Công tác | Cách tính`) và tab `Hệ số`;
+   - `bao-cao.md` — tổng đối chiếu tiền, thuế và danh sách dòng không gán được.
+3. Script in ra số dòng, trạng thái khớp dòng `GIA DỰ THẦU`, cảnh báo thuế và danh sách dòng không gán được. `python -I tools/chuyen-du-toan.py --self-test` chạy kiểm tra bằng số giả.
+
+### Sheet chi phí riêng
+
+1. Tạo một Google Sheet riêng trên Drive, **không chia sẻ**. Nhập `du-toan.xlsx` vào (hoặc tạo tab `Dự toán`, `Hệ số` rồi dán dữ liệu).
+2. Chạy `setupChiPhi('<ID Sheet chi phí>', '<mã xem>')` một lần trong Apps Script để tạo tab `Cấu hình` và lưu SHA-256 của mã. Có thể thêm tab tùy chọn `Khối lượng cấu kiện`: `Mã | Công tác | Khối lượng`.
+3. Chạy `ganSheetChiPhi('<ID Sheet công khai>', '<ID Sheet chi phí>', '<mã xem>')` để lưu ánh xạ trong Script Properties. Hàm này chỉ chạy trong trình soạn Apps Script, không cần đưa lên web.
+
+### Apps Script
+
+- `action: 'tienDoGiaTri'` (không cần mã) chỉ trả `{ ok, coDuToan, pct }`; dashboard dùng cho thanh tiến độ đầu trang. Lỗi hoặc chưa có dự toán thì quay về % theo số bước và ghi rõ cách tính.
+- `action: 'chiPhi'` (cần mã) trả tổng dự toán, đã làm, còn lại (trước thuế và sau hệ số), theo hạng mục, theo công tác, hạng mục thủ công và phát sinh chưa có đơn giá. Mã đúng được giữ trong `sessionStorage` của tab; mã sai báo “Mã không đúng”; sai 5 lần trong 15 phút thì khóa 15 phút.
+- Cùng quy tắc tính với `common.js`; test đối chiếu hai bên bằng số giả.
+- Excel tổng hợp ở trang Tổng hợp **không** chứa tiền.
 
 ## Thêm công trình mới
 
@@ -97,10 +135,12 @@ node test/stats.test.js
 node test/parser.test.js
 node test/common.test.js
 node test/map.test.js
+node test/report.test.js
+node test/estimate.test.js
 node test/apps-script.test.js
 ```
 
-`test/stats.test.js` kiểm tra mốc thống kê, tốc độ, phân loại, danh sách đang làm/chờ nghiệm thu và sản lượng theo ngày. `test/apps-script.test.js` dùng SpreadsheetApp và DriveApp giả, không ghi lên Google Sheet hay Drive thật; test này cũng kiểm tra `action: 'photo'` (tạo thư mục, ghi trùng, sai loại file, quá 10 MB, chưa bật quyền ghi, hủy ảnh). `test/common.test.js` kiểm tra hàm nhóm ảnh theo ngày.
+Mọi test dùng số tiền giả, không đọc dữ liệu thật. `test/stats.test.js` kiểm tra mốc thống kê, tốc độ, phân loại, danh sách đang làm/chờ nghiệm thu và sản lượng theo ngày. `test/report.test.js` kiểm tra % kế hoạch, tổng hợp công việc, văn bản Zalo, nhân lực theo tên cột và giá trị đã làm (chia đều, theo khối lượng, thủ công, bỏ phát sinh). `test/estimate.test.js` chạy tự kiểm tra của bộ chuyển dự toán. `test/apps-script.test.js` dùng SpreadsheetApp, DriveApp, PropertiesService và CacheService giả, không ghi lên Google Sheet hay Drive thật; test này kiểm tra thêm `report`, `manualProgress`, `tienDoGiaTri`, `chiPhi` (mã đúng, mã sai, khóa sau 5 lần, không lộ tiền khi không có mã) và đối chiếu kết quả với `common.js`. `test/common.test.js` kiểm tra hàm nhóm ảnh theo ngày.
 
 ## Ghi chú
 

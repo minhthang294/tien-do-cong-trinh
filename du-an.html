@@ -20,6 +20,7 @@
     <a class="brand" href="index.html" aria-label="Tiến độ công trình, về Tổng hợp"><span class="brand-long">Tiến độ công trình</span><span class="brand-short">Tiến độ</span></a>
     <nav class="appnav" aria-label="Trang">
       <a href="index.html">Tổng hợp</a>
+      <a id="reportLink" href="bao-cao.html" aria-label="Báo cáo ngày"><span class="nav-long">Báo cáo ngày</span><span class="nav-short">Báo cáo</span></a>
       <a id="anh" href="anh.html" aria-label="Ảnh hiện trường"><span class="nav-long">Ảnh hiện trường</span><span class="nav-short">Ảnh</span></a>
       <a class="btn" id="entry" href="nhap.html" aria-label="Nhập tiến độ"><span class="nav-long">Nhập tiến độ</span><span class="nav-short">Nhập</span></a>
     </nav>
@@ -43,9 +44,56 @@
     <div id="loadErr" class="error" hidden></div>
 
     <div id="content" hidden>
+      <section class="sheet sheet--first trend" id="topProgress" aria-labelledby="topProgressTitle">
+        <div class="sheet__head">
+          <div>
+            <h2 id="topProgressTitle">Tiến độ hôm nay</h2>
+            <p id="topProgressNote">Đang tính tiến độ thực tế và kế hoạch.</p>
+          </div>
+          <span class="tag" id="topProgressTag" hidden></span>
+        </div>
+        <div class="trend__figures" id="topFigures"></div>
+        <div class="trend__bar" id="topBar" role="img" aria-label="Tiến độ thực tế và kế hoạch"><i></i><b></b></div>
+        <p class="trend__note" id="topGap"></p>
+      </section>
+
+      <section class="sheet" aria-labelledby="peopleTitle">
+        <div class="sheet__head">
+          <div>
+            <h2 id="peopleTitle">Nhân lực hôm nay</h2>
+            <p id="peopleNote">Đọc từ báo cáo ngày mới nhất.</p>
+          </div>
+          <a id="reportPageLink" href="bao-cao.html">Xem báo cáo ngày</a>
+        </div>
+        <div id="peopleBody"></div>
+      </section>
+
+      <section class="sheet" aria-labelledby="valueTitle">
+        <div class="sheet__head">
+          <div>
+            <h2 id="valueTitle">Giá trị thực hiện</h2>
+            <p>Giá trị khối lượng đã thi công so với dự toán. Cần mã xem chi phí; không hiện số tiền khi chưa có mã đúng.</p>
+          </div>
+        </div>
+        <div id="valueGate">
+          <button type="button" class="btn btn--quiet" id="valueOpen">Xem giá trị thực hiện</button>
+          <form id="valueForm" class="value-form hidden" autocomplete="off">
+            <label class="field" for="valueCode"><span>Mã xem chi phí</span>
+              <input id="valueCode" type="password" autocomplete="current-password" placeholder="Nhập mã">
+            </label>
+            <div class="value-form__actions">
+              <button type="submit" class="btn" id="valueSubmit">Xem</button>
+              <button type="button" class="btn btn--quiet" id="valueCancel">Đóng</button>
+            </div>
+          </form>
+          <p class="small" id="valueMsg" role="status" aria-live="polite"></p>
+        </div>
+        <div id="valueBody" hidden></div>
+      </section>
+
       <div id="pace"></div>
 
-      <section class="sheet sheet--first" aria-labelledby="kpiTitle">
+      <section class="sheet" aria-labelledby="kpiTitle">
         <div class="sheet__head">
           <div>
             <h2 id="kpiTitle">Mốc thống kê</h2>
@@ -222,6 +270,19 @@
   const avg = a => a.length ? a.reduce((s, x) => s + x.pct, 0) / a.length : 0;
   const nat = (a, b) => String(a.ma).localeCompare(String(b.ma), 'vi', { numeric: true });
   let CTX = null, DATA = null, SUM = null, HEALTH = [], MILESTONE = null;
+  let REPORTS = [], PLAN = [], API_URL = '', SHEET_ID = '', VALUE_LOADED = false;
+  const valueKey = () => 'chiPhi:' + SHEET_ID;
+  const money = n => n == null || !Number.isFinite(Number(n)) ? 'chưa có' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 0 }) + ' đ';
+  const points = (a, b) => (a == null || b == null) ? '' : (Math.abs(a - b) * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' điểm %';
+  async function callApi(payload) {
+    if (!API_URL) throw new Error('Chưa có URL Apps Script.');
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload), redirect: 'follow' });
+    const txt = await res.text();
+    let data;
+    try { data = JSON.parse(txt); } catch (e) { throw new Error('Máy chủ trả về dữ liệu không phải JSON.'); }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return data;
+  }
 
   function setBadge(text, warn) {
     $('badge').textContent = text;
@@ -288,6 +349,154 @@
     return s.daysLeft == null ? 'Chưa có hạn' : `Còn ${s.daysLeft} ngày`;
   }
 
+  function renderTop() {
+    const s = SUM;
+    const planPct = plannedPercent(s.start, s.deadline, TODAY, PLAN);
+    const actual = s.pctValue != null ? s.pctValue : s.pct;
+    const basis = s.pctValue != null ? 'theo giá trị dự toán' : 'theo số bước';
+    const gap = planPct == null ? null : actual - planPct;
+    const late = gap != null && gap < -1e-9;
+    const card = $('topProgress');
+    card.classList.toggle('is-late', late);
+    card.classList.toggle('is-ahead', gap != null && gap > 1e-9);
+    $('topFigures').innerHTML = `<div class="trend__fig"><span>Thực tế</span><b>${pc(actual)}</b><small>${esc(basis)}</small></div>
+      <div class="trend__fig"><span>Kế hoạch đến hôm nay</span><b>${planPct == null ? '—' : pc(planPct)}</b><small>${PLAN.length ? 'theo tab Kế hoạch' : 'nội suy từ ngày khởi công và hạn'}</small></div>
+      <div class="trend__fig"><span>Số ngày còn lại</span><b>${s.daysLeft == null ? '—' : (s.daysLeft >= 0 ? s.daysLeft : 'Quá ' + Math.abs(s.daysLeft))}</b><small>${s.daysLeft == null ? 'chưa có hạn hoàn thành' : 'ngày'}</small></div>`;
+    const bar = $('topBar');
+    bar.querySelector('i').style.width = Math.max(0, Math.min(100, actual * 100)) + '%';
+    const marker = bar.querySelector('b');
+    marker.hidden = planPct == null;
+    marker.style.left = Math.max(0, Math.min(100, (planPct || 0) * 100)) + '%';
+    bar.setAttribute('aria-label', `Thực tế ${pc(actual)} ${basis}, kế hoạch ${planPct == null ? 'chưa có' : pc(planPct)}`);
+    const tag = $('topProgressTag');
+    if (planPct == null) {
+      tag.hidden = false;
+      tag.textContent = 'Chưa có kế hoạch';
+      tag.className = 'tag tag--warn';
+      $('topGap').textContent = 'Thiếu Ngày khởi công hoặc Hạn hoàn thành, chưa tính được % kế hoạch. Không đoán.';
+    } else if (gap < -1e-9) {
+      tag.hidden = false;
+      tag.textContent = 'Chậm ' + points(actual, planPct);
+      tag.className = 'tag tag--late';
+      $('topGap').innerHTML = `<span class="trend__late">Chậm ${esc(points(actual, planPct))}</span> so với kế hoạch. Thực tế ${esc(pc(actual))}, kế hoạch ${esc(pc(planPct))}.`;
+    } else if (gap > 1e-9) {
+      tag.hidden = false;
+      tag.textContent = 'Nhanh ' + points(actual, planPct);
+      tag.className = 'tag tag--ok';
+      $('topGap').innerHTML = `<span class="trend__ok">Nhanh ${esc(points(actual, planPct))}</span> so với kế hoạch. Thực tế ${esc(pc(actual))}, kế hoạch ${esc(pc(planPct))}.`;
+    } else {
+      tag.hidden = false;
+      tag.textContent = 'Đúng kế hoạch';
+      tag.className = 'tag';
+      $('topGap').textContent = `Thực tế ${pc(actual)} bằng kế hoạch đến hôm nay.`;
+    }
+    $('topProgressNote').textContent = `Tính ${basis}. ${PLAN.length ? 'Kế hoạch lấy từ tab Kế hoạch.' : 'Kế hoạch nội suy tuyến tính từ Ngày khởi công đến Hạn hoàn thành.'}`;
+  }
+
+  function peopleSpark() {
+    const dates = Array.from({ length: 14 }, (_, i) => addDays(TODAY, i - 13));
+    const counts = dates.map(d => {
+      const r = reportForDate(REPORTS, d);
+      return { date: d, count: r ? reportTotal(r) : 0 };
+    });
+    const mx = Math.max(1, ...counts.map(x => x.count));
+    const label = counts.map(x => `${fd(x.date)}: ${x.count}`).join(', ');
+    return `<div class="spark" role="img" aria-label="Nhân lực 14 ngày gần nhất. ${esc(label)}">${counts.map(x =>
+      `<span class="${x.date === TODAY ? 'today' : ''}" title="${esc(fd(x.date))}: ${x.count}"><i style="height:${x.count ? Math.max(8, x.count / mx * 100) : 3}%"></i></span>`).join('')}</div>
+      <p class="spark-caption">Tổng số người theo báo cáo ngày, ${esc(fd(counts[0].date))} đến ${esc(fd(counts[counts.length - 1].date))}.</p>`;
+  }
+
+  function renderPeople() {
+    const today = reportForDate(REPORTS, TODAY);
+    const report = today || latestReport(REPORTS);
+    if (!report) {
+      $('peopleNote').textContent = 'Chưa có báo cáo ngày.';
+      $('peopleBody').innerHTML = '<p class="empty">Chưa có báo cáo ngày cho công trình này.</p>';
+      return;
+    }
+    $('peopleNote').textContent = today
+      ? `Báo cáo ngày ${fd(report.ngay)}.`
+      : `Hôm nay chưa có báo cáo; báo cáo gần nhất ngày ${fd(report.ngay)}.`;
+    const list = reportPeople(report).map(p => `<span class="people__item"><span>${esc(p.label)}</span><b>${esc(p.value)}</b></span>`).join('');
+    $('peopleBody').innerHTML = `<div class="people">
+      <div><div class="people__list">${list}</div>
+        <p class="people__total">Tổng <b>${reportTotal(report)}</b> người${report.nguoi ? `, người nhập ${esc(report.nguoi)}` : ''}.</p></div>
+      <div>${peopleSpark()}</div>
+    </div>`;
+  }
+
+  function valueTable(title, rows, label) {
+    if (!rows || !rows.length) return '';
+    return `<div><h3>${esc(title)}</h3><div class="table-scroll"><table class="data-table">
+      <thead><tr><th>${esc(label)}</th><th>Dự toán</th><th>Đã làm</th><th>%</th></tr></thead>
+      <tbody>${rows.map(x => `<tr><td>${esc(x.ten)}</td><td class="num">${money(x.total)}</td><td class="num">${money(x.done)}</td><td class="num">${pc(x.pct)}</td></tr>`).join('')}</tbody>
+    </table></div></div>`;
+  }
+
+  function renderValueBody(v) {
+    $('valueGate').hidden = true;
+    $('valueBody').hidden = false;
+    const pct = v.total ? v.done / v.total : 0;
+    const manualRows = (v.manual || []).filter(x => Number(x.pct) > 0);
+    const manual = manualRows.length
+      ? `<p class="value-note">Hạng mục thủ công: ${manualRows.map(x => `${esc(x.ten)} ${Number(x.pct).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`).join('; ')}.</p>`
+      : '';
+    const extras = v.extras && v.extras.count
+      ? `<p class="value-note">${v.extras.count} cấu kiện phát sinh chưa có đơn giá${v.extras.codes && v.extras.codes.length ? `: ${esc(v.extras.codes.slice(0, 20).join(', '))}${v.extras.codes.length > 20 ? '…' : ''}` : ''}. Không cộng vào giá trị đã làm.</p>`
+      : '';
+    $('valueBody').innerHTML = `<div class="value-totals">
+      <div class="value-total"><span>Dự toán trước thuế</span><b>${money(v.truocThue.total)}</b></div>
+      <div class="value-total"><span>Đã làm trước thuế</span><b>${money(v.truocThue.done)}</b></div>
+      <div class="value-total"><span>Còn lại trước thuế</span><b>${money(v.truocThue.remaining)}</b></div>
+      <div class="value-total"><span>Dự toán sau hệ số</span><b>${money(v.sauHeSo.total)}</b><small>hệ số ${Number(v.heSo.sauHeSo).toLocaleString('vi-VN', { maximumFractionDigits: 4 })}</small></div>
+      <div class="value-total"><span>Đã làm sau hệ số</span><b>${money(v.sauHeSo.done)}</b></div>
+      <div class="value-total"><span>Còn lại sau hệ số</span><b>${money(v.sauHeSo.remaining)}</b></div>
+    </div>
+    <div class="value-compare"><div class="value-compare__label"><span>Đã làm ${pc(pct)} dự toán</span><span>${money(v.done)} / ${money(v.total)} (trước thuế)</span></div>
+      <div class="progress" role="img" aria-label="Đã làm ${pc(pct)} dự toán"><i style="width:${Math.max(0, Math.min(100, pct * 100))}%"></i></div></div>
+    ${manual}${extras}
+    <div class="value-tables">${valueTable('Theo hạng mục', v.byHangMuc, 'Hạng mục')}${valueTable('Theo công tác', v.byCongTac, 'Công tác')}</div>`;
+  }
+
+  async function loadValue(code) {
+    const msg = $('valueMsg');
+    msg.textContent = 'Đang kiểm tra mã…';
+    $('valueSubmit').disabled = true;
+    try {
+      const v = await callApi({ action: 'chiPhi', sheet: SHEET_ID, ma: code });
+      if (!v.ok) {
+        msg.textContent = v.locked ? `Mã đang bị khóa. Thử lại sau ${v.waitMinutes} phút.` : (v.error || 'Mã không đúng.');
+        if (!v.locked) try { sessionStorage.removeItem(valueKey()); } catch (e) {}
+        return;
+      }
+      try { sessionStorage.setItem(valueKey(), code); } catch (e) {}
+      msg.textContent = '';
+      if (!v.coDuToan) {
+        $('valueGate').hidden = false;
+        $('valueBody').hidden = true;
+        msg.textContent = 'Chưa có dự toán cho công trình này.';
+        return;
+      }
+      renderValueBody(v);
+    } catch (e) {
+      msg.textContent = 'Không xem được giá trị: ' + (e.message || e);
+    } finally {
+      $('valueSubmit').disabled = false;
+    }
+  }
+
+  function renderValue() {
+    if (!API_URL) {
+      $('valueMsg').textContent = 'Chưa có URL Apps Script trong projects.json hoặc Cấu hình.';
+      $('valueOpen').disabled = true;
+      return;
+    }
+    if (VALUE_LOADED) return;
+    let saved = '';
+    try { saved = sessionStorage.getItem(valueKey()) || ''; } catch (e) {}
+    if (saved) { VALUE_LOADED = true; loadValue(saved); }
+  }
+
   function renderPace() {
     const s = SUM, p = s.pace, late = HEALTH.filter(x => x.pace.status === 'late');
     let cls = 'pace', h = '', line = '';
@@ -305,7 +514,7 @@
       line = `7 ngày qua ${rate(p.actual)} bước/ngày. Cần ${rate(p.required)} bước/ngày để kịp ${fd(s.deadline)}.`;
     }
     const facts = HEALTH.filter(x => x.pace.status !== 'done').slice(0, 6).map(x =>
-      `<div class="pace__fact"><span>${esc(x.title)}</span><b>còn ${x.pace.remaining}, ${paceNeed(x.pace)}</b></div>`).join('');
+      `<div class="pace__fact"><span>${esc(x.title)}</span> <b>còn ${x.pace.remaining}, ${paceNeed(x.pace)}</b></div>`).join('');
     $('pace').innerHTML = `<section class="${cls}" aria-labelledby="paceTitle">
       <div><h2 id="paceTitle">${h}</h2><p class="pace__line">${esc(line)}</p></div>
       <div class="pace__facts">${facts || '<p class="small">Chưa có nhóm công tác nào cần xét.</p>'}</div>
@@ -574,20 +783,46 @@
     $('heatRead').textContent = `${fd(b.dataset.date)}, ${b.dataset.task}: ${codes || 'không có mã'}.`;
   });
 
+  $('valueOpen').addEventListener('click', () => {
+    $('valueForm').classList.remove('hidden');
+    $('valueOpen').hidden = true;
+    $('valueMsg').textContent = '';
+    $('valueCode').focus();
+  });
+  $('valueCancel').addEventListener('click', () => {
+    $('valueForm').classList.add('hidden');
+    $('valueOpen').hidden = false;
+    $('valueCode').value = '';
+    $('valueMsg').textContent = '';
+  });
+  $('valueForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const code = $('valueCode').value.trim();
+    if (!code) { $('valueMsg').textContent = 'Nhập mã xem chi phí.'; $('valueCode').focus(); return; }
+    VALUE_LOADED = false;
+    loadValue(code);
+  });
+
   function render(d, s) {
     DATA = d; SUM = s;
     HEALTH = groupPace(s.items, TODAY, s.deadline);
+    REPORTS = s.reports || [];
+    PLAN = s.plan || [];
+    API_URL = s.api || '';
+    SHEET_ID = String(CTX.sheet || '').trim();
     const ten = cfgGet(d.cfg, 'Tên công trình') || CTX.ten || 'Công trình';
     $('title').textContent = ten;
     $('desc').textContent = cfgGet(d.cfg, 'Mô tả') || '';
     document.title = 'Tiến độ, ' + ten;
     $('entry').href = pageHref('nhap.html', CTX);
     $('anh').href = pageHref('anh.html', CTX);
+    $('reportLink').href = pageHref('bao-cao.html', CTX);
+    $('reportPageLink').href = pageHref('bao-cao.html', CTX);
     $('src').href = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(CTX.sheet)}/edit`;
     $('loadState').hidden = true;
     $('loadErr').hidden = true;
     $('content').hidden = false;
-    renderPace(); renderKpis(); renderWarnings(); renderGroups(); renderClass(); renderMatrix(); renderSteps();
+    renderTop(); renderPeople(); renderValue(); renderPace(); renderKpis(); renderWarnings(); renderGroups(); renderClass(); renderMatrix(); renderSteps();
     drawMap(); renderDaily(); renderQueue(); renderAccept(); renderExtra(); renderTable();
     const now = new Date();
     setBadge(`Số liệu từ sổ tiến độ, tải lúc ${now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${now.toLocaleDateString('vi-VN')}`, s.behind);
@@ -598,9 +833,12 @@
       const pj = await loadProjects();
       const project = resolveProject(pj.projects, location.search);
       if (!project) { location.replace('index.html'); return; }
+      project.script = String(pj.script || '').trim();
       CTX = project;
       $('entry').href = pageHref('nhap.html', project);
       $('anh').href = pageHref('anh.html', project);
+      $('reportLink').href = pageHref('bao-cao.html', project);
+      $('reportPageLink').href = pageHref('bao-cao.html', project);
       if (!String(project.sheet || '').trim()) {
         $('title').textContent = project.ten || 'Công trình';
         $('desc').textContent = 'Đang chuyển dữ liệu.';
@@ -608,9 +846,24 @@
         setBadge('Đang chuyển dữ liệu', false);
         return;
       }
-      const d = await loadAll(String(project.sheet).trim());
+      const sheet = String(project.sheet).trim();
+      const [d, reportTable, planTable] = await Promise.all([
+        loadAll(sheet), loadReportTable(sheet), loadPlan(sheet),
+      ]);
       const s = summarize(d.items, d.log, d.cfg, TODAY);
+      s.reports = buildDailyReports(reportTable);
+      s.plan = planPoints(planTable);
+      s.api = String(cfgGet(d.cfg, 'Link Apps Script') || project.script || '').trim();
+      API_URL = s.api;
       render(d, s);
+      if (API_URL) {
+        callApi({ action: 'tienDoGiaTri', sheet }).then(pctRes => {
+          if (pctRes.ok && pctRes.coDuToan && Number.isFinite(pctRes.pct)) {
+            s.pctValue = pctRes.pct;
+            renderTop();
+          }
+        }).catch(() => { /* quay về % theo số bước */ });
+      }
     } catch (e) {
       console.error(e);
       errorBox('Không đọc được sổ tiến độ. Kiểm tra quyền chia sẻ "Bất kỳ ai có đường liên kết: Người xem". ' + (e.message || e));
