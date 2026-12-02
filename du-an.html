@@ -18,6 +18,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Robot
 .hero-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .entry{color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.38);border-radius:99px;padding:5px 14px;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
 .entry:hover{background:rgba(255,255,255,.3)}
+.navlinks{display:flex;gap:8px;flex-wrap:wrap}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:-40px 0 20px}
 .kpi,.card{background:var(--card);border-radius:14px;box-shadow:0 2px 10px rgba(15,76,129,.09)}
 .kpi{padding:14px 18px}
@@ -59,7 +60,7 @@ a{color:var(--brand)}
 </head>
 <body>
 <div class="hero"><div class="wrap">
-  <div class="hero-top"><span class="badge" id="badge">Đang tải sổ tiến độ…</span><a class="entry" id="entry" href="nhap.html">Nhập tiến độ →</a></div>
+  <div class="hero-top"><span class="badge" id="badge">Đang tải sổ tiến độ…</span><span class="navlinks"><a class="entry" id="anh" href="anh.html">Ảnh hiện trường →</a><a class="entry" id="entry" href="nhap.html">Nhập tiến độ →</a></span></div>
   <h1 id="title">Tiến độ công trình</h1>
   <p id="desc"></p>
 </div></div>
@@ -347,6 +348,7 @@ a{color:var(--brand)}
       if (!project) { location.replace('index.html'); return; }
       CTX = project;
       $('entry').href = pageHref('nhap.html', project);
+      $('anh').href = pageHref('anh.html', project);
       if (!String(project.sheet || '').trim()) {
         $('title').textContent = project.ten || 'Công trình';
         $('desc').textContent = 'Đang chuyển dữ liệu.';

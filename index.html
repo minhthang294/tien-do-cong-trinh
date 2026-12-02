@@ -120,21 +120,23 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:10px 0 30px}
   function card(x) {
     const p = x.project;
     const name = esc(p.ten || p.slug || 'Công trình');
-    const hrefDash = pageHref('du-an.html', p), hrefNhap = pageHref('nhap.html', p);
+    const hrefDash = pageHref('du-an.html', p), hrefNhap = pageHref('nhap.html', p), hrefAnh = pageHref('anh.html', p);
+    const nAnh = photosToday(x.photos || [], TODAY);
+    const linkAnh = `<a href="${esc(hrefAnh)}">Ảnh hiện trường${x.s ? ` (${nAnh} hôm nay)` : ''} →</a>`;
     if (x.placeholder) {
       return `<article class="pcard empty"><div class="phead"><h2>${name}</h2><span class="pill">Đang chuyển dữ liệu</span></div>
         <p class="small">Công trình này chưa có Sheet trong projects.json.</p>
-        <div class="links"><a href="${esc(hrefDash)}">Mở dashboard →</a><a href="${esc(hrefNhap)}">Nhập tiến độ →</a></div></article>`;
+        <div class="links"><a href="${esc(hrefDash)}">Mở dashboard →</a><a href="${esc(hrefNhap)}">Nhập tiến độ →</a>${linkAnh}</div></article>`;
     }
     if (x.error) {
       return `<article class="pcard risk"><div class="phead"><h2>${name}</h2><span class="pill risk">Lỗi đọc Sheet</span></div>
         <p class="small">${esc(x.error)}</p>
-        <div class="links"><a href="${esc(hrefDash)}">Mở dashboard →</a><a href="${esc(hrefNhap)}">Nhập tiến độ →</a></div></article>`;
+        <div class="links"><a href="${esc(hrefDash)}">Mở dashboard →</a><a href="${esc(hrefNhap)}">Nhập tiến độ →</a>${linkAnh}</div></article>`;
     }
     if (!x.s) {
       return `<article class="pcard"><div class="phead"><h2>${name}</h2><span class="pill">Đang tải…</span></div>
         <p class="small">Đang đọc sổ tiến độ.</p>
-        <div class="links"><a href="${esc(hrefDash)}">Mở dashboard →</a><a href="${esc(hrefNhap)}">Nhập tiến độ →</a></div></article>`;
+        <div class="links"><a href="${esc(hrefDash)}">Mở dashboard →</a><a href="${esc(hrefNhap)}">Nhập tiến độ →</a>${linkAnh}</div></article>`;
     }
     const s = x.s;
     const left = s.daysLeft;
@@ -154,7 +156,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:10px 0 30px}
       <p class="pline">Đã xong <b>${s.doneSteps}/${s.totalSteps}</b> bước · Nghiệm thu <b>${s.accepted}</b>${s.bbnt.length ? ' · BBNT ' + esc(s.bbnt.join(', ')) : ''}</p>
       ${dailyBars(s.daily14)}
       ${todayLine}
-      <div class="links"><a href="${esc(hrefDash)}">Mở dashboard →</a><a href="${esc(hrefNhap)}">Nhập tiến độ →</a></div>
+      <div class="links"><a href="${esc(hrefDash)}">Mở dashboard →</a><a href="${esc(hrefNhap)}">Nhập tiến độ →</a>${linkAnh}</div>
     </article>`;
   }
 
@@ -210,14 +212,16 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:10px 0 30px}
     try {
       const pj = await loadProjects();
       if (!pj.projects.length) throw new Error('projects.json chưa có công trình.');
-      state = pj.projects.map(p => ({ project: p, s: null, error: '', placeholder: !String(p.sheet || '').trim() }));
+      state = pj.projects.map(p => ({ project: p, s: null, photos: [], error: '', placeholder: !String(p.sheet || '').trim() }));
       render();
       await Promise.all(state.map(async x => {
         if (x.placeholder) return;
         try {
-          const d = await loadAll(String(x.project.sheet).trim());
+          const sheet = String(x.project.sheet).trim();
+          const [d, photos] = await Promise.all([loadAll(sheet), loadPhotos(sheet)]);
           x.s = summarize(d.items, d.log, d.cfg, TODAY);
           x.s.warnings = d.warnings;
+          x.photos = photos;
         } catch (e) {
           x.error = e.message || String(e);
         }

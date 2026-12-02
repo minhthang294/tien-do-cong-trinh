@@ -4,10 +4,11 @@ Bộ form nhập + dashboard dùng chung cho nhiều công trình. Mỗi công t
 
 - `index.html` — **Tổng hợp**: mỗi công trình một thẻ (tiến độ, hạn, ngày còn lại, cảnh báo chậm, sản lượng 14 ngày, lần nhập hôm nay) và nút **Tải Excel tổng hợp**.
 - `du-an.html?p=<slug>` — dashboard một công trình. Nhận thêm `?sheet=<ID>` cho Sheet chưa có trong `projects.json`.
-- `nhap.html?p=<slug>` — form nhập, 3 tab **Sơ đồ / Tin nhắn / Hướng dẫn**. Cũng nhận `?sheet=<ID>`.
+- `nhap.html?p=<slug>` — form nhập, 3 tab **Sơ đồ / Tin nhắn / Hướng dẫn**, kèm phần **Ảnh hiện trường**. Cũng nhận `?sheet=<ID>`.
+- `anh.html?p=<slug>` — lưới ảnh hiện trường theo ngày, lọc theo khoảng ngày và người tải.
 - `projects.json` — danh sách công trình và URL Apps Script dùng chung.
 - `apps-script/Code.gs` — một bản Apps Script độc lập, không gắn với Sheet nào.
-- `common.js` — đọc Sheet, tính tiến độ, đọc tin nhắn, vị trí sơ đồ; dùng chung cho các trang và test.
+- `common.js` — đọc Sheet, tính tiến độ, đọc tin nhắn, vị trí sơ đồ, ảnh hiện trường; dùng chung cho các trang và test.
 
 Thiếu hoặc sai `p` (và không có `sheet`) thì trang tự về `index.html`. Mục có `sheet` rỗng hiện **Đang chuyển dữ liệu**, không báo lỗi.
 
@@ -41,6 +42,7 @@ Thiếu hoặc sai `p` (và không có `sheet`) thì trang tự về `index.html
   - `Hoàn thành toàn bộ` vẫn là công tác đặc biệt.
   - Nghiệm thu theo từng công tác: `nghiệm thu bọc vỏ NT-31 C64 C65` ghi mỗi mã một dòng `Nghiệm thu`, đúng công tác, số BBNT NT-31. Thiếu công tác thì form báo lỗi và không lưu; nghiệm thu công tác chưa `Xong` có cảnh báo vàng.
   - Ngày bắt đầu / ngày xong từng công tác lấy từ `Đang làm` / `Xong` như DAP.
+- `Ảnh` — `Ngày | Link ảnh | File ID | Người tải | Ghi chú | ID lần tải | Thời điểm tải | Hủy`. Ảnh có `Hủy = Đã hủy` bị bỏ qua khi xem. Tab do `setupSheet` tạo nếu chưa có.
 
 Sheet kiểu DAP (thứ tự cột Nhật ký khác, có `ID lần nhập`/`Thời điểm nhập`/`Hủy`) vẫn đọc được vì code dò theo tên cột.
 
@@ -61,11 +63,18 @@ Sheet kiểu DAP (thứ tự cột Nhật ký khác, có `ID lần nhập`/`Th�
    - Copy **Web app URL** dạng `https://script.google.com/macros/s/.../exec`.
 5. Dán URL vào `projects.json` → `script` (dùng chung), hoặc dán vào `Cấu hình` → `Link Apps Script` của từng Sheet.
 6. Trong `Cấu hình` của từng Sheet, đặt `Cho phép form ghi` = `Có`. Script chỉ ghi khi đúng khóa này, để không ghi nhầm sang Sheet khác của chủ tài khoản.
-7. Mở form, nhập thử một tin, kiểm tra tab `Nhật ký`.
+7. Mở form, nhập thử một tin, kiểm tra tab `Nhật ký`. Thêm một ảnh, kiểm tra thư mục `Ảnh tiến độ` trên Drive và tab `Ảnh` (lần đầu sẽ cần cấp quyền Drive).
 
 Khi sửa `Code.gs`: **Deploy → Manage deployments → bút → New version → Deploy** để giữ URL.
 
 Tương thích bản PTSC cũ: form vẫn gửi `id`, `nguoi`, `rows` với `ma/ten/tt/bbnt/ngay`; bản cũ ghi 7 cột và đánh dấu `#nhap:<id>` trong `Ghi chú`. Bản mới đọc được cả hai kiểu. Muốn dùng `Nghiệm thu` và cột `Hủy` riêng thì cần deploy bản mới.
+
+## Ảnh hiện trường
+
+- Trong form `nhap.html`, phần **Ảnh hiện trường** cho chọn hoặc chụp nhiều ảnh, chọn ngày (mặc định ngày đang chọn) và ghi chú. Ảnh được thu nhỏ trên máy bằng canvas (cạnh dài 1600px, JPEG chất lượng 0.8) rồi gửi **từng ảnh một**, có thanh tiến trình. Ảnh chưa gửi nằm trong hàng chờ IndexedDB trên máy và tự gửi lại khi có mạng; ảnh lỗi có nút **Thử lại**. Tải ảnh không cần nhập tiến độ.
+- Apps Script dùng chung nhận `action: 'photo'` với `sheet`, `id`, `ngay`, `nguoi`, `ghichu`, `ten`, `mime`, `data` (base64). Ảnh lưu vào Drive của chủ tài khoản tại `Ảnh tiến độ/<Tên công trình>/<yyyy-mm-dd>/`, file được đặt quyền **Anyone with the link: Viewer**, và ghi một dòng vào tab `Ảnh`. Mỗi ảnh tối đa 10 MB, chỉ nhận JPEG/PNG/WebP. Gửi trùng `ID lần tải` không tạo thêm file/dòng. Vẫn cần `Cho phép form ghi = Có`.
+- Hủy ảnh bằng `action: 'photo-undo'` (hoặc `action: 'undo'` với cùng `id`): ghi `Đã hủy` vào cột `Hủy`, không xóa file trên Drive.
+- Trang `anh.html?p=<slug>` nhóm ảnh theo ngày, mới nhất trước; lọc theo khoảng ngày và người tải. Ảnh nhỏ dùng `drive.google.com/thumbnail?...&sz=w400` và tải lười; bấm vào xem lớn (`sz=w1600`), có nút trước/sau và link mở file gốc. Trang này có link từ dashboard, từ form và từ mỗi thẻ ở trang Tổng hợp (kèm số ảnh hôm nay).
 
 ## Thêm công trình mới
 
@@ -77,7 +86,7 @@ Tương thích bản PTSC cũ: form vẫn gửi `id`, `nguoi`, `rows` với `ma/
    ```json
    { "slug": "cong-trinh-moi", "ten": "Tên công trình", "sheet": "<ID Sheet>" }
    ```
-6. Mở `index.html`, `du-an.html?p=cong-trinh-moi`, `nhap.html?p=cong-trinh-moi`.
+6. Mở `index.html`, `du-an.html?p=cong-trinh-moi`, `nhap.html?p=cong-trinh-moi`, `anh.html?p=cong-trinh-moi`.
 
 ## Kiểm thử
 
@@ -90,7 +99,7 @@ node test/map.test.js
 node test/apps-script.test.js
 ```
 
-`test/apps-script.test.js` dùng SpreadsheetApp giả, không ghi lên Google Sheet thật.
+`test/apps-script.test.js` dùng SpreadsheetApp và DriveApp giả, không ghi lên Google Sheet hay Drive thật; test này cũng kiểm tra `action: 'photo'` (tạo thư mục, ghi trùng, sai loại file, quá 10 MB, chưa bật quyền ghi, hủy ảnh). `test/common.test.js` kiểm tra hàm nhóm ảnh theo ngày.
 
 ## Ghi chú
 

@@ -96,12 +96,26 @@ h2{font-size:18px;margin:0 0 4px;color:var(--brand)}
 footer{padding:0 0 28px;text-align:center;font-size:14px}
 footer a{color:var(--brand)}
 @media(min-width:640px){.save{flex:0 0 260px;margin-left:auto}.savebar{justify-content:flex-end}}
+.photo-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.photo-actions a{color:var(--brand);font-weight:700;text-decoration:none;font-size:15px}
+.photo-btn{min-height:48px;border:0;border-radius:10px;background:var(--brand);color:#fff;font:inherit;font-size:16px;font-weight:700;padding:10px 16px;cursor:pointer}
+.photo-btn:disabled{background:#94a3b8;cursor:default}
+.photo-item{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:9px 0;flex-wrap:wrap}
+.photo-item:last-child{border-bottom:0}
+.photo-item>div{min-width:0}
+.photo-item .nm{font-weight:600;overflow-wrap:anywhere}
+.photo-item button{border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:8px;padding:6px 10px;font:inherit;font-size:14px;font-weight:600;min-height:36px;cursor:pointer}
+.photo-item button.del{border-color:#fecaca;color:#b91c1c}
+.photo-state{font-size:13.5px;font-weight:700;color:var(--mut)}
+.photo-state.err{color:var(--err)}
+.photo-state.ok{color:var(--ok)}
+#photoProgress{width:100%;height:12px;margin-top:10px}
 </style>
 </head>
 <body>
 <header class="hero">
   <div class="wrap">
-    <a id="dashLink" href="index.html">← Bảng tiến độ</a>
+    <a id="dashLink" href="index.html">← Bảng tiến độ</a> · <a id="anhLink" href="anh.html">Ảnh hiện trường</a>
     <h1>Nhập tiến độ</h1>
     <p id="projectName">Đang tải…</p>
   </div>
@@ -274,7 +288,20 @@ footer a{color:var(--brand)}
       </div>
 
       <div class="group">
-        <h3>10. Hủy lần nhập gần nhất</h3>
+        <h3>10. Ảnh hiện trường</h3>
+        <p>Phần <b>Ảnh hiện trường</b> nằm dưới nút Lưu, dùng riêng cho ảnh — không cần nhập tiến độ mới tải được ảnh.</p>
+        <ol>
+          <li>Chọn hoặc chụp nhiều ảnh. Ảnh được thu nhỏ trên máy (cạnh dài 1600px) trước khi gửi.</li>
+          <li>Chọn <b>Ngày</b> (mặc định theo ngày đang chọn) và ghi chú nếu cần.</li>
+          <li>Bấm <b>Tải ảnh lên</b>. Ảnh gửi từng cái một, có thanh tiến trình.</li>
+          <li>Ảnh lỗi vẫn nằm trong danh sách: bấm <b>Thử lại</b>. Mất mạng thì ảnh nằm trong hàng chờ trên máy và tự gửi lại khi có mạng.</li>
+          <li>Bấm <b>Xem ảnh công trình</b> để mở lưới ảnh theo ngày.</li>
+        </ol>
+        <p>Ảnh tải lên được lưu trong Drive của chủ tài khoản, thư mục <code>Ảnh tiến độ/&lt;Tên công trình&gt;/&lt;ngày&gt;</code>, và ghi một dòng vào tab <b>Ảnh</b>.</p>
+      </div>
+
+      <div class="group">
+        <h3>11. Hủy lần nhập gần nhất</h3>
         <p>Cuối trang có <b>5 lần nhập gần nhất</b>. Bấm <b>Hủy</b> ở lần nhập sai và xác nhận. Dữ liệu không bị xóa; các dòng được đánh dấu <b>Đã hủy</b> và không tính vào tiến độ. Lần đã hủy hiện chữ “Đã hủy”.</p>
       </div>
     </div>
@@ -287,6 +314,27 @@ footer a{color:var(--brand)}
     <span id="queueInfo" class="queue hidden"></span>
     <button id="save" class="save" disabled>Lưu</button>
   </div>
+
+  <section class="card" id="photoCard">
+    <h2>Ảnh hiện trường</h2>
+    <p class="small">Chọn hoặc chụp nhiều ảnh. Ảnh tự thu nhỏ còn cạnh dài 1600px trước khi gửi. Tải ảnh không cần nhập tiến độ.</p>
+    <label class="field"><span>Ảnh</span>
+      <input id="photoFiles" type="file" accept="image/*" multiple>
+    </label>
+    <label class="field"><span>Ngày</span>
+      <input id="photoNgay" type="date">
+    </label>
+    <label class="field"><span>Ghi chú (không bắt buộc)</span>
+      <input id="photoNote" placeholder="Ví dụ: mặt bằng sau khi đổ bê tông" autocomplete="off">
+    </label>
+    <div id="photoStatus" class="status hidden" role="status" aria-live="polite"></div>
+    <progress id="photoProgress" class="hidden" max="100" value="0"></progress>
+    <div id="photoQueue"></div>
+    <div class="photo-actions">
+      <button type="button" id="photoUpload" class="photo-btn">Tải ảnh lên</button>
+      <a id="photoView" href="anh.html">Xem ảnh công trình →</a>
+    </div>
+  </section>
 
   <section class="card">
     <h2>5 lần nhập gần nhất</h2>
@@ -309,6 +357,7 @@ footer a{color:var(--brand)}
   let ITEMS = [], GROUPS = new Map(), LOG = [], ALLLOG = [], CFG = new Map(), STATE = new Map(), CTX = null, SHEET = '';
   let API = '', parsed = null, flushing = false, saving = false;
   let mode = 'map', mapLoai = '', mapCt = '', mapStatus = 'Xong', mapSeg = '';
+  let PHOTOS = [], photoState = new Map(), uploadingPhotos = false, photoMem = [];
   const mapSel = new Set();
   const ttOverride = new Map();
   const removed = new Set();
@@ -361,6 +410,259 @@ footer a{color:var(--brand)}
     const n = getQueue().length;
     $('queueInfo').textContent = n ? `${n} lần chờ gửi` : '';
     $('queueInfo').classList.toggle('hidden', !n);
+  }
+
+  // ---------- ảnh hiện trường ----------
+  const PHOTO_DB = 'tien-do-anh', PHOTO_STORE = 'queue';
+  const PHOTO_MAX = 10 * 1024 * 1024, PHOTO_EDGE = 1600, PHOTO_QUALITY = 0.8;
+
+  function sayPhoto(text, kind) {
+    const el = $('photoStatus');
+    el.textContent = text;
+    el.className = 'status ' + (kind || 'ok');
+    clearTimeout(sayPhoto.t);
+    sayPhoto.t = setTimeout(() => { el.className = 'status hidden'; }, 7000);
+  }
+
+  function photoDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) { reject(new Error('no-indexeddb')); return; }
+      const req = indexedDB.open(PHOTO_DB, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(PHOTO_STORE)) req.result.createObjectStore(PHOTO_STORE, { keyPath: 'id' });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('no-indexeddb'));
+    });
+  }
+
+  async function photoAll() {
+    try {
+      const db = await photoDb();
+      return await new Promise((resolve, reject) => {
+        const r = db.transaction(PHOTO_STORE, 'readonly').objectStore(PHOTO_STORE).getAll();
+        r.onsuccess = () => resolve(r.result || []);
+        r.onerror = () => reject(r.error);
+      });
+    } catch (e) { return photoMem.slice(); }
+  }
+
+  async function photoPut(item) {
+    photoMem = photoMem.filter(x => x.id !== item.id).concat(item);
+    try {
+      const db = await photoDb();
+      await new Promise((resolve, reject) => {
+        const t = db.transaction(PHOTO_STORE, 'readwrite');
+        t.objectStore(PHOTO_STORE).put(item);
+        t.oncomplete = resolve;
+        t.onerror = () => reject(t.error);
+      });
+    } catch (e) {}
+  }
+
+  async function photoDel(id) {
+    photoMem = photoMem.filter(x => x.id !== id);
+    try {
+      const db = await photoDb();
+      await new Promise((resolve, reject) => {
+        const t = db.transaction(PHOTO_STORE, 'readwrite');
+        t.objectStore(PHOTO_STORE).delete(id);
+        t.oncomplete = resolve;
+        t.onerror = () => reject(t.error);
+      });
+    } catch (e) {}
+  }
+
+  function shrinkPhoto(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\//i.test(file.type)) { reject(new Error('Không phải ảnh.')); return; }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const scale = Math.min(1, PHOTO_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+          const w = Math.max(1, Math.round(img.naturalWidth * scale));
+          const h = Math.max(1, Math.round(img.naturalHeight * scale));
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          const b64 = c.toDataURL('image/jpeg', PHOTO_QUALITY).split(',')[1] || '';
+          URL.revokeObjectURL(url);
+          resolve({
+            b64, mime: 'image/jpeg',
+            name: String(file.name || 'anh').replace(/\.[^.]+$/, '') + '.jpg',
+            bytes: Math.floor(b64.length * 3 / 4),
+          });
+        } catch (e) { URL.revokeObjectURL(url); reject(e); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Không đọc được ảnh.')); };
+      img.src = url;
+    });
+  }
+
+  async function addPhotoFiles(files) {
+    const nguoi = $('nguoi').value.trim();
+    if (!nguoi) { $('nguoi').focus(); return sayPhoto('Nhập tên người nhập trước khi thêm ảnh.', 'err'); }
+    if (!API) return sayPhoto('Chưa có URL Apps Script — cần deploy Apps Script trước.', 'err');
+    const ngay = $('photoNgay').value || $('ngay').value || TODAY;
+    const ghichu = $('photoNote').value.trim();
+    let bad = 0, tooBig = 0;
+    for (const f of files) {
+      try {
+        const p = await shrinkPhoto(f);
+        if (p.bytes > PHOTO_MAX) { tooBig++; continue; }
+        const item = { id: newId(), sheet: SHEET, ngay, nguoi, ghichu, name: p.name, mime: p.mime, b64: p.b64, created: Date.now() };
+        await photoPut(item);
+        PHOTOS.push(item);
+      } catch (e) { bad++; }
+    }
+    renderPhotoQueue();
+    if (bad || tooBig) {
+      return sayPhoto(`${bad ? bad + ' ảnh không đọc được. ' : ''}${tooBig ? tooBig + ' ảnh quá 10 MB sau khi nén.' : ''}`, 'err');
+    }
+    if (files.length) sayPhoto(`Đã thêm ${files.length} ảnh vào hàng chờ. Bấm Tải ảnh lên để gửi.`, 'warn');
+  }
+
+  function sendPhoto(item, onProgress) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', API);
+      xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+      xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+      xhr.onload = () => {
+        let data;
+        try { data = JSON.parse(xhr.responseText); }
+        catch (e) { reject(new Error('Máy chủ trả về dữ liệu không phải JSON.')); return; }
+        if (xhr.status < 200 || xhr.status >= 300) { reject(new Error('HTTP ' + xhr.status)); return; }
+        resolve(data);
+      };
+      xhr.onerror = () => reject(new Error('Mất mạng'));
+      xhr.ontimeout = () => reject(new Error('Hết thời gian chờ'));
+      xhr.send(JSON.stringify({
+        action: 'photo', sheet: item.sheet, id: item.id, ngay: item.ngay,
+        nguoi: item.nguoi, ghichu: item.ghichu, ten: item.name, mime: item.mime, data: item.b64,
+      }));
+    });
+  }
+
+  function setPhotoProgress(frac) {
+    const el = $('photoProgress');
+    if (frac == null) { el.classList.add('hidden'); el.value = 0; return; }
+    el.classList.remove('hidden');
+    el.value = Math.max(0, Math.min(100, Math.round(frac * 100)));
+  }
+
+  function updatePhotoButton() {
+    const b = $('photoUpload');
+    b.disabled = uploadingPhotos || !PHOTOS.length;
+    b.textContent = uploadingPhotos ? 'Đang gửi…' : PHOTOS.length ? `Tải ${PHOTOS.length} ảnh lên` : 'Tải ảnh lên';
+  }
+
+  function renderPhotoQueue() {
+    PHOTOS.sort((a, b) => (b.created || 0) - (a.created || 0));
+    const box = $('photoQueue');
+    if (!PHOTOS.length) { box.innerHTML = ''; updatePhotoButton(); return; }
+    box.innerHTML = PHOTOS.map(p => {
+      const s = photoState.get(p.id) || {};
+      let st = 'Chờ gửi', cls = '';
+      if (s.status === 'uploading') st = 'Đang gửi ' + Math.round((s.pct || 0) * 100) + '%';
+      else if (s.status === 'error') { st = 'Lỗi: ' + (s.error || 'chưa gửi được'); cls = 'err'; }
+      const kb = Math.max(1, Math.round((p.b64.length * 3 / 4) / 1024));
+      return `<div class="photo-item">
+        <div><div class="nm">${esc(p.name)}</div><div class="small">${esc(fd(p.ngay))}${p.ghichu ? ' · ' + esc(p.ghichu) : ''} · ${kb} KB</div></div>
+        <div class="photo-state ${cls}">${esc(st)}</div>
+        <div>${s.status === 'error' ? `<button type="button" data-retry="${esc(p.id)}">Thử lại</button>` : ''}<button type="button" class="del" data-del="${esc(p.id)}" ${s.status === 'uploading' ? 'disabled' : ''}>Xóa</button></div>
+      </div>`;
+    }).join('');
+    box.querySelectorAll('[data-retry]').forEach(b => {
+      b.onclick = () => { const p = PHOTOS.find(x => x.id === b.dataset.retry); if (p) uploadOne(p); };
+    });
+    box.querySelectorAll('[data-del]').forEach(b => {
+      b.onclick = async () => {
+        await photoDel(b.dataset.del);
+        PHOTOS = PHOTOS.filter(x => x.id !== b.dataset.del);
+        photoState.delete(b.dataset.del);
+        renderPhotoQueue();
+      };
+    });
+    updatePhotoButton();
+  }
+
+  async function uploadOne(item) {
+    if (uploadingPhotos) return;
+    uploadingPhotos = true;
+    photoState.set(item.id, { status: 'uploading', pct: 0 });
+    renderPhotoQueue();
+    setPhotoProgress(0);
+    try {
+      const data = await sendPhoto(item, pct => {
+        photoState.set(item.id, { status: 'uploading', pct });
+        renderPhotoQueue();
+      });
+      if (!data.ok) throw new Error(data.error || 'Máy chủ không lưu được.');
+      await photoDel(item.id);
+      PHOTOS = PHOTOS.filter(x => x.id !== item.id);
+      photoState.delete(item.id);
+      sayPhoto('Đã gửi ảnh.', 'ok');
+    } catch (e) {
+      photoState.set(item.id, { status: 'error', error: e.message });
+      sayPhoto('Chưa gửi được ảnh: ' + e.message, 'err');
+    } finally {
+      uploadingPhotos = false;
+      setPhotoProgress(null);
+      renderPhotoQueue();
+    }
+  }
+
+  async function uploadPhotos() {
+    if (uploadingPhotos) return;
+    if (!API) return sayPhoto('Chưa có URL Apps Script — cần deploy Apps Script trước.', 'err');
+    if (!PHOTOS.length) return sayPhoto('Chưa có ảnh nào để gửi.', 'warn');
+    if (!navigator.onLine) return sayPhoto(`Mất mạng: ${PHOTOS.length} ảnh đang chờ trên máy, sẽ tự gửi khi có mạng.`, 'warn');
+    uploadingPhotos = true;
+    const todo = PHOTOS.slice();
+    let ok = 0, fail = 0;
+    for (let i = 0; i < todo.length; i++) {
+      const item = todo[i];
+      photoState.set(item.id, { status: 'uploading', pct: 0 });
+      renderPhotoQueue();
+      try {
+        const data = await sendPhoto(item, pct => {
+          photoState.set(item.id, { status: 'uploading', pct });
+          setPhotoProgress((i + pct) / todo.length);
+          renderPhotoQueue();
+        });
+        if (!data.ok) throw new Error(data.error || 'Máy chủ không lưu được.');
+        await photoDel(item.id);
+        PHOTOS = PHOTOS.filter(x => x.id !== item.id);
+        photoState.delete(item.id);
+        ok++;
+      } catch (e) {
+        fail++;
+        photoState.set(item.id, { status: 'error', error: e.message });
+      }
+      setPhotoProgress((i + 1) / todo.length);
+      renderPhotoQueue();
+    }
+    uploadingPhotos = false;
+    setPhotoProgress(null);
+    updatePhotoButton();
+    sayPhoto(ok
+      ? `Đã gửi ${ok} ảnh${fail ? `, ${fail} ảnh lỗi cần thử lại` : ''}.`
+      : `Chưa gửi được ảnh nào (${fail} lỗi).`, fail ? 'warn' : 'ok');
+  }
+
+  async function flushPhotoQueue() {
+    if (uploadingPhotos || !API || !navigator.onLine || !PHOTOS.length) { renderPhotoQueue(); return; }
+    await uploadPhotos();
+  }
+
+  async function loadPhotoQueue() {
+    PHOTOS = await photoAll();
+    renderPhotoQueue();
   }
 
   // ---------- tải dữ liệu ----------
@@ -905,6 +1207,8 @@ footer a{color:var(--brand)}
       CTX = { ...project, sharedScript: pj.script };
       $('dashLink').href = pageHref('du-an.html', CTX);
       $('dashLink2').href = $('dashLink').href;
+      $('anhLink').href = pageHref('anh.html', CTX);
+      $('photoView').href = $('anhLink').href;
       $('projectName').textContent = CTX.ten || 'Đang tải…';
       document.title = 'Nhập tiến độ' + (CTX.ten ? ' – ' + CTX.ten : '');
       if (!String(CTX.sheet || '').trim()) {
@@ -917,8 +1221,10 @@ footer a{color:var(--brand)}
       SHEET = String(CTX.sheet).trim();
       try { $('nguoi').value = localStorage.getItem('nhap_nguoi') || ''; } catch (e) {}
       renderQueue();
+      await loadPhotoQueue();
       await reloadData(true);
       await flushQueue();
+      await flushPhotoQueue();
     } catch (e) {
       $('loadErr').textContent = 'Không đọc được projects.json. ' + (e.message || e);
       $('loadErr').classList.remove('hidden');
@@ -928,6 +1234,7 @@ footer a{color:var(--brand)}
 
   // ---------- khởi động ----------
   $('ngay').value = TODAY;
+  $('photoNgay').value = TODAY;
   try {
     const savedMode = localStorage.getItem('nhap_mode');
     if (savedMode === 'text' || savedMode === 'guide') setMode(savedMode);
@@ -942,8 +1249,14 @@ footer a{color:var(--brand)}
       parseNow();
     }, 200);
   });
-  $('ngay').addEventListener('change', refreshParsed);
+  $('ngay').addEventListener('change', () => { $('photoNgay').value = $('ngay').value; refreshParsed(); });
   $('save').addEventListener('click', save);
+  $('photoFiles').addEventListener('change', () => {
+    const files = [...$('photoFiles').files];
+    $('photoFiles').value = '';
+    if (files.length) addPhotoFiles(files);
+  });
+  $('photoUpload').addEventListener('click', uploadPhotos);
 
   $('modeTabs').querySelectorAll('button').forEach(b => { b.onclick = () => setMode(b.dataset.mode); });
   $('statusSeg').querySelectorAll('button').forEach(b => {
@@ -959,7 +1272,7 @@ footer a{color:var(--brand)}
   $('diagram').addEventListener('click', onDiagramClick);
   $('clearSel').onclick = () => { mapSel.clear(); removed.clear(); ttOverride.clear(); afterSelChange(); };
   window.addEventListener('resize', () => { clearTimeout(window.__nhapRz); window.__nhapRz = setTimeout(renderDiagram, 150); });
-  window.addEventListener('online', () => { say('Có mạng lại, đang gửi hàng chờ…', 'warn'); reloadData().then(flushQueue); });
+  window.addEventListener('online', () => { say('Có mạng lại, đang gửi hàng chờ…', 'warn'); reloadData().then(() => { flushQueue(); flushPhotoQueue(); }); });
   boot();
 })();
 </script>

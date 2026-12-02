@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ảnh hiện trường</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1f2937;--mut:#5f6773;--line:#e5e7eb;--brand:#0f4c81;--bad:#b91c1c;--badbg:#fee2e2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.hero{background:linear-gradient(135deg,#0f4c81,#1f7a8c);color:#fff;padding:26px 0 56px}
+.hero h1{margin:6px 0 4px;font-size:clamp(21px,3.2vw,31px)}
+.hero p{margin:0;opacity:.92}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.badge{display:inline-block;background:rgba(255,255,255,.18);border-radius:99px;padding:3px 12px;font-size:13px}
+.badge.warn{background:#fde68a;color:#7c2d12}
+.navlinks{display:flex;gap:8px;flex-wrap:wrap}
+.entry{color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.38);border-radius:99px;padding:5px 14px;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
+.entry:hover{background:rgba(255,255,255,.3)}
+main{padding-bottom:20px}
+.card{background:var(--card);border-radius:14px;box-shadow:0 2px 10px rgba(15,76,129,.09);padding:16px 18px;margin:-38px 0 18px}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mut)}
+.filters input,.filters select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;background:#fff;color:var(--ink)}
+.btn{border:0;border-radius:9px;background:var(--brand);color:#fff;font:inherit;font-size:14px;font-weight:700;padding:9px 14px;cursor:pointer}
+.small{font-size:13.5px;color:var(--mut)}
+#count{margin:10px 0 0}
+.day{margin:18px 0 8px}
+.day h2{font-size:17px;color:var(--brand);margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.ph{position:relative;border:0;padding:0;background:#e2e8f0;border-radius:12px;overflow:hidden;cursor:pointer;aspect-ratio:1/1;text-align:left}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .when{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.62));color:#fff;font:inherit;font-size:12px;padding:20px 8px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{background:var(--card);border-radius:14px;padding:20px;text-align:center;color:var(--mut);margin-top:10px}
+.lb{position:fixed;inset:0;background:rgba(15,23,42,.95);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+.lb figure{margin:0;max-width:min(1100px,96vw);max-height:94vh;display:flex;flex-direction:column;align-items:center;gap:8px}
+.lb img{max-width:100%;max-height:80vh;object-fit:contain;border-radius:8px;background:#000}
+.lb figcaption{color:#e2e8f0;font-size:14px;text-align:center}
+.lb a{color:#93c5fd;font-size:14px}
+.lb-close{position:absolute;top:8px;right:12px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:28px;line-height:1;cursor:pointer}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:64px;border:0;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;font-size:38px;line-height:1;cursor:pointer}
+.lb-nav.prev{left:8px}.lb-nav.next{right:8px}
+.hidden{display:none!important}
+footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 0 30px}
+footer a{color:var(--brand)}
+@media(max-width:600px){.card{margin-top:-30px}.lb-nav{width:38px;height:54px;font-size:30px}.grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
+</style>
+</head>
+<body>
+<div class="hero"><div class="wrap">
+  <div class="hero-top">
+    <span class="badge" id="badge">Đang tải…</span>
+    <span class="navlinks"><a class="entry" id="dash" href="index.html">← Bảng tiến độ</a><a class="entry" id="nhap" href="nhap.html">Nhập tiến độ →</a></span>
+  </div>
+  <h1 id="title">Ảnh hiện trường</h1>
+  <p id="desc"></p>
+</div></div>
+
+<main class="wrap" id="main" hidden>
+  <section class="card">
+    <div class="filters">
+      <label>Từ ngày<input id="from" type="date"></label>
+      <label>Đến ngày<input id="to" type="date"></label>
+      <label>Người tải<select id="who"><option value="__all">Tất cả người tải</option></select></label>
+      <button type="button" class="btn" id="clear">Xóa lọc</button>
+    </div>
+    <p class="small" id="count"></p>
+  </section>
+  <div id="groups"></div>
+</main>
+
+<div id="lb" class="lb hidden" role="dialog" aria-modal="true" aria-label="Xem ảnh lớn">
+  <button type="button" class="lb-close" id="lbClose" aria-label="Đóng">×</button>
+  <button type="button" class="lb-nav prev" id="lbPrev" aria-label="Ảnh trước">‹</button>
+  <figure>
+    <img id="lbImg" alt="">
+    <figcaption id="lbCap"></figcaption>
+    <a id="lbOpen" href="#" target="_blank" rel="noopener">Mở file gốc ↗</a>
+  </figure>
+  <button type="button" class="lb-nav next" id="lbNext" aria-label="Ảnh sau">›</button>
+</div>
+
+<footer class="wrap"><a id="dash2" href="index.html">← Bảng tiến độ</a></footer>
+
+<script src="common.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fd = s => s ? String(s).split('-').reverse().join('/') : '';
+  const thumbSrc = (p, sz) => p.fileId
+    ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(p.fileId)}&sz=w${sz}` : '';
+  const fileHref = p => p.link || (p.fileId ? `https://drive.google.com/file/d/${encodeURIComponent(p.fileId)}/view` : '#');
+  const whoLabel = p => p.nguoi || 'Không tên';
+
+  let CTX = null, ALL = [], VISIBLE = [], lbIndex = 0;
+
+  function setBadge(text, warn) {
+    $('badge').textContent = text;
+    $('badge').className = 'badge' + (warn ? ' warn' : '');
+  }
+
+  function renderWho() {
+    const names = [...new Set(ALL.map(p => p.nguoi).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
+    const blank = ALL.some(p => !p.nguoi);
+    $('who').innerHTML = '<option value="__all">Tất cả người tải</option>'
+      + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
+      + (blank ? '<option value="__none">Không tên</option>' : '');
+  }
+
+  function applyFilter() {
+    const from = $('from').value, to = $('to').value, who = $('who').value;
+    VISIBLE = ALL.filter(p => (!from || p.ngay >= from) && (!to || p.ngay <= to)
+      && (who === '__all' || (who === '__none' ? !p.nguoi : p.nguoi === who)));
+    const groups = groupPhotos(VISIBLE);
+    VISIBLE = groups.flatMap(g => g.photos);
+    $('count').textContent = VISIBLE.length
+      ? `${VISIBLE.length} ảnh trong ${groups.length} ngày`
+      : ALL.length ? 'Không có ảnh trong khoảng đang lọc.' : 'Chưa có ảnh nào.';
+    if (!groups.length) {
+      $('groups').innerHTML = `<div class="empty">${ALL.length ? 'Thử xóa lọc hoặc chọn khoảng ngày khác.' : 'Ảnh tải từ form nhập tiến độ sẽ hiện ở đây.'}</div>`;
+      return;
+    }
+    const index = new Map(VISIBLE.map((p, i) => [p, i]));
+    $('groups').innerHTML = groups.map(g => `<section class="day">
+      <h2>${esc(fd(g.ngay) || 'Chưa rõ ngày')} <span class="small">· ${g.photos.length} ảnh</span></h2>
+      <div class="grid">${g.photos.map(p => {
+        const label = `${whoLabel(p)}${p.ghichu ? ' · ' + p.ghichu : ''}`;
+        return `<button type="button" class="ph" data-i="${index.get(p)}" title="${esc(label)}">
+          <img src="${esc(thumbSrc(p, 400))}" alt="${esc(label)}" loading="lazy" decoding="async">
+          <span class="when">${esc(label)}</span></button>`;
+      }).join('')}</div></section>`).join('');
+  }
+
+  function openLb(i) {
+    if (!VISIBLE.length) return;
+    lbIndex = (i + VISIBLE.length) % VISIBLE.length;
+    const p = VISIBLE[lbIndex];
+    $('lbImg').src = thumbSrc(p, 1600);
+    $('lbImg').alt = `${whoLabel(p)} ${p.ghichu || ''}`.trim();
+    $('lbCap').textContent = `${fd(p.ngay) || 'Không rõ ngày'} · ${whoLabel(p)}${p.ghichu ? ' · ' + p.ghichu : ''}`;
+    $('lbOpen').href = fileHref(p);
+    $('lbOpen').classList.toggle('hidden', !p.link && !p.fileId);
+    $('lb').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLb() {
+    $('lb').classList.add('hidden');
+    $('lbImg').removeAttribute('src');
+    document.body.style.overflow = '';
+  }
+
+  function moveLb(d) {
+    if (VISIBLE.length) openLb(lbIndex + d);
+  }
+
+  $('from').addEventListener('change', applyFilter);
+  $('to').addEventListener('change', applyFilter);
+  $('who').addEventListener('change', applyFilter);
+  $('clear').onclick = () => { $('from').value = ''; $('to').value = ''; $('who').value = '__all'; applyFilter(); };
+  $('groups').addEventListener('click', e => {
+    const b = e.target.closest('.ph');
+    if (b) openLb(+b.dataset.i);
+  });
+  $('lbClose').onclick = closeLb;
+  $('lbPrev').onclick = () => moveLb(-1);
+  $('lbNext').onclick = () => moveLb(1);
+  $('lb').addEventListener('click', e => { if (e.target === $('lb')) closeLb(); });
+  document.addEventListener('keydown', e => {
+    if ($('lb').classList.contains('hidden')) return;
+    if (e.key === 'Escape') closeLb();
+    else if (e.key === 'ArrowLeft') moveLb(-1);
+    else if (e.key === 'ArrowRight') moveLb(1);
+  });
+
+  async function start() {
+    try {
+      const pj = await loadProjects();
+      const project = resolveProject(pj.projects, location.search);
+      if (!project) { location.replace('index.html'); return; }
+      CTX = project;
+      $('dash').href = pageHref('du-an.html', project);
+      $('dash2').href = $('dash').href;
+      $('nhap').href = pageHref('nhap.html', project);
+      const ten = project.ten || 'Công trình';
+      $('title').textContent = 'Ảnh hiện trường – ' + ten;
+      document.title = 'Ảnh hiện trường – ' + ten;
+      $('desc').textContent = 'Ảnh tải chung theo ngày và công trình.';
+      $('main').hidden = false;
+      if (!String(project.sheet || '').trim()) {
+        setBadge('Đang chuyển dữ liệu');
+        $('count').textContent = 'Công trình này chưa có Sheet.';
+        $('groups').innerHTML = '<div class="empty">Đang chuyển dữ liệu.</div>';
+        return;
+      }
+      setBadge('Đang tải ảnh…');
+      ALL = await loadPhotos(String(project.sheet).trim());
+      renderWho();
+      applyFilter();
+      const now = new Date();
+      setBadge(`${ALL.length} ảnh · tải lúc ${now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${now.toLocaleDateString('vi-VN')}`);
+    } catch (e) {
+      setBadge('Không tải được ảnh', true);
+      $('main').hidden = false;
+      $('count').textContent = 'Lỗi: ' + (e.message || e);
+      $('groups').innerHTML = '<div class="empty">Không đọc được projects.json hoặc Google Sheet.</div>';
+    }
+  }
+  start();
+})();
+</script>
+</body>
+</html>

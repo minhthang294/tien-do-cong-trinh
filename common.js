@@ -298,6 +298,58 @@ function layoutMap(items) {
   });
 }
 
+// ---------- ảnh hiện trường ----------
+function buildPhotos(table) {
+  if (!table) return [];
+  const h = headerMap(table.headers);
+  const ngay = pick(h, ['Ngày']);
+  const link = pick(h, ['Link ảnh']);
+  const fid = pick(h, ['File ID']);
+  const nguoi = pick(h, ['Người tải']);
+  const ghichu = pick(h, ['Ghi chú']);
+  const id = pick(h, ['ID lần tải']);
+  const at = pick(h, ['Thời điểm tải']);
+  const huy = pick(h, ['Hủy']);
+  const out = [];
+  (table.rows || []).forEach(r => {
+    const cancel = norm(valueAt(r, huy));
+    if (cancel && cancel !== 'khong') return;
+    const fileId = valueAt(r, fid), url = valueAt(r, link);
+    if (!fileId && !url) return;
+    out.push({
+      ngay: toIso(valueAt(r, ngay)) || valueAt(r, ngay),
+      link: url, fileId, nguoi: valueAt(r, nguoi), ghichu: valueAt(r, ghichu),
+      id: valueAt(r, id), at: valueAt(r, at),
+    });
+  });
+  return out;
+}
+
+// Nhóm theo ngày, ngày mới nhất trước; trong ngày mới tải trước.
+function groupPhotos(photos) {
+  const map = new Map();
+  (photos || []).forEach(p => {
+    const k = p.ngay || '';
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(p);
+  });
+  return [...map.entries()]
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([ngay, list]) => ({
+      ngay,
+      photos: list.map((p, i) => ({ p, i }))
+        .sort((a, b) => String(b.p.at || '').localeCompare(String(a.p.at || '')) || b.i - a.i)
+        .map(x => x.p),
+    }));
+}
+
+const photosToday = (photos, today) => (photos || []).filter(p => p.ngay === today).length;
+
+async function loadPhotos(sheetId) {
+  try { return buildPhotos(await gviz(sheetId, 'Ảnh')); }
+  catch (e) { return []; }
+}
+
 // ---------- tổng hợp ----------
 const addDays = (iso, n) => {
   const d = new Date(iso + 'T00:00:00');
@@ -652,6 +704,7 @@ async function loadProjects() {
 if (typeof module !== 'undefined') {
   module.exports = {
     ALL, norm, toIso, cellStr, gviz, loadAll, buildData, cfgGet,
+    buildPhotos, groupPhotos, photosToday, loadPhotos,
     derive, progressState, summarize, submissions, latestSubmission,
     parseMessage, matchSteps, resolveHint, tokenize, inferLoai,
     parsePosition, positionPd, positionMui, layoutMap,

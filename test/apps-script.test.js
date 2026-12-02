@@ -76,6 +76,51 @@ function makeBook(id, sheets) {
 }
 
 function load(book) {
+  const driveFiles = [];
+  const topFolders = new Map();
+  function makeFolder(name, path) {
+    const children = new Map();
+    const files = [];
+    const folder = {
+      name, path, files, children,
+      getFoldersByName(n) {
+        const list = [...children.values()].filter(x => x.name === n);
+        let i = 0;
+        return { hasNext() { return i < list.length; }, next() { return list[i++]; } };
+      },
+      createFolder(n) {
+        const f = makeFolder(n, path + '/' + n);
+        children.set(n, f);
+        return f;
+      },
+      createFile(blob) {
+        const file = {
+          id: 'file-' + (driveFiles.length + 1), name: blob.name, mime: blob.mime, bytes: blob.data, folder, sharing: null,
+          getUrl() { return 'https://drive.google.com/file/d/' + this.id + '/view'; },
+          getId() { return this.id; },
+          setSharing(access, permission) { this.sharing = { access, permission }; return this; },
+        };
+        files.push(file);
+        driveFiles.push(file);
+        return file;
+      },
+    };
+    return folder;
+  }
+  const driveApp = {
+    getFoldersByName(n) {
+      const list = [...topFolders.values()].filter(x => x.name === n);
+      let i = 0;
+      return { hasNext() { return i < list.length; }, next() { return list[i++]; } };
+    },
+    createFolder(n) {
+      const f = makeFolder(n, n);
+      topFolders.set(n, f);
+      return f;
+    },
+    Access: { ANYONE_WITH_LINK: 'anyone' },
+    Permission: { VIEW: 'view' },
+  };
   const ctx = {
     SpreadsheetApp: {
       openById(id) {
@@ -92,7 +137,13 @@ function load(book) {
       },
     },
     Session: { getScriptTimeZone() { return 'Asia/Ho_Chi_Minh'; } },
-    Utilities: { formatDate(d) { return new Date(d).toISOString().slice(0, 19).replace('T', ' '); } },
+    Utilities: {
+      formatDate(d) { return new Date(d).toISOString().slice(0, 19).replace('T', ' '); },
+      base64Decode(s) { return Array.from(Buffer.from(String(s), 'base64')); },
+      newBlob(data, mime, name) { return { data, mime, name }; },
+    },
+    DriveApp: driveApp,
+    Buffer,
     console,
   };
   vm.createContext(ctx);
@@ -100,6 +151,7 @@ function load(book) {
   return {
     ctx,
     ...ctx.__api,
+    drive: { files: driveFiles, topFolders },
     post(req) {
       return JSON.parse(ctx.__api.doPost({ postData: { contents: JSON.stringify(req) } }).getContent());
     },
@@ -315,6 +367,124 @@ test('thiếu sheet trong request → lỗi', () => {
   const res = api.post({ action: 'add', id: 'x', rows: [], newItems: [] });
   assert.equal(res.ok, false);
   assert.ok(/sheet/i.test(res.error), res.error);
+});
+
+const b64 = s => Buffer.from(s).toString('base64');
+const photoReq = (id = 'p1') => ({
+  action: 'photo', sheet: 'sheet-ptsc', id, ngay: '2026-11-30', nguoi: 'An', ghichu: 'mặt bằng',
+  ten: 'anh 1.jpg', mime: 'image/jpeg', data: 'data:image/jpeg;base64,' + b64('hello'),
+});
+
+test('setupSheet tạo tab Ảnh đúng cột', () => {
+  const { book } = baseBook();
+  const api = load(book);
+  api.setupSheet('sheet-ptsc');
+  const sh = book.getSheetByName('Ảnh');
+  assert.ok(sh);
+  assert.deepEqual(sh.data[0], ['Ngày', 'Link ảnh', 'File ID', 'Người tải', 'Ghi chú', 'ID lần tải', 'Thời điểm tải', 'Hủy']);
+});
+
+test('photo lưu Drive đúng thư mục, quyền xem và ghi tab Ảnh', () => {
+  const { book, cfg } = baseBook();
+  const api = load(book);
+  api.setupSheet('sheet-ptsc');
+  setCfgValue(cfg, 'Cho phép form ghi', 'Có');
+  const res = api.post(photoReq());
+  assert.equal(res.ok, true, res.error);
+  assert.equal(api.drive.files.length, 1);
+  const file = api.drive.files[0];
+  assert.equal(file.name, 'anh 1.jpg');
+  assert.equal(file.mime, 'image/jpeg');
+  assert.equal(file.folder.path, 'Ảnh tiến độ/PTSC Đình Vũ/2026-11-30');
+  assert.deepEqual(file.sharing, { access: 'anyone', permission: 'view' });
+
+  const sh = book.getSheetByName('Ảnh');
+  assert.equal(sh.data.length, 2);
+  const row = sh.data[1];
+  assert.equal(row[headerIndex(sh, 'Ngày')], '2026-11-30');
+  assert.equal(row[headerIndex(sh, 'Link ảnh')], file.getUrl());
+  assert.equal(row[headerIndex(sh, 'File ID')], file.id);
+  assert.equal(row[headerIndex(sh, 'Người tải')], 'An');
+  assert.equal(row[headerIndex(sh, 'Ghi chú')], 'mặt bằng');
+  assert.equal(row[headerIndex(sh, 'ID lần tải')], 'p1');
+  assert.ok(row[headerIndex(sh, 'Thời điểm tải')]);
+  assert.equal(row[headerIndex(sh, 'Hủy')], '');
+});
+
+test('photo trùng ID lần tải không tạo thêm file hay dòng', () => {
+  const { book, cfg } = baseBook();
+  const api = load(book);
+  api.setupSheet('sheet-ptsc');
+  setCfgValue(cfg, 'Cho phép form ghi', 'Có');
+  assert.equal(api.post(photoReq()).ok, true);
+  const res = api.post(photoReq());
+  assert.equal(res.ok, true, res.error);
+  assert.equal(res.dup, true);
+  assert.equal(api.drive.files.length, 1);
+  assert.equal(book.getSheetByName('Ảnh').data.length, 2);
+});
+
+test('photo sai loại file bị từ chối', () => {
+  const { book, cfg } = baseBook();
+  const api = load(book);
+  api.setupSheet('sheet-ptsc');
+  setCfgValue(cfg, 'Cho phép form ghi', 'Có');
+  const req = photoReq();
+  req.mime = 'text/plain';
+  req.data = b64('hello');
+  const res = api.post(req);
+  assert.equal(res.ok, false);
+  assert.ok(/JPEG, PNG hoặc WebP/.test(res.error), res.error);
+  assert.equal(api.drive.files.length, 0);
+  assert.equal(book.getSheetByName('Ảnh').data.length, 1);
+});
+
+test('photo quá 10 MB bị từ chối', () => {
+  const { book, cfg } = baseBook();
+  const api = load(book);
+  api.setupSheet('sheet-ptsc');
+  setCfgValue(cfg, 'Cho phép form ghi', 'Có');
+  const req = photoReq();
+  req.data = 'A'.repeat(14 * 1024 * 1024);
+  const res = api.post(req);
+  assert.equal(res.ok, false);
+  assert.ok(/10 MB/.test(res.error), res.error);
+  assert.equal(api.drive.files.length, 0);
+});
+
+test('photo khi Sheet chưa bật quyền ghi thì không tạo file', () => {
+  const { book } = baseBook();
+  const api = load(book);
+  api.setupSheet('sheet-ptsc');
+  const res = api.post(photoReq());
+  assert.equal(res.ok, false);
+  assert.ok(/Cho phép form ghi/.test(res.error), res.error);
+  assert.equal(api.drive.files.length, 0);
+});
+
+test('hủy ảnh điền Đã hủy, không xóa file Drive', () => {
+  const { book, cfg } = baseBook();
+  const api = load(book);
+  api.setupSheet('sheet-ptsc');
+  setCfgValue(cfg, 'Cho phép form ghi', 'Có');
+  assert.equal(api.post(photoReq()).ok, true);
+  const res = api.post({ action: 'undo', sheet: 'sheet-ptsc', id: 'p1' });
+  assert.equal(res.ok, true, res.error);
+  const sh = book.getSheetByName('Ảnh');
+  assert.equal(sh.data[1][headerIndex(sh, 'Hủy')], 'Đã hủy');
+  assert.equal(api.drive.files.length, 1);
+});
+
+test('photo-undo cũng hủy được ảnh', () => {
+  const { book, cfg } = baseBook();
+  const api = load(book);
+  api.setupSheet('sheet-ptsc');
+  setCfgValue(cfg, 'Cho phép form ghi', 'Có');
+  assert.equal(api.post(photoReq('p2')).ok, true);
+  const res = api.post({ action: 'photo-undo', sheet: 'sheet-ptsc', id: 'p2' });
+  assert.equal(res.ok, true, res.error);
+  const sh = book.getSheetByName('Ảnh');
+  assert.equal(sh.data[1][headerIndex(sh, 'Hủy')], 'Đã hủy');
 });
 
 console.log(`\n${passed} test xong.`);

@@ -1,6 +1,7 @@
 // Test đọc Sheet theo tên cột, tính tiến độ và tổng hợp. Chạy: node test/common.test.js
 const assert = require('node:assert/strict');
-const { buildData, derive, progressState, summarize, submissions, normalizeProjects, resolveProject, pageHref } = require('../common.js');
+const { buildData, derive, progressState, summarize, submissions, normalizeProjects, resolveProject, pageHref,
+  buildPhotos, groupPhotos, photosToday } = require('../common.js');
 
 const TODAY = '2026-11-30';
 
@@ -253,6 +254,30 @@ test('chọn công trình theo p hoặc sheet; thiếu/sai p thì không có', (
   assert.equal(resolveProject(projects, '?sheet=s9').sheet, 's9');
   assert.equal(pageHref('du-an.html', projects[0]), 'du-an.html?p=ptsc');
   assert.equal(pageHref('nhap.html', { slug: '', sheet: 's9', direct: true }), 'nhap.html?sheet=s9');
+});
+
+test('ảnh: bỏ ảnh đã hủy, nhóm theo ngày mới nhất trước', () => {
+  const photos = buildPhotos({
+    headers: ['Ngày', 'Link ảnh', 'File ID', 'Người tải', 'Ghi chú', 'ID lần tải', 'Thời điểm tải', 'Hủy'],
+    rows: [
+      ['2026-11-29', 'https://a', 'f1', 'An', '', 'p1', '2026-11-29 08:00:00', ''],
+      ['2026-11-30', 'https://b', 'f2', 'Bình', 'mặt bằng', 'p2', '2026-11-30 09:00:00', ''],
+      ['2026-11-30', 'https://c', 'f3', 'An', '', 'p3', '2026-11-30 10:00:00', ''],
+      ['2026-11-28', 'https://d', 'f4', 'An', '', 'p4', '2026-11-28 07:00:00', 'Đã hủy'],
+      ['2026-11-30', 'https://e', 'f5', 'An', '', 'p5', '2026-11-30 08:00:00', 'Không'],
+    ],
+  });
+  assert.equal(photos.length, 4);
+  const groups = groupPhotos(photos);
+  assert.deepEqual(groups.map(g => g.ngay), ['2026-11-30', '2026-11-29']);
+  assert.deepEqual(groups[0].photos.map(p => p.id), ['p3', 'p2', 'p5']);
+  assert.equal(photosToday(photos, '2026-11-30'), 3);
+  assert.equal(photosToday(photos, '2026-11-27'), 0);
+});
+
+test('ảnh: thiếu tab hoặc bảng rỗng trả về rỗng', () => {
+  assert.deepEqual(buildPhotos(null), []);
+  assert.deepEqual(buildPhotos({ headers: ['Ngày'], rows: [] }), []);
 });
 
 console.log(`\n${passed} test xong.`);

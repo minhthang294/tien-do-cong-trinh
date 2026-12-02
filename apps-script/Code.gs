@@ -11,7 +11,11 @@ const HEADERS = {
   'Công tác': ['Nhóm', 'Thứ tự', 'Công tác'],
   'Danh mục': ['Mã', 'Loại', 'Nhóm', 'Khu vực', 'Mũi', 'Vị trí', 'Nguồn', 't (cm)', 'Phân loại', 'Ghi chú'],
   'Nhật ký': ['Ngày', 'Mã cấu kiện', 'Công tác', 'Trạng thái', 'Số BBNT', 'Người nhập', 'Ghi chú', 'ID lần nhập', 'Thời điểm nhập', 'Hủy'],
+  'Ảnh': ['Ngày', 'Link ảnh', 'File ID', 'Người tải', 'Ghi chú', 'ID lần tải', 'Thời điểm tải', 'Hủy'],
 };
+const PHOTO_ROOT = 'Ảnh tiến độ';
+const PHOTO_MAX = 10 * 1024 * 1024;
+const PHOTO_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 const HEADER_ALIASES = {
   'Danh mục': { 'Khu vực': ['Phân đoạn'], 't (cm)': ['t'] },
   'Nhật ký': { 'Mã cấu kiện': ['Mã'] },
@@ -33,7 +37,7 @@ function setupSheet(id) {
 }
 
 function setupStructure(ss) {
-  ['Cấu hình', 'Công tác', 'Danh mục', 'Nhật ký'].forEach(name => ensureSheet(ss, name));
+  ['Cấu hình', 'Công tác', 'Danh mục', 'Nhật ký', 'Ảnh'].forEach(name => ensureSheet(ss, name));
   Object.keys(HEADERS).forEach(name => ensureHeaders(ss.getSheetByName(name), HEADERS[name], HEADER_ALIASES[name]));
   ensureDefaults(ss);
 }
@@ -122,6 +126,13 @@ function doPost(e) {
     if (req.action === 'undo') {
       if (!req.id) return json({ ok: false, error: 'Thiếu ID lần nhập cần hủy.' });
       undo(ss, String(req.id));
+      undoPhotos(ss, String(req.id));
+      return json({ ok: true });
+    }
+    if (req.action === 'photo') return handlePhoto(ss, req);
+    if (req.action === 'photo-undo') {
+      if (!req.id) return json({ ok: false, error: 'Thiếu ID lần tải cần hủy.' });
+      undoPhotos(ss, String(req.id));
       return json({ ok: true });
     }
     if (req.action !== 'add') return json({ ok: false, error: 'action không hợp lệ.' });
@@ -345,5 +356,117 @@ function undo(ss, id) {
     const match = (idCol >= 0 && String(r[idCol] || '') === id)
       || (noteCol >= 0 && String(r[noteCol] || '').indexOf('#nhap:' + id) >= 0);
     if (match && !String(r[huyCol] || '').trim()) sh.getRange(i + 2, huyCol + 1).setValue('Đã hủy');
+  });
+}
+
+// ---------- ảnh hiện trường ----------
+function cfgValue(ss, key) {
+  const sh = ss.getSheetByName('Cấu hình');
+  if (!sh) return '';
+  const h = readHeaders(sh);
+  const ki = findCol(h, ['Khóa']), vi = findCol(h, ['Giá trị']);
+  if (ki < 0 || vi < 0 || sh.getLastRow() < 2) return '';
+  const row = sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(ki, vi) + 1).getValues()
+    .find(r => normText(r[ki]) === normText(key));
+  return row ? String(row[vi] || '').trim() : '';
+}
+
+function stripDataUrl(s) {
+  return String(s || '').replace(/^data:[^;]+;base64,/, '').replace(/\s+/g, '');
+}
+
+function base64Bytes(s) {
+  const clean = String(s || '').replace(/\s+/g, '');
+  const pad = (clean.match(/=+$/) || [''])[0].length;
+  return Math.floor(clean.length * 3 / 4) - pad;
+}
+
+function photoName(name, mime) {
+  const ext = mime === 'image/png' ? '.png' : mime === 'image/webp' ? '.webp' : '.jpg';
+  let n = String(name || '').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 120);
+  if (!n) n = 'anh-' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd-HHmmss');
+  return n.replace(/\.[a-z0-9]{2,5}$/i, '') + ext;
+}
+
+function safeFolderName(s) {
+  return String(s || '').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 100) || 'Chưa đặt tên';
+}
+
+function getOrCreateFolder(parent, name) {
+  const found = parent.getFoldersByName(name);
+  return found.hasNext() ? found.next() : parent.createFolder(name);
+}
+
+function photoFolder(ss, ngay) {
+  const root = getOrCreateFolder(DriveApp, PHOTO_ROOT);
+  const project = getOrCreateFolder(root, safeFolderName(cfgValue(ss, 'Tên công trình')));
+  return getOrCreateFolder(project, ngay);
+}
+
+function validatePhoto(req) {
+  if (!req.id || typeof req.id !== 'string' || req.id.length > 100) return 'ID lần tải không hợp lệ.';
+  if (!validDate(String(req.ngay || ''))) return 'Ngày phải có dạng yyyy-mm-dd.';
+  const mime = String(req.mime || '').trim().toLowerCase();
+  if (PHOTO_MIMES.indexOf(mime) < 0) return 'Chỉ nhận ảnh JPEG, PNG hoặc WebP.';
+  const data = stripDataUrl(req.data);
+  if (!data) return 'Thiếu dữ liệu ảnh.';
+  if (base64Bytes(data) > PHOTO_MAX) return 'Mỗi ảnh tối đa 10 MB.';
+  if (String(req.ten || '').length > 200) return 'Tên file quá dài.';
+  if (String(req.nguoi || '').length > 100) return 'Tên người tải quá dài.';
+  if (String(req.ghichu || '').length > 400) return 'Ghi chú quá dài.';
+  return '';
+}
+
+function findPhoto(sh, id) {
+  if (!sh || sh.getLastRow() < 2) return false;
+  const h = readHeaders(sh);
+  const idCol = findCol(h, ['ID lần tải']);
+  if (idCol < 0) return false;
+  return sh.getRange(2, idCol + 1, sh.getLastRow() - 1, 1).getValues()
+    .some(r => String(r[0] || '') === id);
+}
+
+function handlePhoto(ss, req) {
+  const err = validatePhoto(req);
+  if (err) return json({ ok: false, error: err });
+  const id = String(req.id);
+  const sh = ss.getSheetByName('Ảnh');
+  if (findPhoto(sh, id)) return json({ ok: true, dup: true });
+
+  const mime = String(req.mime).trim().toLowerCase();
+  const ngay = String(req.ngay);
+  const bytes = Utilities.base64Decode(stripDataUrl(req.data));
+  if (bytes.length > PHOTO_MAX) return json({ ok: false, error: 'Mỗi ảnh tối đa 10 MB.' });
+
+  const folder = photoFolder(ss, ngay);
+  const file = folder.createFile(Utilities.newBlob(bytes, mime, photoName(req.ten, mime)));
+  try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
+
+  const h = readHeaders(sh);
+  const row = rowValues(h.headers, {
+    'Ngày': ngay,
+    'Link ảnh': file.getUrl(),
+    'File ID': file.getId(),
+    'Người tải': String(req.nguoi || '').slice(0, 100),
+    'Ghi chú': String(req.ghichu || '').slice(0, 400),
+    'ID lần tải': id,
+    'Thời điểm tải': Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss'),
+    'Hủy': '',
+  });
+  sh.getRange(sh.getLastRow() + 1, 1, 1, Math.max(h.headers.length, 1)).setValues([row]);
+  return json({ ok: true, link: file.getUrl(), fileId: file.getId() });
+}
+
+function undoPhotos(ss, id) {
+  const sh = ss.getSheetByName('Ảnh');
+  if (!sh || sh.getLastRow() < 2) return;
+  const h = readHeaders(sh);
+  const idCol = findCol(h, ['ID lần tải']), huyCol = findCol(h, ['Hủy']);
+  if (idCol < 0 || huyCol < 0) return;
+  const width = sh.getLastColumn();
+  sh.getRange(2, 1, sh.getLastRow() - 1, width).getValues().forEach((r, i) => {
+    if (String(r[idCol] || '') === id && !String(r[huyCol] || '').trim()) {
+      sh.getRange(i + 2, huyCol + 1).setValue('Đã hủy');
+    }
   });
 }
