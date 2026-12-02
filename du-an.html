@@ -4,91 +4,211 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="description" content="Dashboard tiến độ một công trình: mốc thống kê, tiến độ từng công tác, phân loại cấu kiện, mặt bằng, sản lượng 14 ngày và chi tiết cấu kiện.">
 <title>Tiến độ công trình</title>
-<style>
-:root{--bg:#f4f6fb;--card:#fff;--ink:#1f2937;--mut:#5f6773;--line:#e5e7eb;--brand:#0f4c81;--none:#d5dbe3;--doing:#eda100;--done:#008300;--p:#2a78d6;--bad:#b91c1c;--badbg:#fee2e2}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5}
-.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
-.hero{background:linear-gradient(135deg,#0f4c81,#1f7a8c);color:#fff;padding:26px 0 60px}
-.hero h1{margin:6px 0 4px;font-size:clamp(21px,3.2vw,31px)}
-.hero p{margin:0;opacity:.92}
-.badge{display:inline-block;background:rgba(255,255,255,.18);border-radius:99px;padding:3px 12px;font-size:13px}
-.badge.warn{background:#fde68a;color:#7c2d12}
-.hero-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.entry{color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.38);border-radius:99px;padding:5px 14px;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
-.entry:hover{background:rgba(255,255,255,.3)}
-.navlinks{display:flex;gap:8px;flex-wrap:wrap}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:-40px 0 20px}
-.kpi,.card{background:var(--card);border-radius:14px;box-shadow:0 2px 10px rgba(15,76,129,.09)}
-.kpi{padding:14px 18px}
-.kpi .l,.kpi .n{font-size:13px;color:var(--mut)}
-.kpi .v{font-size:32px;font-weight:700;color:var(--brand)}
-.kpi .v small{font-size:17px;color:var(--mut)}
-.card{padding:18px 20px;margin-bottom:20px;min-width:0}
-.card h2{margin:0 0 4px;font-size:18px;color:var(--brand)}
-.d{margin:0 0 12px;color:var(--mut);font-size:13.5px}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin-bottom:8px}
-.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px}
-.row{display:grid;grid-template-columns:170px 1fr 170px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
-.track{display:flex;gap:2px;height:20px;background:#eef1f5;border-radius:5px;overflow:hidden}
-.track i{display:block;height:100%}
-.num{text-align:right;font-variant-numeric:tabular-nums}
-.tw{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:10px}
-table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
-th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-th{background:#f8fafc;color:var(--mut);position:sticky;top:0}
-td.h{text-align:center}
-.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-select,input{padding:6px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;background:#fff}
-.map{overflow-x:auto}.map svg{min-width:900px;width:100%;height:auto;display:block}
-.cols{display:flex;gap:6px;align-items:flex-end;height:150px;overflow-x:auto}
-.col{flex:1 0 34px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px}
-.col i{width:100%;max-width:34px;background:var(--p);border-radius:4px 4px 0 0}
-.col.today i{background:var(--brand)}
-#warn{border-left:5px solid var(--doing)}
-#accept{border-left:5px solid #7c3aed}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.chip{background:#eef2f7;border-radius:8px;padding:3px 8px;font-size:13px}
-.chip.nt{background:#ede9fe;color:#5b21b6;font-weight:700}
-.chip.ps{border:1px dashed #111}
-.err{background:var(--badbg);color:var(--bad);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px}
-footer{color:var(--mut);font-size:13px;text-align:center;padding:6px 0 30px}
-a{color:var(--brand)}
-@media(max-width:700px){.row{grid-template-columns:110px 1fr 110px;font-size:12.5px}.card{padding:15px 13px}}
-</style>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="hero"><div class="wrap">
-  <div class="hero-top"><span class="badge" id="badge">Đang tải sổ tiến độ…</span><span class="navlinks"><a class="entry" id="anh" href="anh.html">Ảnh hiện trường →</a><a class="entry" id="entry" href="nhap.html">Nhập tiến độ →</a></span></div>
-  <h1 id="title">Tiến độ công trình</h1>
-  <p id="desc"></p>
-</div></div>
-<div class="wrap" id="main" hidden>
-  <div class="kpis" id="kpis"></div>
-  <div class="card" id="warn" hidden><h2>Dòng nhật ký chưa được tính</h2><p class="d">Sửa trong sổ rồi tải lại trang.</p><div id="warnlist"></div></div>
-  <div class="card"><h2>Tiến độ theo hạng mục</h2>
-    <p class="d">Thanh chia số cấu kiện theo tình trạng. Phần trăm là trung bình số bước đã xong của từng cấu kiện, chỉ tính cấu kiện thiết kế; phát sinh tính riêng.</p>
-    <div class="legend" id="leg1"></div><div id="groups"></div></div>
-  <div class="card"><h2>Hạng mục theo khu vực</h2><p class="d">Phần trăm bước đã xong và số cấu kiện thiết kế. Khu vực đọc từ cột Khu vực hoặc Phân đoạn.</p><div class="tw"><table id="matrix"></table></div></div>
-  <div class="card"><h2>Số cấu kiện đã qua từng bước</h2><p class="d">Ghi bước sau được hiểu là các bước trước đã xong.</p>
-    <div class="filters"><select id="sg" aria-label="Hạng mục"></select></div><div id="steps"></div></div>
-  <div class="card"><h2>Mặt bằng</h2><p class="d">Vẽ từ cột Vị trí và Khu vực. Cọc là điểm; dầm nối hai cọc. Cấu kiện không có vị trí được liệt kê bên dưới.</p>
-    <div class="legend" id="leg2"></div><div class="map" id="map"></div><p class="d" id="mapnote"></p></div>
-  <div class="card"><h2>Sản lượng theo ngày</h2><p class="d">Số công tác ghi “Xong” mỗi ngày trong 14 ngày gần nhất.</p><div class="cols" id="cols"></div></div>
-  <div class="card" id="accept"><h2>Nghiệm thu</h2><p class="d">Số công tác đã nghiệm thu và danh sách BBNT. Nghiệm thu không tự đánh dấu công tác đã Xong.</p><div id="acceptBox"></div></div>
-  <div class="card" id="extra" hidden><h2>Phát sinh</h2><p class="d">Cấu kiện Nguồn = Phát sinh, không tính vào tiến độ chính.</p><div id="extraBox"></div></div>
-  <div class="card"><h2>Chi tiết cấu kiện</h2>
-    <div class="filters">
-      <input id="q" placeholder="Tìm mã…" aria-label="Tìm mã">
-      <select id="fg" aria-label="Hạng mục"><option value="">Tất cả hạng mục</option></select>
-      <select id="fa" aria-label="Khu vực"><option value="">Tất cả khu vực</option></select>
-      <select id="fs" aria-label="Tình trạng"><option value="">Tất cả tình trạng</option></select>
+<a class="skip" href="#main">Bỏ tới nội dung</a>
+
+<header class="appbar">
+  <div class="container appbar__inner">
+    <a class="brand" href="index.html" aria-label="Tiến độ công trình, về Tổng hợp"><span class="brand-long">Tiến độ công trình</span><span class="brand-short">Tiến độ</span></a>
+    <nav class="appnav" aria-label="Trang">
+      <a href="index.html">Tổng hợp</a>
+      <a id="anh" href="anh.html" aria-label="Ảnh hiện trường"><span class="nav-long">Ảnh hiện trường</span><span class="nav-short">Ảnh</span></a>
+      <a class="btn" id="entry" href="nhap.html" aria-label="Nhập tiến độ"><span class="nav-long">Nhập tiến độ</span><span class="nav-short">Nhập</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="page">
+  <div class="container">
+    <div class="pagehead">
+      <div>
+        <h1 id="title">Tiến độ công trình</h1>
+        <p id="desc"></p>
+        <div class="pagehead__meta">
+          <span class="tag" id="badge">Đang tải sổ tiến độ…</span>
+          <span class="tag" id="paceTag" hidden></span>
+        </div>
+      </div>
     </div>
-    <p class="d" id="count"></p>
-    <div class="tw"><table><thead><tr><th>Mã</th><th>Loại</th><th>Hạng mục</th><th>Khu vực</th><th>Vị trí</th><th>Nguồn</th><th>Tình trạng</th><th>Bước</th><th>Công tác hiện tại</th><th>Bắt đầu</th><th>Xong</th><th>Cập nhật</th><th>BBNT</th></tr></thead><tbody id="tb"></tbody></table></div></div>
-  <footer>Nguồn: <a id="src" target="_blank" rel="noopener">sổ tiến độ (Google Sheet)</a>. Tải lại trang để lấy số liệu mới. Danh mục cấu kiện cần đối chiếu trước khi dùng để nghiệm thu, thanh toán.</footer>
-</div>
+
+    <div id="loadState" class="notice">Đang đọc sổ tiến độ và tính tiến độ từng công tác…</div>
+    <div id="loadErr" class="error" hidden></div>
+
+    <div id="content" hidden>
+      <div id="pace"></div>
+
+      <section class="sheet sheet--first" aria-labelledby="kpiTitle">
+        <div class="sheet__head">
+          <div>
+            <h2 id="kpiTitle">Mốc thống kê</h2>
+            <p>Mốc đọc từ khóa Mốc thống kê trong Cấu hình. Thiếu khóa thì lấy bước đầu và bước cuối của mỗi Loại. Chỉ tính cấu kiện thiết kế; phát sinh tính riêng.</p>
+          </div>
+        </div>
+        <div class="kpis" id="kpis"></div>
+        <p class="summary-line" id="kpiLead"></p>
+      </section>
+
+      <section class="sheet" id="warn" hidden>
+        <div class="sheet__head">
+          <div>
+            <h2>Dòng nhật ký chưa được tính</h2>
+            <p>Sửa trong sổ rồi tải lại trang.</p>
+          </div>
+        </div>
+        <div id="warnlist"></div>
+      </section>
+
+      <div class="dash-cols">
+        <section class="sheet" aria-labelledby="stageTitle">
+          <div class="sheet__head">
+            <div>
+              <h2 id="stageTitle">Tiến độ theo hạng mục</h2>
+              <p>Thanh chia cấu kiện đã qua bước (kể cả đã qua bước sau), đang làm và chưa tới, trên tổng của nhóm. Nhóm chậm xếp trước.</p>
+            </div>
+          </div>
+          <div class="legend" id="leg1"></div>
+          <div id="groups"></div>
+        </section>
+
+        <div class="dash-side">
+          <section class="sheet" aria-labelledby="doingTitle">
+            <div class="sheet__head">
+              <div>
+                <h2 id="doingTitle">Đang làm dở</h2>
+                <p>Các mã đã ghi Đang làm mà chưa ghi Xong, theo công tác.</p>
+              </div>
+            </div>
+            <div id="doingBox"></div>
+          </section>
+          <section class="sheet" aria-labelledby="waitTitle">
+            <div class="sheet__head">
+              <div>
+                <h2 id="waitTitle">Xong, chưa nghiệm thu</h2>
+                <p>Các mã đã ghi Xong mà chưa có dòng Nghiệm thu, theo công tác.</p>
+              </div>
+            </div>
+            <div id="waitBox"></div>
+          </section>
+        </div>
+      </div>
+
+      <section class="sheet" id="classCard" hidden aria-labelledby="classTitle">
+        <div class="sheet__head">
+          <div>
+            <h2 id="classTitle">Cấu kiện thiết kế theo Phân loại</h2>
+            <p>Mỗi phân loại một thanh, chia theo công tác hiện tại. Thang màu nhạt đến đậm theo thứ tự công tác.</p>
+          </div>
+        </div>
+        <div class="legend" id="classLegend"></div>
+        <div id="classBars"></div>
+      </section>
+
+      <section class="sheet" aria-labelledby="matrixTitle">
+        <div class="sheet__head">
+          <div>
+            <h2 id="matrixTitle">Hạng mục theo khu vực</h2>
+            <p>Phần trăm bước đã xong và số cấu kiện thiết kế. Khu vực đọc từ cột Khu vực hoặc Phân đoạn.</p>
+          </div>
+        </div>
+        <div class="table-scroll table-scroll--pin"><table id="matrix" class="data-table data-table--matrix"></table></div>
+      </section>
+
+      <section class="sheet" aria-labelledby="stepsTitle">
+        <div class="sheet__head">
+          <div>
+            <h2 id="stepsTitle">Số cấu kiện đã qua từng bước</h2>
+            <p>Ghi bước sau được hiểu là các bước trước đã xong. Chọn hạng mục để xem chuỗi bước của nhóm đó.</p>
+          </div>
+          <label class="field" for="sg"><span>Hạng mục</span><select id="sg" aria-label="Hạng mục"></select></label>
+        </div>
+        <div id="steps"></div>
+      </section>
+
+      <section class="sheet" aria-labelledby="mapTitle">
+        <div class="sheet__head">
+          <div>
+            <h2 id="mapTitle">Mặt bằng</h2>
+            <p>Vẽ từ cột Vị trí và Khu vực. Cọc là điểm; dầm nối hai cọc. Màu theo công tác hiện tại: bước đầu nhạt, bước cuối đậm, chưa làm màu xám. Cọc phát sinh có viền đứt. Rê hoặc chạm vào điểm để xem mã đầy đủ.</p>
+          </div>
+        </div>
+        <div class="legend map-legend" id="leg2"></div>
+        <p class="small diagram-hint">Kéo ngang để xem hết mặt bằng.</p>
+        <div class="map-scroll" id="map"></div>
+        <div class="map-note" id="mapnote"></div>
+      </section>
+
+      <section class="sheet" aria-labelledby="heatTitle">
+        <div class="sheet__head">
+          <div>
+            <h2 id="heatTitle">Sản lượng theo ngày</h2>
+            <p>Số mã ghi Xong mỗi công tác trong 14 ngày gần nhất. Rê hoặc chạm vào ô để xem danh sách mã.</p>
+          </div>
+        </div>
+        <div id="cols"></div>
+        <p class="heat-read" id="heatRead" aria-live="polite"></p>
+        <p class="sheet-note">Dấu * là cấu kiện phát sinh.</p>
+      </section>
+
+      <section class="sheet" id="accept" aria-labelledby="acceptTitle">
+        <div class="sheet__head">
+          <div>
+            <h2 id="acceptTitle">Nghiệm thu</h2>
+            <p>Số công tác đã nghiệm thu và danh sách BBNT. Nghiệm thu không tự đánh dấu công tác đã Xong.</p>
+          </div>
+        </div>
+        <div id="acceptBox"></div>
+      </section>
+
+      <section class="sheet" id="extra" hidden aria-labelledby="extraTitle">
+        <div class="sheet__head">
+          <div>
+            <h2 id="extraTitle">Phát sinh</h2>
+            <p>Cấu kiện Nguồn = Phát sinh, không tính vào tiến độ chính.</p>
+          </div>
+        </div>
+        <div id="extraBox"></div>
+      </section>
+
+      <section class="sheet" aria-labelledby="detailTitle">
+        <div class="sheet__head">
+          <div>
+            <h2 id="detailTitle">Chi tiết cấu kiện</h2>
+            <p>Đọc theo tên cột. Cột t (cm) và Phân loại chỉ hiện khi Sheet có.</p>
+          </div>
+        </div>
+        <div class="filters">
+          <label class="field" for="q"><span>Tìm mã</span><input id="q" placeholder="Ví dụ C64" aria-label="Tìm mã" autocomplete="off"></label>
+          <label class="field" for="fg"><span>Hạng mục</span><select id="fg" aria-label="Hạng mục"><option value="">Tất cả hạng mục</option></select></label>
+          <label class="field" for="fa"><span>Khu vực</span><select id="fa" aria-label="Khu vực"><option value="">Tất cả khu vực</option></select></label>
+          <label class="field" for="fs"><span>Tình trạng</span><select id="fs" aria-label="Tình trạng"><option value="">Tất cả tình trạng</option></select></label>
+        </div>
+        <p class="count-line" id="count"></p>
+        <p class="small table-hint">Bảng rộng, vuốt ngang để xem thêm cột.</p>
+        <div class="table-scroll table-scroll--pin">
+          <table class="data-table data-table--register">
+            <thead id="thead"></thead>
+            <tbody id="tb"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <div class="footer__in">
+          <p>Nguồn: <a id="src" target="_blank" rel="noopener">sổ tiến độ (Google Sheet)</a>. Tải lại trang để lấy số liệu mới. Danh mục cấu kiện cần đối chiếu trước khi dùng để nghiệm thu, thanh toán.</p>
+        </div>
+      </footer>
+    </div>
+  </div>
+</main>
+
 <script src="common.js"></script>
 <script>
 (function () {
@@ -98,91 +218,170 @@ a{color:var(--brand)}
   const TODAY = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
   const fd = s => s ? String(s).split('-').reverse().join('/') : '';
   const pc = p => p > 0 && p < .01 ? '<1%' : Math.floor(p * 100 + 1e-9) + '%';
+  const rate = n => n == null || !Number.isFinite(n) ? 'chưa có' : n.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const avg = a => a.length ? a.reduce((s, x) => s + x.pct, 0) / a.length : 0;
-  const nat = (a, b) => a.ma.localeCompare(b.ma, 'vi', { numeric: true });
-  let CTX = null, DATA = null, SUM = null;
-  const COLORS = ['var(--none)', 'var(--doing)', 'var(--done)'];
+  const nat = (a, b) => String(a.ma).localeCompare(String(b.ma), 'vi', { numeric: true });
+  let CTX = null, DATA = null, SUM = null, HEALTH = [], MILESTONE = null;
 
   function setBadge(text, warn) {
     $('badge').textContent = text;
-    $('badge').className = 'badge' + (warn ? ' warn' : '');
+    $('badge').className = 'tag' + (warn ? ' tag--warn' : '');
   }
   function errorBox(text) {
-    setBadge(text, true);
+    setBadge('Không đọc được sổ tiến độ', true);
     $('desc').textContent = '';
-    $('main').hidden = true;
+    $('loadState').hidden = true;
+    $('content').hidden = true;
+    $('loadErr').hidden = false;
+    $('loadErr').textContent = text;
   }
-  function avgPct(list) { return avg(list); }
   function stateOf(it) {
-    if (it.level === it.steps.length) return 2;
+    if (it.level >= it.steps.length) return 2;
     return it.level || it.doing.size ? 1 : 0;
   }
   function statusText(it) {
-    const s = it.level === it.steps.length ? 'Hoàn thành' : it.level || it.doing.size ? 'Đang thi công' : 'Chưa bắt đầu';
-    return s + (it.accepted.size ? ' · đã nghiệm thu' : '');
+    return (it.level >= it.steps.length ? 'Hoàn thành' : it.level || it.doing.size ? 'Đang thi công' : 'Chưa bắt đầu')
+      + (it.accepted.size ? ', đã nghiệm thu' : '');
   }
   function currentStep(it) {
-    if (it.level >= it.steps.length) return '—';
-    const idx = Math.min(it.level, it.steps.length - 1);
-    return it.steps[idx] || '—';
+    if (it.level >= it.steps.length) return 'Đã xong';
+    return it.steps[Math.min(it.level, it.steps.length - 1)] || 'Đã xong';
   }
   function currentDates(it) {
     if (it.level >= it.steps.length) {
       const last = it.st[it.st.length - 1] || {};
       return { bd: last.bd || '', xong: last.xong || '' };
     }
-    const idx = Math.min(it.level, it.steps.length - 1);
-    return it.st[idx] || { bd: '', xong: '' };
+    return it.st[Math.min(it.level, it.st.length - 1)] || { bd: '', xong: '' };
+  }
+  function currentIndex(it) {
+    if (it.level >= it.steps.length) return it.steps.length - 1;
+    if (it.doing.size) return Math.min(...it.doing);
+    if (it.level > 0) return Math.min(it.level, it.steps.length - 1);
+    return -1;
+  }
+  function toneAt(idx, n) {
+    if (idx < 0) return 'var(--color-none)';
+    if (!n || n <= 1) return 'var(--step-7)';
+    const slot = Math.max(1, Math.min(7, Math.round(((idx + 1) / n) * 7)));
+    return `var(--step-${slot})`;
   }
   function fillOf(it) {
-    const s = stateOf(it);
-    return s === 2 ? ['#008300', '#fff'] : s === 1 ? (it.doing.size ? ['#eda100', '#1f2937'] : ['#2a78d6', '#fff']) : ['#d5dbe3', '#1f2937'];
+    const idx = currentIndex(it);
+    if (idx < 0 || !it.steps.length) return { fill: 'var(--color-none)', ink: 'var(--color-ink)' };
+    const n = it.steps.length;
+    const slot = Math.max(1, Math.min(7, Math.round(((idx + 1) / n) * 7)));
+    return { fill: `var(--step-${slot})`, ink: slot >= 5 ? 'var(--color-paper)' : 'var(--color-ink)' };
+  }
+  function paceNeed(p) {
+    if (p.status === 'done') return 'đã xong';
+    if (p.status === 'no-deadline') return 'chưa có hạn';
+    if (!Number.isFinite(p.required)) return 'đã quá hạn';
+    return `cần ${rate(p.required)} bước/ngày`;
   }
 
-  function kpi(label, value, total, note) {
-    $('kpis').insertAdjacentHTML('beforeend', `<div class="kpi"><div class="l">${esc(label)}</div><div class="v">${value}<small>${esc(total || '')}</small></div><div class="n">${esc(note || '')}</div></div>`);
+  function labelPace(s) {
+    const p = s.pace;
+    if (p.status === 'late') return 'Chậm tiến độ';
+    if (p.status === 'no-deadline') return 'Chưa có hạn';
+    if (p.status === 'done') return 'Hoàn thành';
+    return s.daysLeft == null ? 'Chưa có hạn' : `Còn ${s.daysLeft} ngày`;
+  }
+
+  function renderPace() {
+    const s = SUM, p = s.pace, late = HEALTH.filter(x => x.pace.status === 'late');
+    let cls = 'pace', h = '', line = '';
+    if (p.status === 'late') {
+      h = 'Chậm tiến độ';
+      line = `Còn ${p.remaining} bước. 7 ngày qua ${rate(p.actual)} bước/ngày, ${p.required == null ? 'chưa có hạn' : `cần ${rate(p.required)} bước/ngày để kịp ${fd(s.deadline)}`}.`;
+    } else if (p.status === 'no-deadline') {
+      cls += ' pace--none'; h = 'Chưa có hạn hoàn thành';
+      line = 'Cấu hình chưa ghi Hạn hoàn thành, chưa tính được tốc độ cần. Không đoán.';
+    } else if (p.status === 'done') {
+      cls += ' pace--calm'; h = 'Hoàn thành';
+      line = `Đã xong ${s.doneSteps}/${s.totalSteps} bước thiết kế.`;
+    } else {
+      cls += ' pace--calm'; h = 'Đúng hạn';
+      line = `7 ngày qua ${rate(p.actual)} bước/ngày. Cần ${rate(p.required)} bước/ngày để kịp ${fd(s.deadline)}.`;
+    }
+    const facts = HEALTH.filter(x => x.pace.status !== 'done').slice(0, 6).map(x =>
+      `<div class="pace__fact"><span>${esc(x.title)}</span><b>còn ${x.pace.remaining}, ${paceNeed(x.pace)}</b></div>`).join('');
+    $('pace').innerHTML = `<section class="${cls}" aria-labelledby="paceTitle">
+      <div><h2 id="paceTitle">${h}</h2><p class="pace__line">${esc(line)}</p></div>
+      <div class="pace__facts">${facts || '<p class="small">Chưa có nhóm công tác nào cần xét.</p>'}</div>
+    </section>`;
+    const pt = $('paceTag');
+    pt.hidden = false;
+    pt.textContent = labelPace(s);
+    pt.className = 'tag' + (p.status === 'late' ? ' tag--late' : p.status === 'done' ? ' tag--ok' : p.status === 'no-deadline' ? ' tag--warn' : '');
+  }
+
+  function kpi(label, done, total, note) {
+    const pct = total ? done / total * 100 : 0;
+    return `<div class="kpi"><div class="kpi__label">${esc(label)}</div>
+      <div class="kpi__value">${done}<small> / ${total}</small></div>
+      <div class="kpi__bar" role="img" aria-label="${done} trên ${total}"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>
+      <div class="kpi__note">${esc(note)}</div></div>`;
   }
 
   function renderKpis() {
-    const s = SUM;
-    kpi('Tiến độ chung', pc(s.pct), '', `Trung bình ${s.design.length} cấu kiện thiết kế`);
-    const types = [...new Set(s.design.map(x => x.loai))];
-    types.forEach(t => {
-      const a = s.design.filter(x => x.loai === t);
-      const done = a.filter(x => x.level === x.steps.length).length;
-      const doing = a.filter(x => x.level < x.steps.length && (x.level || x.doing.size)).length;
-      kpi(t + ' đã xong', done, ' / ' + a.length, `${doing} đang thi công · ${pc(avgPct(a))}`);
-    });
-    if (s.daysLeft == null) kpi('Hạn hoàn thành', '—', '', 'Chưa ghi trong Cấu hình');
-    else kpi(s.daysLeft >= 0 ? 'Còn lại' : 'Quá hạn', Math.abs(s.daysLeft), ' ngày', 'Hạn ' + fd(s.deadline) + (s.start ? ' · khởi công ' + fd(s.start) : ''));
-    kpi('Nghiệm thu', s.accepted, '', s.bbnt.length ? 'BBNT: ' + s.bbnt.join(', ') : 'Chưa có BBNT');
-    if (s.extra.length) {
-      const done = s.extra.filter(x => x.level === x.steps.length).length;
-      kpi('Phát sinh', done, ' / ' + s.extra.length, 'Tính riêng, không vào tiến độ chính');
-    }
+    MILESTONE = milestoneSummary(SUM.items, DATA.cfg);
+    const cells = [kpi('Bước thiết kế đã xong', SUM.doneSteps, SUM.totalSteps,
+      `${pc(SUM.pct)} hoàn thành, còn ${Math.max(0, SUM.totalSteps - SUM.doneSteps)} bước`)];
+    MILESTONE.milestones.forEach(x => cells.push(kpi(`${x.loai} qua bước ${x.step}`, x.done, x.total, `còn ${x.remaining}`)));
+    if (MILESTONE.extra.total) cells.push(kpi('Phát sinh đã thi công', MILESTONE.extra.done, MILESTONE.extra.total, `còn ${MILESTONE.extra.remaining}`));
+    $('kpis').innerHTML = cells.join('');
+    $('kpiLead').textContent = MILESTONE.sentence;
   }
 
   function renderWarnings() {
-    const list = (DATA.warnings || []).slice();
-    if (!list.length) return;
+    const list = [...(DATA.warnings || []), ...(MILESTONE && MILESTONE.warnings || [])];
+    if (!list.length) { $('warn').hidden = true; return; }
     $('warn').hidden = false;
-    $('warnlist').innerHTML = list.slice(0, 40).map(w => `<div>${esc(w)}</div>`).join('')
-      + (list.length > 40 ? `<div>… và ${list.length - 40} dòng khác</div>` : '');
+    $('warnlist').innerHTML = list.slice(0, 40).map(w => `<div class="notice notice--warn">${esc(w)}</div>`).join('')
+      + (list.length > 40 ? `<p class="small">Và ${list.length - 40} dòng khác.</p>` : '');
   }
 
   function renderGroups() {
-    const s = SUM;
-    $('leg1').innerHTML = [['Chưa làm', COLORS[0]], ['Đang thi công', COLORS[1]], ['Xong', COLORS[2]]]
-      .map(([l, c]) => `<span><i class="sw" style="background:${c}"></i>${l}</span>`).join('');
-    const names = [...new Set(s.design.map(x => x.nhom))];
-    $('groups').innerHTML = names.map(g => {
-      const a = s.design.filter(x => x.nhom === g);
-      const track = [2, 1, 0].map(st => {
-        const n = a.filter(x => stateOf(x) === st).length;
-        return n ? `<i style="flex:${n} 0 0;background:${COLORS[st]}" title="${st === 0 ? 'Chưa làm' : st === 1 ? 'Đang thi công' : 'Xong'}: ${n}"></i>` : '';
+    $('leg1').innerHTML = '<span><i class="sw sw--done"></i>Đã qua bước</span><span><i class="sw sw--doing"></i>Đang làm</span><span><i class="sw sw--none"></i>Chưa tới</span>';
+    $('groups').innerHTML = HEALTH.map(sec => {
+      const late = sec.pace.status === 'late';
+      const rows = sec.steps.map((st, i) => {
+        const dw = sec.total ? st.done / sec.total * 100 : 0;
+        const ww = sec.total ? st.doing / sec.total * 100 : 0;
+        return `<div class="stage-row">
+          <span class="stage-row__name"><span class="mono">${String(i + 1).padStart(2, '0')}</span> ${esc(st.name)}</span>
+          <div class="track" role="img" aria-label="${esc(st.name)}, ${st.done} đã qua, ${st.doing} đang làm, ${st.remaining} chưa tới">
+            <i class="track__done" style="width:${dw}%"></i><i class="track__doing" style="width:${ww}%"></i>
+          </div>
+          <span class="stage-row__num">${st.done}/${sec.total}<small>${st.doing ? st.doing + ' đang làm' : st.remaining + ' chưa tới'}</small></span>
+        </div>`;
       }).join('');
-      return `<div class="row"><b>${esc(g)}</b><div class="track">${track}</div><span class="num">${a.filter(x => stateOf(x) === 2).length}/${a.length} xong · ${pc(avgPct(a))}</span></div>`;
-    }).join('') || '<p class="d">Chưa có cấu kiện thiết kế.</p>';
+      return `<section class="stage-group${late ? ' is-late' : ''}">
+        <div class="stage-group__head"><h3>${esc(sec.title)}</h3>${late ? '<span class="tag tag--late">Chậm</span>' : ''}
+          <div class="stage-group__meta"><span><span class="mono">${sec.completed}/${sec.total}</span> xong toàn bộ</span><span>${pc(sec.pct)}</span></div></div>
+        ${late ? `<p class="late-note">7 ngày qua ${rate(sec.pace.actual)} bước/ngày, ${paceNeed(sec.pace)}.</p>` : ''}
+        ${rows}
+      </section>`;
+    }).join('') || '<p class="empty">Chưa có cấu kiện thiết kế.</p>';
+  }
+
+  function renderClass() {
+    const bars = classificationBars(SUM.items);
+    if (!bars.length) { $('classCard').hidden = true; return; }
+    $('classCard').hidden = false;
+    const allSegs = new Map();
+    bars.forEach(b => b.segments.forEach(s => allSegs.set(s.name + '|' + s.index, s)));
+    const segs = [...allSegs.values()].sort((a, b) => a.index - b.index);
+    const maxIdx = Math.max(1, ...segs.map(s => s.index));
+    $('classLegend').innerHTML = segs.map(s => `<span><i class="sw" style="background:${toneAt(s.index, maxIdx)}"></i>${esc(s.name)}</span>`).join('');
+    $('classBars').innerHTML = bars.map(b => {
+      const track = b.segments.map(s => {
+        const w = b.total ? s.count / b.total * 100 : 0;
+        return `<i class="cls-seg" style="width:${w}%;background:${toneAt(s.index, maxIdx)}" title="${esc(s.name)}: ${s.count} cấu kiện"></i>`;
+      }).join('');
+      return `<div class="cls-row"><span class="cls-name">${esc(b.label)}</span><div class="cls-track" role="img" aria-label="${esc(b.label)}, ${b.total} cấu kiện, chia theo công tác hiện tại">${track}</div><span class="cls-num">${b.total}</span></div>`;
+    }).join('');
   }
 
   function renderMatrix() {
@@ -190,14 +389,16 @@ a{color:var(--brand)}
     const groups = [...new Set(s.design.map(x => x.nhom))];
     const areas = [...new Set(s.design.map(x => x.khuLabel || 'Chưa có khu vực'))];
     const cell = a => {
-      if (!a.length) return '<td class="h">–</td>';
-      const p = avgPct(a);
-      return `<td class="h" style="background:rgba(42,120,214,${(p * .85).toFixed(2)});color:${p > .6 ? '#fff' : 'inherit'}">${pc(p)} (${a.length})</td>`;
+      if (!a.length) return '<td class="h">không</td>';
+      const p = avg(a);
+      const bg = `color-mix(in oklab, var(--color-ink) ${Math.round(p * 70)}%, var(--color-paper))`;
+      const fg = p > .6 ? 'var(--color-paper)' : 'var(--color-ink)';
+      return `<td class="h" style="background:${bg};color:${fg}">${pc(p)}<span class="cell-n">${a.length}</span></td>`;
     };
     const cols = areas.map(a => [a, x => (x.khuLabel || 'Chưa có khu vực') === a]).concat([['Tổng', () => true]]);
     $('matrix').innerHTML = `<thead><tr><th>Hạng mục</th>${cols.map(c => `<th>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>`
-      + groups.map(g => `<tr><td><b>${esc(g)}</b></td>${cols.map(([, f]) => cell(s.design.filter(x => x.nhom === g && f(x)))).join('')}</tr>`).join('')
-      + `</tbody>`;
+      + groups.map(g => `<tr><th scope="row">${esc(g)}</th>${cols.map(([, f]) => cell(s.design.filter(x => x.nhom === g && f(x)))).join('')}</tr>`).join('')
+      + '</tbody>';
   }
 
   function renderSteps() {
@@ -209,136 +410,187 @@ a{color:var(--brand)}
       const steps = a.length ? a[0].steps : [];
       $('steps').innerHTML = steps.map((n, i) => {
         const v = a.filter(x => x.level > i).length;
-        return `<div class="row"><span>${i + 1}. ${esc(n)}</span><div class="track"><i style="width:${a.length ? v / a.length * 100 : 0}%;background:var(--p)"></i></div><span class="num">${v}/${a.length}</span></div>`;
-      }).join('') || '<p class="d">Chưa có dữ liệu.</p>';
+        return `<div class="stage-row"><span class="stage-row__name"><span class="mono">${String(i + 1).padStart(2, '0')}</span> ${esc(n)}</span>
+          <div class="track" role="img" aria-label="${esc(n)}, ${v} trên ${a.length} cấu kiện đã qua"><i class="track__done" style="width:${a.length ? v / a.length * 100 : 0}%"></i></div>
+          <span class="stage-row__num">${v}/${a.length}<small>đã qua</small></span></div>`;
+      }).join('') || '<p class="empty">Chưa có dữ liệu.</p>';
     };
-    $('sg').onchange = draw; draw();
+    $('sg').onchange = draw;
+    draw();
   }
 
   function drawMap() {
-    const s = SUM;
-    $('leg2').innerHTML = [['Chưa làm', COLORS[0]], ['Đang thi công', COLORS[1]], ['Xong', COLORS[2]], ['Phát sinh', 'dashed']]
-      .map(([l, c]) => `<span><i class="sw" style="background:${c === 'dashed' ? 'transparent' : c};${c === 'dashed' ? 'border:1.5px dashed #111' : ''}"></i>${l}</span>`).join('');
-    const blocks = layoutMap(s.items);
-    if (!blocks.length) { $('map').innerHTML = '<p class="d">Danh mục chưa có cấu kiện.</p>'; $('mapnote').textContent = ''; return; }
-    const NS = 'http://www.w3.org/2000/svg';
-    const sv = (t, a, txt) => {
-      const e = document.createElementNS(NS, t);
-      for (const k in a) e.setAttribute(k, a[k]);
-      if (txt != null) e.textContent = txt;
-      return e;
-    };
-    const unplaced = [];
-    const svg = sv('svg', { role: 'img', 'aria-label': 'Mặt bằng tiến độ' });
+    $('leg2').innerHTML = `<span><i class="sw sw--none"></i>Chưa làm</span><span><i class="sw sw--ps"></i>Phát sinh, viền đứt</span><span class="seq" aria-label="Thang màu theo thứ tự công tác"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Bước đầu nhạt, bước cuối đậm</span>`;
+    const blocks = layoutMap(SUM.items);
+    if (!blocks.length) { $('map').innerHTML = '<p class="empty">Danh mục chưa có cấu kiện.</p>'; $('mapnote').textContent = ''; return; }
+    const W = 1000, x0 = 55, rowH = 26, head = 34, axisH = 26;
+    const parts = [], unplaced = [];
     let oy = 0;
-    const W = 1000, x0 = 55, rowH = 25, head = 30, axisH = 26;
     blocks.forEach(b => {
+      if (!b.piles.length && !b.beams.length) {
+        if (b.unplaced.length) unplaced.push(`${b.label}: ${b.unplaced.map(x => x.ma).join(', ')}`);
+        return;
+      }
       const axisCount = Math.max(1, b.axes.length);
       const span = W - x0 - 30;
       const dx = axisCount > 1 ? span / (axisCount - 1) : span;
       const X = a => x0 + (b.axes.indexOf(a) >= 0 ? b.axes.indexOf(a) : 0) * dx;
+      const Y = r => oy + head + Math.max(0, b.rows.indexOf(r)) * rowH + rowH / 2;
       const H = head + Math.max(1, b.rows.length) * rowH + axisH;
-      svg.append(sv('text', { x: 0, y: oy + 15, 'font-size': 13, 'font-weight': 700, fill: '#0f4c81' }, b.label + (b.axes.length ? ` (trục ${b.axes[0]}–${b.axes[b.axes.length - 1]})` : '')));
+      parts.push(`<text x="0" y="${oy + 16}" class="m-title">${esc(b.label)}${b.axes.length ? ` (trục ${b.axes[0]} đến ${b.axes[b.axes.length - 1]})` : ''}</text>`);
       b.rows.forEach((r, i) => {
         const y = oy + head + i * rowH + rowH / 2;
-        svg.append(sv('line', { x1: 30, x2: W - 10, y1: y, y2: y, stroke: '#e5e7eb' }));
-        svg.append(sv('text', { x: 8, y: y + 4, 'font-size': 11, fill: '#5f6773' }, r));
+        parts.push(`<line x1="30" x2="${W - 10}" y1="${y}" y2="${y}" class="m-rule"/><text x="8" y="${y + 4}" class="m-row">${esc(r)}</text>`);
       });
       b.axes.forEach(a => {
         const x = X(a);
         if (b.axes.length <= 40 || (a - b.axes[0]) % 3 === 0) {
-          svg.append(sv('line', { x1: x, x2: x, y1: oy + head - 4, y2: oy + head + b.rows.length * rowH, stroke: '#eef2f7' }));
-          svg.append(sv('text', { x, y: oy + H - 8, 'text-anchor': 'middle', 'font-size': 10, fill: '#94a3b8' }, a));
+          parts.push(`<line x1="${x}" x2="${x}" y1="${oy + head - 4}" y2="${oy + head + b.rows.length * rowH}" class="m-grid"/><text x="${x}" y="${oy + H - 8}" text-anchor="middle" class="m-axis">${a}</text>`);
         }
       });
-      const yOf = r => oy + head + Math.max(0, b.rows.indexOf(r)) * rowH + rowH / 2;
       b.beams.forEach(beam => {
-        const x1 = X(beam.c1), y1 = yOf(beam.r1), x2 = X(beam.c2), y2 = yOf(beam.r2);
-        const [fill] = fillOf(beam.item);
-        const g = sv('g', {});
-        g.append(sv('title', {}, `${beam.item.ma} · ${beam.item.nhom} · ${statusText(beam.item)}`));
-        g.append(sv('line', { x1, y1, x2, y2, stroke: '#fff', 'stroke-width': 11, 'stroke-linecap': 'round' }));
-        g.append(sv('line', { x1, y1, x2, y2, stroke: fill, 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-dasharray': beam.item.phatSinh ? '5 3' : '' }));
-        svg.append(g);
+        const it = beam.item, f = fillOf(it);
+        const x1 = X(beam.c1), y1 = Y(beam.r1), x2 = X(beam.c2), y2 = Y(beam.r2);
+        parts.push(`<g><title>${esc(it.ma)} | ${esc(it.nhom)} | ${esc(statusText(it))}</title>
+          <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--color-paper)" stroke-width="11" stroke-linecap="round"/>
+          <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${f.fill}" stroke-width="7" stroke-linecap="round"${it.phatSinh ? ' stroke-dasharray="5 3"' : ''}/></g>`);
+      });
+      const byRow = new Map();
+      b.piles.forEach(p => {
+        if (!byRow.has(p.row)) byRow.set(p.row, []);
+        byRow.get(p.row).push(p);
+      });
+      const labelled = new Set();
+      byRow.forEach(list => {
+        list.sort((a, c) => a.axis - c.axis);
+        let lastX = -Infinity;
+        list.forEach(p => {
+          const x = X(p.axis);
+          if (x - lastX >= 20) { labelled.add(p); lastX = x; }
+        });
       });
       b.piles.forEach(p => {
-        const x = X(p.axis), y = yOf(p.row);
-        const [fill, tc] = fillOf(p.item);
-        const g = sv('g', {});
-        g.append(sv('title', {}, `${p.item.ma} · ${p.item.nhom} · ${p.item.vt} · ${statusText(p.item)} ${p.item.level}/${p.item.steps.length}`));
-        g.append(sv('rect', { x: x - 15, y: y - 9, width: 30, height: 18, rx: 4, fill, stroke: p.item.phatSinh ? '#111' : '#fff', 'stroke-width': p.item.phatSinh ? 1.5 : 1, 'stroke-dasharray': p.item.phatSinh ? '3 2' : '' }));
-        g.append(sv('text', { x, y: y + 3.5, 'text-anchor': 'middle', 'font-size': 9, 'font-weight': 700, fill: tc }, p.item.ma));
-        svg.append(g);
+        const it = p.item, f = fillOf(it);
+        const x = X(p.axis), y = Y(p.row);
+        parts.push(`<g><title>${esc(it.ma)} | ${esc(it.nhom)} | ${esc(it.vt)} | ${esc(statusText(it))} ${it.level}/${it.steps.length}</title>
+          <rect x="${x - 6}" y="${y - 6}" width="12" height="12" rx="0" fill="${f.fill}" stroke="${it.phatSinh ? 'var(--color-ink)' : 'var(--color-rule)'}" stroke-width="${it.phatSinh ? 1.5 : 1}"${it.phatSinh ? ' stroke-dasharray="3 2"' : ''}/>
+          ${labelled.has(p) ? `<text x="${x}" y="${y - 9}" text-anchor="middle" class="m-code" fill="var(--color-ink)">${esc(it.ma)}</text>` : ''}</g>`);
       });
       if (b.unplaced.length) unplaced.push(`${b.label}: ${b.unplaced.map(x => x.ma).join(', ')}`);
       oy += H + 12;
     });
-    svg.setAttribute('viewBox', `0 0 ${W} ${oy}`);
-    $('map').replaceChildren(svg);
-    $('mapnote').textContent = unplaced.length ? 'Chưa vẽ được do thiếu hoặc sai Vị trí — ' + unplaced.join('; ') + '.' : '';
+    $('map').innerHTML = `<svg class="map-svg" viewBox="0 0 ${W} ${oy}" role="img" aria-label="Mặt bằng tiến độ, màu theo công tác hiện tại">${parts.join('')}</svg>`;
+    const unplacedCount = blocks.reduce((n, b) => n + b.unplaced.length, 0);
+    $('mapnote').innerHTML = unplaced.length
+      ? `<details class="map-details"><summary>${unplacedCount} cấu kiện chưa vẽ được do thiếu hoặc sai Vị trí</summary><p>${esc(unplaced.join('; '))}.</p></details>`
+      : '';
   }
 
   function renderDaily() {
-    const daily = SUM.daily14, mx = Math.max(1, ...daily.map(d => d.count));
-    $('cols').innerHTML = daily.map(d => `<div class="col${d.date === TODAY ? ' today' : ''}" title="${esc(fd(d.date))}: ${d.count}"><b>${d.count}</b><i style="height:${d.count / mx * 70}%"></i><span>${esc(fd(d.date).slice(0, 5))}</span></div>`).join('');
+    const heat = dailyByTask(SUM.items, TODAY, 14);
+    if (!heat.rows.length) {
+      $('cols').innerHTML = '<p class="empty">Chưa có công tác nào ghi Xong trong 14 ngày gần nhất.</p>';
+      return;
+    }
+    const head = heat.dates.map(d => `<th scope="col">${esc(fd(d).slice(0, 5))}</th>`).join('');
+    const rows = heat.rows.map(r => `<tr><th scope="row">${esc(r.ten)}</th>${r.cells.map(c => {
+      const n = c.codes.length;
+      const lvl = n ? Math.min(4, Math.max(1, Math.ceil(n / heat.max * 4))) : 0;
+      const codes = c.codes.map(x => x.ma + (x.phatSinh ? '*' : '')).join(', ');
+      return `<td><button type="button" class="heat-cell h${lvl}" data-date="${c.date}" data-task="${esc(r.ten)}" data-codes="${esc(codes)}" title="${esc(fd(c.date))}, ${esc(r.ten)}: ${esc(codes || 'không có mã')}" aria-label="${esc(fd(c.date))}, ${esc(r.ten)}, ${n} mã">${n || ''}</button></td>`;
+    }).join('')}</tr>`).join('');
+    $('cols').innerHTML = `<div class="heat-wrap"><table class="heat"><thead><tr><th scope="col">Công tác</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+
+  function renderQueue() {
+    const doing = doingTasks(SUM.items), wait = waitingAcceptance(SUM.items);
+    const groupHtml = g => `<div class="codegroup"><div class="codegroup__head"><h3>${esc(g.ten)}</h3><span class="codegroup__count">${g.count}</span></div>
+      <div class="chips">${g.items.map(it => `<span class="chip chip--static${it.phatSinh ? ' chip--extra' : ''}" title="${esc(it.ma)}, ${esc(it.nhom)}, ${esc(statusText(it))}">${esc(it.ma)}</span>`).join('')}</div></div>`;
+    $('doingBox').innerHTML = doing.length ? doing.map(groupHtml).join('') : '<p class="empty">Không có công tác đang làm dở.</p>';
+    $('waitBox').innerHTML = wait.length ? wait.map(groupHtml).join('') : '<p class="empty">Không có công tác nào chờ nghiệm thu.</p>';
   }
 
   function renderAccept() {
     const s = SUM;
     const accepted = [];
-    s.items.forEach(it => it.st.forEach((st, i) => {
+    s.items.forEach(it => it.st.forEach(st => {
       if (st.bbnt.size) accepted.push({ it, ten: st.ten, bbnt: [...st.bbnt].join(', ') });
     }));
     $('acceptBox').innerHTML = accepted.length
-      ? `<p><b>${s.accepted}</b> lượt công tác đã nghiệm thu · <b>${s.bbnt.length}</b> BBNT: ${s.bbnt.map(b => `<span class="chip nt">${esc(b)}</span>`).join(' ')}</p>
-        <div class="chips">${accepted.slice(0, 300).map(x => `<span class="chip">${esc(x.it.ma)} · ${esc(x.ten)} · ${esc(x.bbnt)}</span>`).join('')}</div>`
-      : '<p class="d">Chưa có công tác nào được nghiệm thu.</p>';
+      ? `<p><b>${s.accepted}</b> lượt công tác đã nghiệm thu, <b>${s.bbnt.length}</b> BBNT: ${s.bbnt.map(b => `<span class="chip chip--static">${esc(b)}</span>`).join(' ')}</p>
+        <div class="chips">${accepted.slice(0, 300).map(x => `<span class="chip chip--static">${esc(x.it.ma)}, ${esc(x.ten)}, ${esc(x.bbnt)}</span>`).join('')}</div>`
+      : '<p class="empty">Chưa có công tác nào được nghiệm thu.</p>';
   }
 
   function renderExtra() {
     const s = SUM;
     if (!s.extra.length) { $('extra').hidden = true; return; }
     $('extra').hidden = false;
-    $('extraBox').innerHTML = `<p><b>${s.extra.length}</b> cấu kiện phát sinh · ${s.extra.filter(x => stateOf(x)).length} đã thi công · ${s.extra.filter(x => stateOf(x) === 2).length} hoàn thành.</p>
-      <div class="chips">${s.extra.slice().sort(nat).map(it => `<span class="chip ps" title="${esc(statusText(it))}">${esc(it.ma)} · ${esc(it.nhom)}</span>`).join('')}</div>`;
+    $('extraBox').innerHTML = `<p><b>${s.extra.length}</b> cấu kiện phát sinh, <b>${s.extra.filter(x => stateOf(x)).length}</b> đã thi công, <b>${s.extra.filter(x => stateOf(x) === 2).length}</b> hoàn thành.</p>
+      <div class="chips">${s.extra.slice().sort(nat).map(it => `<span class="chip chip--static chip--extra" title="${esc(statusText(it))}">${esc(it.ma)}, ${esc(it.nhom)}</span>`).join('')}</div>`;
   }
 
   function renderTable() {
     const s = SUM;
     const all = s.items.slice().sort((a, b) => (a.loai === b.loai ? nat(a, b) : a.loai.localeCompare(b.loai, 'vi')));
+    const cols = [
+      { label: 'Mã', get: x => x.ma },
+      { label: 'Loại', get: x => x.loai },
+      { label: 'Hạng mục', get: x => x.nhom },
+      { label: 'Khu vực', get: x => x.khuLabel || '' },
+      { label: 'Vị trí', get: x => x.vt },
+      { label: 'Nguồn', get: x => x.phatSinh ? 'Phát sinh' : x.nguon },
+      ...(DATA.columns && DATA.columns.t ? [{ label: 't (cm)', get: x => x.t, cls: 'num' }] : []),
+      ...(DATA.columns && DATA.columns.phanloai ? [{ label: 'Phân loại', get: x => x.phanloai }] : []),
+      { label: 'Tình trạng', get: x => statusText(x) },
+      { label: 'Bước', get: x => `${x.level}/${x.steps.length}`, cls: 'num' },
+      { label: 'Công tác hiện tại', get: x => currentStep(x) },
+      { label: 'Bắt đầu', get: x => fd(currentDates(x).bd), cls: 'num' },
+      { label: 'Xong', get: x => fd(currentDates(x).xong), cls: 'num' },
+      { label: 'Cập nhật', get: x => fd(x.last), cls: 'num' },
+      { label: 'Số biên bản', get: x => [...new Set(x.st.flatMap(t => [...t.bbnt]))].join(', ') },
+    ];
     $('fg').innerHTML = '<option value="">Tất cả hạng mục</option>' + [...new Set(all.map(x => x.nhom))].map(g => `<option>${esc(g)}</option>`).join('');
     $('fa').innerHTML = '<option value="">Tất cả khu vực</option>' + [...new Set(all.map(x => x.khuLabel || 'Chưa có khu vực'))].map(g => `<option>${esc(g)}</option>`).join('');
     $('fs').innerHTML = '<option value="">Tất cả tình trạng</option><option value="0">Chưa bắt đầu</option><option value="1">Đang thi công</option><option value="2">Hoàn thành</option>';
+    $('thead').innerHTML = `<tr>${cols.map(c => `<th>${esc(c.label)}</th>`).join('')}</tr>`;
     const draw = () => {
       const q = $('q').value.trim().toLowerCase(), g = $('fg').value, a = $('fa').value, st = $('fs').value;
       const rows = all.filter(x => (!q || String(x.ma).toLowerCase().includes(q))
         && (!g || x.nhom === g) && (!a || (x.khuLabel || 'Chưa có khu vực') === a)
         && (st === '' || stateOf(x) === +st));
       $('count').textContent = `${rows.length} cấu kiện`;
-      $('tb').innerHTML = rows.map(x => {
-        const cur = currentDates(x), bb = x.st.flatMap(t => [...t.bbnt]);
-        return `<tr><td><b>${esc(x.ma)}</b></td><td>${esc(x.loai)}</td><td>${esc(x.nhom)}</td><td>${esc(x.khuLabel || '')}</td><td>${esc(x.vt)}</td><td>${esc(x.phatSinh ? 'Phát sinh' : x.nguon)}</td>
-          <td>${esc(statusText(x))}</td><td>${x.level}/${x.steps.length}</td><td>${esc(currentStep(x))}</td><td>${esc(fd(cur.bd))}</td><td>${esc(fd(cur.xong))}</td><td>${esc(fd(x.last))}</td><td>${esc([...new Set(bb)].join(', '))}</td></tr>`;
-      }).join('');
+      $('tb').innerHTML = rows.map(x => `<tr>${cols.map(c => `<td${c.cls ? ' class="' + c.cls + '"' : ''}>${esc(c.get(x))}</td>`).join('')}</tr>`).join('');
     };
-    ['q'].forEach(id => $(id).addEventListener('input', draw));
+    $('q').addEventListener('input', draw);
     ['fg', 'fa', 'fs'].forEach(id => $(id).addEventListener('change', draw));
     draw();
   }
 
+  $('cols').addEventListener('click', e => {
+    const b = e.target.closest('.heat-cell');
+    if (!b) return;
+    const codes = b.dataset.codes;
+    $('heatRead').textContent = `${fd(b.dataset.date)}, ${b.dataset.task}: ${codes || 'không có mã'}.`;
+  });
+
   function render(d, s) {
     DATA = d; SUM = s;
+    HEALTH = groupPace(s.items, TODAY, s.deadline);
     const ten = cfgGet(d.cfg, 'Tên công trình') || CTX.ten || 'Công trình';
     $('title').textContent = ten;
     $('desc').textContent = cfgGet(d.cfg, 'Mô tả') || '';
-    document.title = 'Tiến độ – ' + ten;
+    document.title = 'Tiến độ, ' + ten;
     $('entry').href = pageHref('nhap.html', CTX);
+    $('anh').href = pageHref('anh.html', CTX);
     $('src').href = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(CTX.sheet)}/edit`;
-    $('main').hidden = false;
-    renderKpis(); renderWarnings(); renderGroups(); renderMatrix(); renderSteps();
-    drawMap(); renderDaily(); renderAccept(); renderExtra(); renderTable();
+    $('loadState').hidden = true;
+    $('loadErr').hidden = true;
+    $('content').hidden = false;
+    renderPace(); renderKpis(); renderWarnings(); renderGroups(); renderClass(); renderMatrix(); renderSteps();
+    drawMap(); renderDaily(); renderQueue(); renderAccept(); renderExtra(); renderTable();
     const now = new Date();
-    setBadge(`Số liệu từ sổ tiến độ · tải lúc ${now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${now.toLocaleDateString('vi-VN')}`, s.behind);
+    setBadge(`Số liệu từ sổ tiến độ, tải lúc ${now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${now.toLocaleDateString('vi-VN')}`, s.behind);
   }
 
   async function start() {
@@ -352,6 +604,7 @@ a{color:var(--brand)}
       if (!String(project.sheet || '').trim()) {
         $('title').textContent = project.ten || 'Công trình';
         $('desc').textContent = 'Đang chuyển dữ liệu.';
+        $('loadState').hidden = true;
         setBadge('Đang chuyển dữ liệu', false);
         return;
       }

@@ -3,7 +3,7 @@
 Bộ form nhập + dashboard dùng chung cho nhiều công trình. Mỗi công trình là một Google Sheet; trang web đọc trực tiếp qua gviz, không có build step.
 
 - `index.html` — **Tổng hợp**: mỗi công trình một thẻ (tiến độ, hạn, ngày còn lại, cảnh báo chậm, sản lượng 14 ngày, lần nhập hôm nay) và nút **Tải Excel tổng hợp**.
-- `du-an.html?p=<slug>` — dashboard một công trình. Nhận thêm `?sheet=<ID>` cho Sheet chưa có trong `projects.json`.
+- `du-an.html?p=<slug>` — dashboard một công trình: mốc thống kê, tiến độ theo hạng mục, phân loại, đang làm dở, chờ nghiệm thu, mặt bằng, sản lượng 14 ngày, hạng mục theo khu vực, nghiệm thu và bảng chi tiết. Nhận thêm `?sheet=<ID>` cho Sheet chưa có trong `projects.json`.
 - `nhap.html?p=<slug>` — form nhập, 3 tab **Sơ đồ / Tin nhắn / Hướng dẫn**, kèm phần **Ảnh hiện trường**. Cũng nhận `?sheet=<ID>`.
 - `anh.html?p=<slug>` — lưới ảnh hiện trường theo ngày, lọc theo khoảng ngày và người tải.
 - `projects.json` — danh sách công trình và URL Apps Script dùng chung.
@@ -32,7 +32,7 @@ Thiếu hoặc sai `p` (và không có `sheet`) thì trang tự về `index.html
 
 Đọc **theo tên tiêu đề**, không theo vị trí; cột lạ được bỏ qua. Tên tab và các cột bắt buộc:
 
-- `Cấu hình` — `Khóa | Giá trị`: `Tên công trình`, `Mô tả`, `Ngày khởi công`, `Hạn hoàn thành`, `Cho phép form ghi` (`Có` mới cho ghi). `Link Apps Script` là tùy chọn.
+- `Cấu hình` — `Khóa | Giá trị`: `Tên công trình`, `Mô tả`, `Ngày khởi công`, `Hạn hoàn thành`, `Cho phép form ghi` (`Có` mới cho ghi). `Link Apps Script` và `Mốc thống kê` là tùy chọn. `Mốc thống kê` viết `Loại: bước; Loại: bước` (ví dụ `Cọc: Đổ vữa; Dầm: Sơn UV`); thiếu khóa thì dashboard lấy bước đầu và bước cuối phổ biến nhất của mỗi `Loại`.
 - `Công tác` — `Nhóm | Thứ tự | Công tác`: chuỗi bước theo từng nhóm. Không hard-code công tác trong code.
 - `Danh mục` — bắt buộc `Mã | Loại | Nhóm`. Tùy chọn: `Khu vực` **hoặc** `Phân đoạn` (coi là cùng nghĩa; số `1` hiển thị “Phân đoạn 1”), `Mũi`, `Vị trí`, `Nguồn` (`Thiết kế` / `Phát sinh`), `t (cm)`, `Phân loại`, `Ghi chú`.
   - Tiến độ % chỉ tính mục `Nguồn` không phải phát sinh. Phát sinh tổng hợp riêng.
@@ -93,13 +93,14 @@ Tương thích bản PTSC cũ: form vẫn gửi `id`, `nguoi`, `rows` với `ma/
 Không cần cài dependency:
 
 ```
+node test/stats.test.js
 node test/parser.test.js
 node test/common.test.js
 node test/map.test.js
 node test/apps-script.test.js
 ```
 
-`test/apps-script.test.js` dùng SpreadsheetApp và DriveApp giả, không ghi lên Google Sheet hay Drive thật; test này cũng kiểm tra `action: 'photo'` (tạo thư mục, ghi trùng, sai loại file, quá 10 MB, chưa bật quyền ghi, hủy ảnh). `test/common.test.js` kiểm tra hàm nhóm ảnh theo ngày.
+`test/stats.test.js` kiểm tra mốc thống kê, tốc độ, phân loại, danh sách đang làm/chờ nghiệm thu và sản lượng theo ngày. `test/apps-script.test.js` dùng SpreadsheetApp và DriveApp giả, không ghi lên Google Sheet hay Drive thật; test này cũng kiểm tra `action: 'photo'` (tạo thư mục, ghi trùng, sai loại file, quá 10 MB, chưa bật quyền ghi, hủy ảnh). `test/common.test.js` kiểm tra hàm nhóm ảnh theo ngày.
 
 ## Ghi chú
 

@@ -5,123 +5,33 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Nhập tiến độ</title>
-<style>
-:root{--bg:#f4f6fb;--card:#fff;--ink:#1f2937;--mut:#6b7280;--line:#e5e7eb;--brand:#0f4c81;--warnbg:#fef3c7;--warn:#92400e;--errbg:#fee2e2;--err:#991b1b;--okbg:#dcfce7;--ok:#166534}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.45;max-width:100%;overflow-wrap:break-word;overflow-wrap:anywhere}
-.wrap{max-width:760px;width:100%;margin:0 auto;padding:0 14px}
-.hero{background:linear-gradient(135deg,#0f4c81,#1f7a8c);color:#fff;padding:16px 0 20px}
-.hero a{color:#dbeafe;font-size:15px;text-decoration:none}
-.hero h1{margin:8px 0 2px;font-size:25px}
-#projectName{margin:0;opacity:.92;font-size:15px}
-main{padding:16px 0 36px}
-.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 2px 8px rgba(15,76,129,.08)}
-.field{display:block;margin-bottom:12px}
-.field>span{display:block;font-size:15px;font-weight:600;margin-bottom:5px}
-input:not([type=checkbox]),textarea,select{width:100%;min-width:0;max-width:100%;font:inherit;font-size:18px;padding:11px 12px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:inherit}
-textarea{min-height:110px;resize:vertical}
-input:not([type=checkbox]):focus,textarea:focus,select:focus{outline:2px solid #93c5fd;border-color:#3b82f6}
-.hint{font-size:14px;color:var(--mut);margin:7px 0 0}
-.hint b{color:#334155}
-.small{font-size:13.5px;color:var(--mut)}
-.hidden{display:none!important}
-.err,.warnbox,.unkbox{border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14.5px}
-.err{background:var(--errbg);color:var(--err)}
-.warnbox{background:var(--warnbg);color:var(--warn)}
-.warnbox ul,.err ul{margin:5px 0 0;padding-left:20px}
-.group{min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
-.group-head{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.group-head>div{min-width:0}
-.group-title{font-weight:700;font-size:17px}
-.seg{display:flex;flex-wrap:wrap;max-width:100%;min-width:0;background:#eef2f7;border-radius:10px;padding:3px;gap:3px}
-.seg button{border:0;background:transparent;padding:7px 11px;border-radius:8px;font:inherit;font-size:15px;font-weight:600;color:#475569;min-height:40px;white-space:normal;min-width:0;cursor:pointer}
-.seg button.on{background:var(--brand);color:#fff}
-.nt{display:inline-block;max-width:100%;min-width:0;background:#ede9fe;color:#5b21b6;border-radius:999px;padding:5px 10px;font-size:14px;font-weight:700;overflow-wrap:anywhere}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px;min-width:0}
-.chip{max-width:100%;border:1.5px solid #93c5fd;background:#eff6ff;color:#1e3a8a;border-radius:999px;padding:7px 11px;font:inherit;font-size:16px;font-weight:600;min-height:40px;white-space:normal;cursor:pointer}
-.chip:active{transform:scale(.97)}
-.chip.unknown{background:#fff7ed;border-color:#fb923c;color:#9a3412}
-.chip.unconfirmed{opacity:.65;border-style:dashed}
-.chip.done{background:#dcfce7;border-color:#86efac;color:#166534}
-.chip.doing{background:#fef3c7;border-color:#fcd34d;color:#92400e}
-.chip.dim{opacity:.45}
-.chip.on{outline:3px solid #ea580c;outline-offset:1px}
-.restore{border:0;background:none;color:var(--brand);font:inherit;font-size:14px;padding:6px 0;text-decoration:underline;cursor:pointer}
-.warnline{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:6px 9px;margin-top:8px;font-size:14px}
-.unkbox{background:#fff7ed;color:#9a3412;border:1px solid #fdba74}
-.unkbox label{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:15px;min-width:0}
-.unkbox input{width:22px;height:22px;flex:0 0 auto;margin-top:2px}
-.unk-row{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}
-.unk-row select{flex:1;min-width:160px;font-size:15px;padding:8px 10px}
-.status{border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px;font-weight:600}
-.status.ok{background:var(--okbg);color:var(--ok)}
-.status.warn{background:var(--warnbg);color:var(--warn)}
-.status.err{background:var(--errbg);color:var(--err)}
-.savebar{position:sticky;bottom:0;z-index:5;background:rgba(244,246,251,.97);padding:10px 0;display:flex;gap:10px;align-items:center;min-width:0}
-.save{flex:1;min-width:0;min-height:58px;border:0;border-radius:14px;background:var(--brand);color:#fff;font:inherit;font-size:20px;font-weight:700;white-space:normal;box-shadow:0 4px 14px rgba(15,76,129,.28);cursor:pointer}
-.save:disabled{background:#94a3b8;box-shadow:none}
-.queue{font-size:13.5px;font-weight:700;color:var(--warn);max-width:110px;min-width:0;overflow-wrap:anywhere}
-.recent-item{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;min-width:0}
-.recent-item>div{min-width:0}
-.recent-item:last-child{border-bottom:0}
-.undo{flex:0 0 auto;border:1.5px solid #fecaca;background:#fff;color:#b91c1c;border-radius:9px;padding:8px 13px;font:inherit;font-size:15px;font-weight:600;min-height:40px;cursor:pointer}
-.undo:disabled{opacity:.5}
-.tabs{display:flex;gap:4px;background:#e2e8f0;border-radius:12px;padding:4px;margin-bottom:14px}
-.tabs button{flex:1;min-width:0;min-height:46px;border:0;border-radius:9px;background:transparent;font:inherit;font-size:16px;font-weight:700;color:#475569;cursor:pointer}
-.tabs button.on{background:#fff;color:var(--brand);box-shadow:0 1px 4px rgba(15,76,129,.16)}
-.stages{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.stages button{min-height:46px;border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:6px 9px;font:inherit;font-size:14.5px;font-weight:600;line-height:1.25;text-align:left;color:#334155;cursor:pointer}
-.stages button.on{background:var(--brand);border-color:var(--brand);color:#fff}
-.diagram{overflow-x:auto;border:1px solid var(--line);border-radius:12px;padding:6px;background:#fff;margin-top:4px}
-.diagram svg{display:block;min-width:900px;width:100%;height:auto;touch-action:manipulation}
-.diagram [data-ma]{cursor:pointer}
-.mapinfo{min-height:20px;margin-top:6px;color:var(--brand);font-weight:600}
-.mapfoot{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:2px}
-.selinfo{font-size:13.5px;font-weight:700;color:var(--brand);white-space:nowrap}
-.pdtitle{font-size:13px;font-weight:700;color:var(--brand);margin:10px 0 2px}
-.guide h2{margin:0 0 4px}
-.guide h3{font-size:16px;margin:0 0 6px;color:var(--brand)}
-.guide .group{margin-top:12px}
-.guide p,.guide li{margin:5px 0}
-.guide ol,.guide ul{margin:6px 0;padding-left:20px}
-.guide code{background:#eef2f7;border-radius:5px;padding:1px 5px;font-size:15px;overflow-wrap:anywhere}
-.guide table{width:100%;border-collapse:collapse;font-size:14.5px}
-.guide th,.guide td{border-bottom:1px solid var(--line);padding:6px 5px;text-align:left;vertical-align:top}
-.guide th{color:var(--brand);white-space:nowrap}
-.guide td:first-child{font-weight:600}
-@media(min-width:640px){.stages{grid-template-columns:repeat(3,1fr)}}
-@media(min-width:768px){#segTabs{display:none}.diagram svg{min-width:0;width:100%}}
-@media(min-width:1024px){.wrap{max-width:1240px}}
-h2{font-size:18px;margin:0 0 4px;color:var(--brand)}
-footer{padding:0 0 28px;text-align:center;font-size:14px}
-footer a{color:var(--brand)}
-@media(min-width:640px){.save{flex:0 0 260px;margin-left:auto}.savebar{justify-content:flex-end}}
-.photo-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px}
-.photo-actions a{color:var(--brand);font-weight:700;text-decoration:none;font-size:15px}
-.photo-btn{min-height:48px;border:0;border-radius:10px;background:var(--brand);color:#fff;font:inherit;font-size:16px;font-weight:700;padding:10px 16px;cursor:pointer}
-.photo-btn:disabled{background:#94a3b8;cursor:default}
-.photo-item{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:9px 0;flex-wrap:wrap}
-.photo-item:last-child{border-bottom:0}
-.photo-item>div{min-width:0}
-.photo-item .nm{font-weight:600;overflow-wrap:anywhere}
-.photo-item button{border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:8px;padding:6px 10px;font:inherit;font-size:14px;font-weight:600;min-height:36px;cursor:pointer}
-.photo-item button.del{border-color:#fecaca;color:#b91c1c}
-.photo-state{font-size:13.5px;font-weight:700;color:var(--mut)}
-.photo-state.err{color:var(--err)}
-.photo-state.ok{color:var(--ok)}
-#photoProgress{width:100%;height:12px;margin-top:10px}
-</style>
+<link rel="icon" href="data:,">
+<meta name="description" content="Form nhập tiến độ công trình: sơ đồ, tin nhắn, hướng dẫn, ảnh hiện trường và hàng chờ offline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="hero">
-  <div class="wrap">
-    <a id="dashLink" href="index.html">← Bảng tiến độ</a> · <a id="anhLink" href="anh.html">Ảnh hiện trường</a>
+<a class="skip" href="#main">Bỏ tới nội dung</a>
+<header class="appbar">
+  <div class="container appbar__inner">
+    <a class="brand" href="index.html" aria-label="Tiến độ công trình, về trang Tổng hợp"><span class="brand-long">Tiến độ công trình</span><span class="brand-short">Tiến độ</span></a>
+    <nav class="appnav" aria-label="Trang">
+      <a href="index.html">Tổng hợp</a>
+      <a id="dashLink" href="index.html" aria-label="Dashboard công trình"><span class="nav-long">Dashboard công trình</span><span class="nav-short">Dashboard</span></a>
+      <a id="anhLink" href="anh.html" aria-label="Ảnh hiện trường"><span class="nav-long">Ảnh hiện trường</span><span class="nav-short">Ảnh</span></a>
+    </nav>
+  </div>
+</header>
+<header class="wrap pagehead">
+  <div>
     <h1>Nhập tiến độ</h1>
     <p id="projectName">Đang tải…</p>
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap page" id="main">
   <div id="apiWarn" class="warnbox hidden">
     Chưa có URL Apps Script. Dán URL web app vào <b>projects.json</b> (khóa <b>script</b>) hoặc vào <b>Link Apps Script</b> trong tab <b>Cấu hình</b>. Xem hướng dẫn trong README.
   </div>
@@ -155,10 +65,11 @@ footer a{color:var(--brand)}
           <button type="button" data-tt="Nghiệm thu">Nghiệm thu</button>
         </div>
       </div>
-      <label class="field hidden" id="bbntField"><span>Số BBNT</span>
+      <label class="field hidden" id="bbntField"><span>Số biên bản</span>
         <input id="bbnt" placeholder="Ví dụ NT-31" autocomplete="off">
       </label>
       <div class="seg" id="segTabs"></div>
+      <p class="small diagram-hint">Kéo ngang để xem hết mặt bằng.</p>
       <div id="diagram" class="diagram"></div>
       <div id="mapInfo" class="small mapinfo"></div>
       <div class="mapfoot">
@@ -204,11 +115,11 @@ footer a{color:var(--brand)}
       <div class="group">
         <h3>3. Cách dùng Tin nhắn</h3>
         <p>Viết <b>công tác trước, mã sau</b>. Nhiều mã cách nhau bằng dấu phẩy hoặc khoảng trắng. Không ghi <b>bắt đầu</b> thì hiểu là <b>xong</b>.</p>
-        <p><code>đục hà C64, C65</code> — đục hà xong cho 2 cọc.</p>
-        <p><code>quét keo C64</code> — quét keo xong.</p>
-        <p><code>bắt đầu dán sợi C65</code> — ghi đang làm, chưa xong.</p>
-        <p><code>quét epoxy H1</code> — công tác của dầm.</p>
-        <p><code>đào bùn M8</code> — công tác chỉ có ở nhóm Cọc II.1.</p>
+        <p><code>đục hà C64, C65</code>: đục hà xong cho 2 cọc.</p>
+        <p><code>quét keo C64</code>: quét keo xong.</p>
+        <p><code>bắt đầu dán sợi C65</code>: ghi đang làm, chưa xong.</p>
+        <p><code>quét epoxy H1</code>: công tác của dầm.</p>
+        <p><code>đào bùn M8</code>: công tác chỉ có ở nhóm Cọc II.1.</p>
         <p>Có thể gõ <b>không dấu</b>: <code>duc ha C65</code>.</p>
 
         <h3>Từ ngắn cho từng công tác</h3>
@@ -238,22 +149,22 @@ footer a{color:var(--brand)}
       <div class="group">
         <h3>4. Mã hoặc vị trí</h3>
         <p>Gõ <b>mã cấu kiện</b> (C64, F-66-67) hoặc <b>vị trí</b> (A-31). Vị trí chỉ tự quy về mã khi không trùng mã khác; nếu trùng, máy báo và yêu cầu gõ mã.</p>
-        <p><code>đục hà A-31</code> — tự quy về cọc C65.</p>
-        <p><code>đục A-B-153</code> — dầm ngang nối hàng A và B tại trục 153.</p>
-        <p><code>đục A-152-153</code> — dầm dọc hàng A giữa trục 152 và 153.</p>
+        <p><code>đục hà A-31</code>: tự quy về cọc C65.</p>
+        <p><code>đục A-B-153</code>: dầm ngang nối hàng A và B tại trục 153.</p>
+        <p><code>đục A-152-153</code>: dầm dọc hàng A giữa trục 152 và 153.</p>
       </div>
 
       <div class="group">
         <h3>5. Ngày khác</h3>
         <p>Thêm ngày vào đầu tin:</p>
-        <p><code>ngày 28/11 đục hà C1</code> — lưu ngày 28/11.</p>
-        <p><code>hôm qua đục hà C1</code> — lưu ngày hôm qua.</p>
+        <p><code>ngày 28/11 đục hà C1</code>: lưu ngày 28/11.</p>
+        <p><code>hôm qua đục hà C1</code>: lưu ngày hôm qua.</p>
       </div>
 
       <div class="group">
         <h3>6. Nghiệm thu theo từng công tác</h3>
         <p><b>Nghiệm thu phải kèm công tác</b> và số BBNT. Mỗi mã được ghi một dòng Trạng thái <b>Nghiệm thu</b> với đúng công tác đó.</p>
-        <p><code>nghiệm thu bọc vỏ NT-31 C64 C65</code> — mỗi cọc một dòng Nghiệm thu công tác bọc vỏ, số BBNT NT-31.</p>
+        <p><code>nghiệm thu bọc vỏ NT-31 C64 C65</code>: mỗi cọc một dòng Nghiệm thu công tác bọc vỏ, số BBNT NT-31.</p>
         <p>Thiếu công tác thì phần xem trước báo lỗi và không lưu. Nghiệm thu một công tác chưa ghi <b>Xong</b> sẽ có cảnh báo vàng; vẫn có thể lưu nếu đúng thực tế.</p>
         <p>Thiếu số BBNT sẽ có cảnh báo; nên bổ sung số trước khi lưu.</p>
       </div>
@@ -289,7 +200,7 @@ footer a{color:var(--brand)}
 
       <div class="group">
         <h3>10. Ảnh hiện trường</h3>
-        <p>Phần <b>Ảnh hiện trường</b> nằm dưới nút Lưu, dùng riêng cho ảnh — không cần nhập tiến độ mới tải được ảnh.</p>
+        <p>Phần <b>Ảnh hiện trường</b> nằm dưới nút Lưu, dùng riêng cho ảnh: không cần nhập tiến độ mới tải được ảnh.</p>
         <ol>
           <li>Chọn hoặc chụp nhiều ảnh. Ảnh được thu nhỏ trên máy (cạnh dài 1600px) trước khi gửi.</li>
           <li>Chọn <b>Ngày</b> (mặc định theo ngày đang chọn) và ghi chú nếu cần.</li>
@@ -310,7 +221,7 @@ footer a{color:var(--brand)}
 
   <div id="status" class="status hidden" role="status" aria-live="polite"></div>
   <div class="savebar">
-    <span id="selInfo" class="selinfo">Đã chọn 0 · Lưu 0 dòng</span>
+    <span id="selInfo" class="selinfo">Đã chọn 0, Lưu 0 dòng</span>
     <span id="queueInfo" class="queue hidden"></span>
     <button id="save" class="save" disabled>Lưu</button>
   </div>
@@ -332,7 +243,7 @@ footer a{color:var(--brand)}
     <div id="photoQueue"></div>
     <div class="photo-actions">
       <button type="button" id="photoUpload" class="photo-btn">Tải ảnh lên</button>
-      <a id="photoView" href="anh.html">Xem ảnh công trình →</a>
+      <a id="photoView" href="anh.html">Xem ảnh công trình</a>
     </div>
   </section>
 
@@ -343,7 +254,7 @@ footer a{color:var(--brand)}
   </section>
 </main>
 
-<footer class="wrap"><a id="dashLink2" href="index.html">Mở bảng tiến độ đầy đủ →</a></footer>
+<footer class="wrap footer"><div class="footer__in"><a id="dashLink2" href="index.html">Mở bảng tiến độ đầy đủ</a></div></footer>
 
 <script src="common.js"></script>
 <script>
@@ -486,7 +397,8 @@ footer a{color:var(--brand)}
           const c = document.createElement('canvas');
           c.width = w; c.height = h;
           const ctx = c.getContext('2d');
-          ctx.fillStyle = '#fff';
+          const paper = getComputedStyle(document.documentElement).getPropertyValue('--color-paper').trim();
+          ctx.fillStyle = paper || 'rgb(250, 250, 250)';
           ctx.fillRect(0, 0, w, h);
           ctx.drawImage(img, 0, 0, w, h);
           const b64 = c.toDataURL('image/jpeg', PHOTO_QUALITY).split(',')[1] || '';
@@ -506,7 +418,7 @@ footer a{color:var(--brand)}
   async function addPhotoFiles(files) {
     const nguoi = $('nguoi').value.trim();
     if (!nguoi) { $('nguoi').focus(); return sayPhoto('Nhập tên người nhập trước khi thêm ảnh.', 'err'); }
-    if (!API) return sayPhoto('Chưa có URL Apps Script — cần deploy Apps Script trước.', 'err');
+    if (!API) return sayPhoto('Chưa có URL Apps Script: cần deploy Apps Script trước.', 'err');
     const ngay = $('photoNgay').value || $('ngay').value || TODAY;
     const ghichu = $('photoNote').value.trim();
     let bad = 0, tooBig = 0;
@@ -572,7 +484,7 @@ footer a{color:var(--brand)}
       else if (s.status === 'error') { st = 'Lỗi: ' + (s.error || 'chưa gửi được'); cls = 'err'; }
       const kb = Math.max(1, Math.round((p.b64.length * 3 / 4) / 1024));
       return `<div class="photo-item">
-        <div><div class="nm">${esc(p.name)}</div><div class="small">${esc(fd(p.ngay))}${p.ghichu ? ' · ' + esc(p.ghichu) : ''} · ${kb} KB</div></div>
+        <div><div class="nm">${esc(p.name)}</div><div class="small">${esc(fd(p.ngay))}${p.ghichu ? ', ' + esc(p.ghichu) : ''}, ${kb} KB</div></div>
         <div class="photo-state ${cls}">${esc(st)}</div>
         <div>${s.status === 'error' ? `<button type="button" data-retry="${esc(p.id)}">Thử lại</button>` : ''}<button type="button" class="del" data-del="${esc(p.id)}" ${s.status === 'uploading' ? 'disabled' : ''}>Xóa</button></div>
       </div>`;
@@ -619,7 +531,7 @@ footer a{color:var(--brand)}
 
   async function uploadPhotos() {
     if (uploadingPhotos) return;
-    if (!API) return sayPhoto('Chưa có URL Apps Script — cần deploy Apps Script trước.', 'err');
+    if (!API) return sayPhoto('Chưa có URL Apps Script: cần deploy Apps Script trước.', 'err');
     if (!PHOTOS.length) return sayPhoto('Chưa có ảnh nào để gửi.', 'warn');
     if (!navigator.onLine) return sayPhoto(`Mất mạng: ${PHOTOS.length} ảnh đang chờ trên máy, sẽ tự gửi khi có mạng.`, 'warn');
     uploadingPhotos = true;
@@ -674,8 +586,8 @@ footer a{color:var(--brand)}
       STATE = progressState(ITEMS, LOG);
       API = String(CTX.script || CTX.sharedScript || cfgGet(CFG, 'Link Apps Script') || '').trim();
       const ten = cfgGet(CFG, 'Tên công trình') || CTX.ten || 'Công trình';
-      $('projectName').textContent = ten + (cfgGet(CFG, 'Mô tả') ? ' – ' + cfgGet(CFG, 'Mô tả') : '');
-      document.title = 'Nhập tiến độ – ' + ten;
+      $('projectName').textContent = ten + (cfgGet(CFG, 'Mô tả') ? ', ' + cfgGet(CFG, 'Mô tả') : '');
+      document.title = 'Nhập tiến độ, ' + ten;
       $('apiWarn').classList.toggle('hidden', !!API);
       $('loadErr').classList.add('hidden');
       $('msg').disabled = false;
@@ -706,7 +618,7 @@ footer a{color:var(--brand)}
       const cancelled = g.rows.some(r => (r.huy && norm(r.huy) !== 'khong') || norm(r.tt) === 'huy' || norm(r.tt) === 'da huy');
       return `<div class="recent-item">
         <div>
-          <div><b>${esc(fd(g.ngay))}</b> · ${esc(g.nguoi || 'Không tên')} · ${g.rows.length} dòng</div>
+          <div><b>${esc(fd(g.ngay))}</b>, ${esc(g.nguoi || 'Không tên')}, ${g.rows.length} dòng</div>
           <div class="small">${esc(codes.slice(0, 8).join(', '))}${codes.length > 8 ? ' +' + (codes.length - 8) : ''}</div>
         </div>
         ${cancelled ? '<span class="small">Đã hủy</span>' : `<button class="undo" data-id="${esc(g.id)}">Hủy</button>`}
@@ -739,7 +651,7 @@ footer a{color:var(--brand)}
   function renderStageBtns() {
     const list = typeSteps(mapLoai);
     $('stageBtns').innerHTML = list.map((n, i) =>
-      `<button type="button" data-i="${i}" class="${n === mapCt ? 'on' : ''}">${esc(n)}</button>`).join('');
+      `<button type="button" data-i="${i}" title="${esc(n)}" class="${n === mapCt ? 'on' : ''}">${esc(n)}</button>`).join('');
     $('stageBtns').querySelectorAll('button').forEach(b => { b.onclick = () => setCt(list[+b.dataset.i]); });
   }
 
@@ -794,15 +706,15 @@ footer a{color:var(--brand)}
   }
   function fillOf(it) {
     const s = stOf(it.ma);
-    if (s.level >= it.steps.length) return ['#008300', '#fff'];
-    if (s.doing.size) return ['#eda100', '#1f2937'];
-    if (s.level) return ['#2a78d6', '#fff'];
-    return ['#d5dbe3', '#1f2937'];
+    if (s.level >= it.steps.length) return ['var(--step-7)', 'var(--color-paper)'];
+    if (s.doing.size) return ['var(--step-5)', 'var(--color-paper)'];
+    if (s.level) return ['var(--step-3)', 'var(--color-ink)'];
+    return ['var(--color-none)', 'var(--color-ink)'];
   }
   function infoText(it) {
     const s = stOf(it.ma);
-    return `${it.ma} · ${it.loai} · ${it.nhom}${it.vt ? ' · ' + it.vt : ''} · ${s.level}/${it.steps.length} bước`
-      + (s.last ? ' · cập nhật ' + fd(s.last) : '');
+    return `${it.ma}, ${it.loai}, ${it.nhom}${it.vt ? ', ' + it.vt : ''}, ${s.level}/${it.steps.length} bước`
+      + (s.last ? ', cập nhật ' + fd(s.last) : '');
   }
 
   function renderDiagram() {
@@ -827,43 +739,42 @@ footer a{color:var(--brand)}
       const dx = b.axes.length > 1 ? (W - x0 - 30) / (b.axes.length - 1) : (W - x0 - 30);
       const X = a => x0 + Math.max(0, b.axes.indexOf(a)) * dx;
       const Y = r => oy + head + Math.max(0, b.rows.indexOf(r)) * rowH + rowH / 2;
-      parts.push(`<text x="0" y="${oy + 16}" font-size="13" font-weight="700" fill="#0f4c81">${esc(b.label)}${b.axes.length ? ` (trục ${b.axes[0]}–${b.axes[b.axes.length - 1]})` : ''}</text>`);
+      parts.push(`<text x="0" y="${oy + 16}" class="m-title">${esc(b.label)}${b.axes.length ? ` (trục ${b.axes[0]} đến ${b.axes[b.axes.length - 1]})` : ''}</text>`);
       b.rows.forEach((r, i) => {
         const y = oy + head + i * rowH + rowH / 2;
-        parts.push(`<line x1="30" x2="${W - 10}" y1="${y}" y2="${y}" stroke="#e5e7eb"/><text x="8" y="${y + 4}" font-size="11" fill="#5f6773">${esc(r)}</text>`);
+        parts.push(`<line x1="30" x2="${W - 10}" y1="${y}" y2="${y}" class="m-grid"/><text x="8" y="${y + 4}" class="m-row">${esc(r)}</text>`);
       });
       b.axes.forEach(a => {
         const x = X(a);
         if (b.axes.length <= 40 || (a - b.axes[0]) % 3 === 0) {
-          parts.push(`<line x1="${x}" x2="${x}" y1="${oy + head - 4}" y2="${oy + head + b.rows.length * rowH}" stroke="#eef2f7"/><text x="${x}" y="${oy + H - 8}" text-anchor="middle" font-size="10" fill="#94a3b8">${a}</text>`);
+          parts.push(`<line x1="${x}" x2="${x}" y1="${oy + head - 4}" y2="${oy + head + b.rows.length * rowH}" class="m-grid"/><text x="${x}" y="${oy + H - 8}" text-anchor="middle" class="m-axis">${a}</text>`);
         }
       });
       beams.forEach(beam => {
         const it = beam.item, idx = taskIdx(it, mapCt), sel = mapSel.has(it.ma);
         const dim = idx < 0 || eligibility(it, idx) !== 'ok';
-        const op = sel ? 1 : dim ? .35 : 1;
+        const op = sel ? 1 : dim ? .45 : 1;
         const [fill] = fillOf(it);
         const x1 = X(beam.c1), y1 = Y(beam.r1), x2 = X(beam.c2), y2 = Y(beam.r2);
-        parts.push(`<g data-ma="${esc(it.ma)}" opacity="${op}"><title>${esc(infoText(it))}${idx < 0 ? ' · công tác không thuộc nhóm' : ''}</title>
-          ${sel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="14" stroke-linecap="round"/>` : ''}
-          <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${sel ? '#ea580c' : fill}" stroke-width="${sel ? 10 : 7}" stroke-linecap="round"/>
+        parts.push(`<g data-ma="${esc(it.ma)}" opacity="${op}"><title>${esc(infoText(it))}${idx < 0 ? ', công tác không thuộc nhóm' : ''}</title>
+          ${sel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke: var(--color-paper)" stroke-width="14" stroke-linecap="round"/>` : ''}
+          <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke: ${sel ? 'var(--color-alert)' : fill}" stroke-width="${sel ? 10 : 7}" stroke-linecap="round"/>
           <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="26" pointer-events="stroke"/></g>`);
       });
       piles.forEach(p => {
         const it = p.item, idx = taskIdx(it, mapCt), sel = mapSel.has(it.ma);
         const dim = idx < 0 || eligibility(it, idx) !== 'ok';
-        const op = sel ? 1 : dim ? .35 : 1;
+        const op = sel ? 1 : dim ? .45 : 1;
         const [fill, tc] = fillOf(it);
         const x = X(p.axis), y = Y(p.row);
-        parts.push(`<g data-ma="${esc(it.ma)}" opacity="${op}"><title>${esc(infoText(it))}${idx < 0 ? ' · công tác không thuộc nhóm' : ''}</title>
-          <rect x="${x - 14}" y="${y - 9}" width="28" height="18" rx="4" fill="${fill}" stroke="${sel ? '#ea580c' : '#fff'}" stroke-width="${sel ? 3 : 1}"/>
-          <text x="${x}" y="${y + 3.5}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${tc}">${esc(it.ma)}</text>
-          ${sel ? `<circle cx="${x + 12}" cy="${y - 8}" r="5" fill="#ea580c" stroke="#fff" stroke-width="1.5"/><text x="${x + 12}" y="${y - 5.8}" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">✓</text>` : ''}</g>`);
+        parts.push(`<g data-ma="${esc(it.ma)}" opacity="${op}"><title>${esc(infoText(it))}${idx < 0 ? ', công tác không thuộc nhóm' : ''}</title>
+          <rect x="${x - 16}" y="${y - 10}" width="32" height="20" rx="0" style="fill: ${fill}; stroke: ${sel ? 'var(--color-alert)' : 'var(--color-paper)'}" stroke-width="${sel ? 3 : 1}"/>
+          <text x="${x}" y="${y + 4}" text-anchor="middle" class="m-code" style="fill: ${tc}">${esc(it.ma)}</text></g>`);
       });
       if (unplaced.length) {
-        chips.push(`<div class="pdtitle">${esc(b.label)} · chưa có vị trí</div><div class="chips">${unplaced.map(it => {
+        chips.push(`<div class="pdtitle">${esc(b.label)}, chưa có vị trí</div><div class="chips">${unplaced.map(it => {
           const idx = taskIdx(it, mapCt), sel = mapSel.has(it.ma);
-          return `<button type="button" class="chip${sel ? ' on' : ''}${idx < 0 ? ' dim' : ''}" data-ma="${esc(it.ma)}">${esc(it.ma)} ×</button>`;
+          return `<button type="button" class="chip${sel ? ' on' : ''}${idx < 0 ? ' dim' : ''}" data-ma="${esc(it.ma)}">${esc(it.ma)}</button>`;
         }).join('')}</div>`);
       }
       oy += H + 12;
@@ -1010,7 +921,7 @@ footer a{color:var(--brand)}
     btn.textContent = n ? `Lưu ${n} dòng` : 'Lưu';
     btn.disabled = saving || n === 0 || !ITEMS.length || !API || hasErr;
     $('selInfo').classList.toggle('hidden', mode !== 'map');
-    $('selInfo').textContent = `Đã chọn ${n} · Lưu ${n} dòng`;
+    $('selInfo').textContent = `Đã chọn ${n}, Lưu ${n} dòng`;
   }
 
   function renderPreview() {
@@ -1033,13 +944,13 @@ footer a{color:var(--brand)}
       const sample = rs.find(r => r.tt !== 'Nghiệm thu') || r0;
       const bbnt = [...new Set(rs.map(r => r.bbnt).filter(Boolean))];
       const loais = [...new Set(rs.map(r => r.loai))].join(', ');
-      const chips = rs.map(r => `<button type="button" class="chip${r.known ? '' : ' unknown'}${r.keep ? '' : ' unconfirmed'}" data-key="${esc(r.key)}" data-ma="${esc(r.ma)}" title="Bấm để bỏ mã">${esc(r.ma)}${r.vt ? ' · ' + esc(r.vt) : ''} ×</button>`).join('');
+      const chips = rs.map(r => `<button type="button" class="chip${r.known ? '' : ' unknown'}${r.keep ? '' : ' unconfirmed'}" data-key="${esc(r.key)}" data-ma="${esc(r.ma)}" title="Bấm để bỏ mã">${esc(r.ma)}${r.vt ? ', ' + esc(r.vt) : ''} ×</button>`).join('');
       const warns = [...new Set(rs.filter(r => r.warn).map(r => `${r.ma}: ${r.warn}`))];
       html += `<div class="group">
         <div class="group-head">
           <div>
             <div class="group-title">${esc(r0.ten)}</div>
-            <div class="small">${rs.length} mã · ${esc(loais)}</div>
+            <div class="small">${rs.length} mã, ${esc(loais)}</div>
           </div>
           ${isNT ? `<span class="nt">Nghiệm thu ${esc(bbnt.join(', ') || '(thiếu BBNT)')}</span>` : `<div class="seg">
             <button type="button" data-tk="${esc(r0.tk)}" data-tt="Đang làm" class="${sample.tt === 'Đang làm' ? 'on' : ''}">Bắt đầu</button>
@@ -1061,7 +972,7 @@ footer a{color:var(--brand)}
           return `<label><input type="checkbox" class="unk-cb" data-ma="${esc(r.ma)}" ${newGroups.has(r.ma) ? 'checked' : ''}>
             Đúng mã này, thêm làm phát sinh: <b>${esc(r.ma)}</b> (${esc(gl)})</label>
             <div class="unk-row"><span class="small">Nhóm</span><select class="unk-group" data-ma="${esc(r.ma)}">${groupOptions(g)}</select></div>
-            ${bad ? `<div class="warnline">Công tác "${esc(r.ten)}" không thuộc nhóm ${esc(g)} — chọn nhóm khác.</div>` : ''}`;
+            ${bad ? `<div class="warnline">Công tác "${esc(r.ten)}" không thuộc nhóm ${esc(g)}: chọn nhóm khác.</div>` : ''}`;
         }).join('')}</div>`;
     }
     if (removed.size) html += `<button type="button" class="restore" id="restore">Khôi phục ${removed.size} mã đã bỏ</button>`;
@@ -1126,7 +1037,7 @@ footer a{color:var(--brand)}
     if (bad.length) return say(`Công tác "${bad[0].hint}" không thuộc nhóm đã chọn cho ${bad[0].ma}.`, 'err');
     const rows = currentRows();
     if (!rows.length) return;
-    if (!API) return say('Chưa có URL Apps Script trong projects.json hoặc Cấu hình — cần deploy Apps Script trước.', 'err');
+    if (!API) return say('Chưa có URL Apps Script trong projects.json hoặc Cấu hình: cần deploy Apps Script trước.', 'err');
     const nguoi = $('nguoi').value.trim();
     if (!nguoi) { $('nguoi').focus(); return say('Nhập tên người nhập trước khi lưu.', 'err'); }
     try { localStorage.setItem('nhap_nguoi', nguoi); } catch (e) {}
@@ -1182,7 +1093,7 @@ footer a{color:var(--brand)}
   }
 
   async function undo(id, btn, n) {
-    if (!API) return say('Chưa có URL Apps Script — cần deploy Apps Script trước.', 'err');
+    if (!API) return say('Chưa có URL Apps Script: cần deploy Apps Script trước.', 'err');
     const msg = n > 30
       ? `Hủy lần nhập ${n} dòng? Các dòng sẽ được đánh dấu Đã hủy.`
       : 'Hủy lần nhập này? Các dòng sẽ được đánh dấu Đã hủy.';
@@ -1210,9 +1121,9 @@ footer a{color:var(--brand)}
       $('anhLink').href = pageHref('anh.html', CTX);
       $('photoView').href = $('anhLink').href;
       $('projectName').textContent = CTX.ten || 'Đang tải…';
-      document.title = 'Nhập tiến độ' + (CTX.ten ? ' – ' + CTX.ten : '');
+      document.title = 'Nhập tiến độ' + (CTX.ten ? ', ' + CTX.ten : '');
       if (!String(CTX.sheet || '').trim()) {
-        $('projectName').textContent = (CTX.ten || 'Công trình') + ' – Đang chuyển dữ liệu';
+        $('projectName').textContent = (CTX.ten || 'Công trình') + ', Đang chuyển dữ liệu';
         $('msg').disabled = true;
         $('loadErr').classList.add('hidden');
         $('apiWarn').classList.add('hidden');
@@ -1271,7 +1182,7 @@ footer a{color:var(--brand)}
   $('bbnt').addEventListener('input', () => { if (mode === 'map' && mapStatus === 'Nghiệm thu') refreshMapRows(); });
   $('diagram').addEventListener('click', onDiagramClick);
   $('clearSel').onclick = () => { mapSel.clear(); removed.clear(); ttOverride.clear(); afterSelChange(); };
-  window.addEventListener('resize', () => { clearTimeout(window.__nhapRz); window.__nhapRz = setTimeout(renderDiagram, 150); });
+  window.addEventListener('resize', renderDiagram);
   window.addEventListener('online', () => { say('Có mạng lại, đang gửi hàng chờ…', 'warn'); reloadData().then(() => { flushQueue(); flushPhotoQueue(); }); });
   boot();
 })();

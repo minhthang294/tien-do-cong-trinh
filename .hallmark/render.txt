@@ -1,0 +1,5 @@
+http://localhost:8793/du-an.html?p=ptsc
+render tier: 40 screenshots in C:\Users\Thang Minh Pham\tien-do-cong-trinh\.hallmark\shots (1280x800, 1440x900, 1920x1080 folds; 1440 and 375 full pages)
+  FAIL 73 :1 [1440px] text painted under another element: p over "C15"; a over "Cß╗ìc"; a over "Cß╗ìc I.2" | fix: Give the text its own space, or put it above what covers it on a surface of its own
+  WARN F25 :1 [375px] a table opens with 13 columns off-screen (from "Ph├ón ─æoß║ín 4") | fix: Keep the column that names the row and the one that acts on it in view: restack each row, or pin the first column
+sloplint: 1 FAIL, 1 WARN across 5 file(s) and 4 URL(s).

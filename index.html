@@ -4,73 +4,63 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="description" content="Tổng hợp tiến độ các công trình đọc trực tiếp từ Google Sheet: hạn hoàn thành, tốc độ 7 ngày, sản lượng 14 ngày và lần nhập mới nhất.">
 <title>Tổng hợp tiến độ công trình</title>
-<style>
-:root{--bg:#f4f6fb;--card:#fff;--ink:#1f2937;--mut:#5f6773;--line:#e5e7eb;--brand:#0f4c81;--ok:#008300;--doing:#eda100;--bad:#b91c1c;--badbg:#fee2e2;--warnbg:#fef3c7;--warn:#92400e}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5}
-.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
-.hero{background:linear-gradient(135deg,#0f4c81,#1f7a8c);color:#fff;padding:26px 0 60px}
-.hero h1{margin:6px 0 4px;font-size:clamp(21px,3.2vw,31px)}
-.hero p{margin:0;opacity:.92}
-.hero-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.badge{display:inline-block;background:rgba(255,255,255,.18);border-radius:99px;padding:3px 12px;font-size:13px}
-.badge.warn{background:#fde68a;color:#7c2d12}
-.btn{display:inline-block;background:#fff;color:var(--brand);text-decoration:none;font-weight:700;font-size:14px;padding:8px 15px;border-radius:10px;border:1px solid transparent;cursor:pointer}
-.btn:disabled{opacity:.55;cursor:not-allowed}
-main{padding-bottom:20px}
-.card{background:var(--card);border-radius:14px;box-shadow:0 2px 10px rgba(15,76,129,.09);padding:18px 20px;margin-bottom:18px}
-.card h2{margin:0 0 8px;font-size:18px;color:var(--brand)}
-.small{font-size:13.5px;color:var(--mut)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px;margin-top:-38px}
-.pcard{background:var(--card);border-radius:14px;box-shadow:0 2px 10px rgba(15,76,129,.09);padding:16px 18px;min-width:0;border-top:5px solid var(--brand)}
-.pcard.risk{border-top-color:var(--bad)}
-.pcard.empty{border-top-color:#94a3b8}
-.phead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
-.phead h2{margin:0;font-size:18px;color:var(--brand)}
-.pct{font-size:30px;font-weight:700;color:var(--brand);line-height:1.1}
-.pct small{font-size:14px;color:var(--mut);font-weight:600}
-.pline{margin:7px 0 4px;font-size:14px}
-.pill{display:inline-block;border-radius:99px;padding:2px 9px;font-size:12.5px;font-weight:700;background:#eef2f7;color:#334155}
-.pill.risk{background:var(--badbg);color:var(--bad)}
-.pill.ok{background:#dcfce7;color:#166534}
-.bar{height:9px;background:#eef1f5;border-radius:9px;overflow:hidden;margin:8px 0 12px}
-.bar i{display:block;height:100%;background:var(--brand)}
-.daily{display:flex;align-items:flex-end;gap:2px;height:48px;padding-top:6px}
-.daily .db{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:9px;color:var(--mut)}
-.daily .db i{display:block;width:100%;min-height:2px;background:#84b9f3;border-radius:3px 3px 0 0}
-.daily .db.today i{background:var(--brand)}
-.todayline{margin:10px 0 0;font-size:13.5px}
-.todayline.warn{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:6px 9px}
-.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:14px;font-weight:700}
-.links a{color:var(--brand);text-decoration:none}
-.error{background:var(--badbg);color:var(--bad);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px}
-#todayList{margin:0;padding-left:20px}
-#todayList li{margin:6px 0}
-#todayList .none{color:var(--warn)}
-footer{color:var(--mut);font-size:13px;text-align:center;padding:10px 0 30px}
-@media(max-width:560px){.grid{grid-template-columns:1fr;margin-top:-30px}.card{padding:15px 14px}.pcard{padding:14px}}
-</style>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="hero"><div class="wrap">
-  <div class="hero-top">
-    <span class="badge" id="badge">Đang tải danh sách công trình…</span>
-    <button class="btn" id="btnXls" disabled>Tải Excel tổng hợp</button>
-  </div>
-  <h1>Tổng hợp tiến độ công trình</h1>
-  <p>Mỗi công trình đọc trực tiếp từ một Google Sheet. Một công trình lỗi không làm hỏng các công trình khác.</p>
-</div></div>
+<a class="skip" href="#main">Bỏ tới nội dung</a>
 
-<main class="wrap">
-  <section class="card" style="margin-top:-38px">
-    <h2>Hôm nay ai nhập gì</h2>
-    <p class="small">Lần nhập mới nhất của từng công trình. Công trình chưa có lần nhập nào hôm nay được nêu rõ.</p>
-    <ul id="todayList"><li class="small">Đang tải…</li></ul>
-  </section>
-  <div id="error" class="error" hidden></div>
-  <div class="grid" id="projects"></div>
-  <footer>Nguồn: các sổ tiến độ trên Google Sheet. Tải lại trang để lấy số liệu mới. Nút Excel cần mạng để tải SheetJS.</footer>
+<header class="appbar">
+  <div class="container appbar__inner">
+    <a class="brand" href="index.html" aria-label="Tiến độ công trình, về trang Tổng hợp"><span class="brand-long">Tiến độ công trình</span><span class="brand-short">Tiến độ</span></a>
+    <nav class="appnav" aria-label="Trang">
+      <a href="index.html" aria-current="page">Tổng hợp</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="page">
+  <div class="container">
+    <div class="pagehead">
+      <div>
+        <h1>Tổng hợp tiến&nbsp;độ công trình</h1>
+        <p>Mỗi công trình đọc trực tiếp từ một Google Sheet. Một công trình lỗi không làm hỏng các công trình khác.</p>
+        <div class="pagehead__meta">
+          <span class="tag" id="badge">Đang tải danh sách công trình…</span>
+        </div>
+      </div>
+      <div class="pagehead__actions">
+        <button class="btn" id="btnXls" disabled>Tải Excel tổng hợp</button>
+      </div>
+    </div>
+
+    <section class="sheet sheet--first" aria-labelledby="todayTitle">
+      <div class="sheet__head">
+        <div>
+          <h2 id="todayTitle">Hôm nay ai nhập gì</h2>
+          <p>Lần nhập mới nhất của từng công trình. Công trình chưa có lần nhập nào hôm nay được nêu rõ.</p>
+        </div>
+      </div>
+      <ul id="todayList" class="today-list"><li><b>Đang tải</b><span class="muted">Đang đọc sổ tiến độ.</span></li></ul>
+    </section>
+
+    <div id="error" class="error" hidden></div>
+
+    <div class="register" id="projects" aria-label="Danh sách công trình">
+      <div class="empty">Đang tải danh sách công trình…</div>
+    </div>
+
+    <footer class="footer">
+      <div class="footer__in">
+        <p>Nguồn: các sổ tiến độ trên Google Sheet. Tải lại trang để lấy số liệu mới. Nút Excel cần mạng để tải SheetJS.</p>
+      </div>
+    </footer>
+  </div>
 </main>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -83,89 +73,130 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:10px 0 30px}
   const TODAY = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
   const fd = s => s ? String(s).split('-').reverse().join('/') : '';
   const pc = p => p > 0 && p < .01 ? '<1%' : Math.floor(p * 100 + 1e-9) + '%';
-  const num = n => n == null ? '—' : String(n);
-  const timeOf = latest => {
-    if (!latest) return '';
-    return latest.at ? String(latest.at).slice(11, 16) : '';
-  };
+  const rate = n => n == null || !Number.isFinite(n) ? 'chưa có' : n.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const num = n => n == null ? 'chưa có' : String(n);
+  const timeOf = latest => latest && latest.at ? String(latest.at).slice(11, 16) : '';
+  const nameOf = p => p.ten || p.slug || 'Công trình';
   let state = [];
 
   function setBadge(text, warn) {
     $('badge').textContent = text;
-    $('badge').className = 'badge' + (warn ? ' warn' : '');
+    $('badge').className = 'tag' + (warn ? ' tag--warn' : '');
+  }
+
+  function paceLine(s) {
+    if (!s.deadline) return 'Chưa có hạn hoàn thành, chưa tính được tốc độ cần.';
+    if (s.pace.status === 'done') return `Đã xong ${s.doneSteps}/${s.totalSteps} bước.`;
+    return `7 ngày qua: ${rate(s.pace.actual)} bước/ngày. Cần ${rate(s.pace.required)} bước/ngày để kịp ${fd(s.deadline)}.`;
   }
 
   function renderToday() {
     const list = $('todayList');
-    if (!state.length) { list.innerHTML = '<li class="small">Chưa có công trình.</li>'; return; }
+    if (!state.length) { list.innerHTML = '<li><b>Chưa có công trình.</b><span class="muted">projects.json chưa có mục nào.</span></li>'; return; }
     list.innerHTML = state.map(x => {
-      const name = esc(x.project.ten || x.project.slug || 'Công trình');
-      if (x.placeholder) return `<li><b>${name}</b>: Đang chuyển dữ liệu.</li>`;
-      if (x.error) return `<li><b>${name}</b>: chưa đọc được sổ tiến độ.</li>`;
-      if (!x.s) return `<li><b>${name}</b>: đang tải sổ tiến độ…</li>`;
+      const name = esc(nameOf(x.project));
+      if (x.placeholder) return `<li><b>${name}</b><span class="muted">Đang chuyển dữ liệu.</span></li>`;
+      if (x.error) return `<li><b>${name}</b><span class="warn">chưa đọc được sổ tiến độ.</span></li>`;
+      if (!x.s) return `<li><b>${name}</b><span class="muted">đang tải sổ tiến độ…</span></li>`;
       const l = x.s.latest;
-      if (!l) return `<li><b>${name}</b>: <span class="none">chưa có lần nhập nào.</span></li>`;
-      if (!l.today) return `<li><b>${name}</b>: <span class="none">hôm nay chưa có lần nhập nào.</span> Lần gần nhất ${esc(fd(l.ngay))} · ${esc(l.nguoi || 'Không tên')} · ${l.rows.length} dòng.</li>`;
-      return `<li><b>${name}</b>: ${esc(l.nguoi || 'Không tên')} · ${l.rows.length} dòng · ${esc(fd(l.ngay))}${timeOf(l) ? ' ' + esc(timeOf(l)) : ''}.</li>`;
+      if (!l) return `<li><b>${name}</b><span class="warn">chưa có lần nhập nào.</span></li>`;
+      if (!l.today) return `<li><b>${name}</b><span class="warn">hôm nay chưa có lần nhập nào. Lần gần nhất ${esc(fd(l.ngay))}, ${esc(l.nguoi || 'Không tên')}, ${l.rows.length} dòng.</span></li>`;
+      return `<li><b>${name}</b><span>${esc(l.nguoi || 'Không tên')}, ${l.rows.length} dòng, ${esc(fd(l.ngay))}${timeOf(l) ? ' ' + esc(timeOf(l)) : ''}.</span></li>`;
     }).join('');
   }
 
   function dailyBars(daily) {
     const mx = Math.max(1, ...daily.map(d => d.count));
-    return `<div class="daily" aria-label="Sản lượng 14 ngày gần nhất">${daily.map(d =>
-      `<span class="db${d.date === TODAY ? ' today' : ''}" title="${esc(fd(d.date))}: ${d.count}"><i style="height:${d.count ? Math.max(8, d.count / mx * 100) : 3}%"></i></span>`).join('')}</div>
-      <div class="small">Sản lượng ${esc(fd(daily[0].date))} – ${esc(fd(daily[daily.length - 1].date))} (số công tác Xong/ngày)</div>`;
+    const label = daily.map(d => `${fd(d.date)}: ${d.count}`).join(', ');
+    return `<div class="spark" role="img" aria-label="Sản lượng 14 ngày gần nhất. ${esc(label)}">${daily.map(d =>
+      `<span class="${d.date === TODAY ? 'today' : ''}" title="${esc(fd(d.date))}: ${d.count}"><i style="height:${d.count ? Math.max(8, d.count / mx * 100) : 3}%"></i></span>`).join('')}</div>
+      <p class="spark-caption">Sản lượng ${esc(fd(daily[0].date))} đến ${esc(fd(daily[daily.length - 1].date))} (số công tác Xong mỗi ngày).</p>`;
   }
 
-  function card(x) {
-    const p = x.project;
-    const name = esc(p.ten || p.slug || 'Công trình');
+  function statusOf(s) {
+    if (s.pace.status === 'done') return { text: 'Hoàn thành', cls: 'tag tag--ok' };
+    if (s.pace.status === 'late') return { text: 'Chậm tiến độ', cls: 'tag tag--late' };
+    if (s.pace.status === 'no-deadline') return { text: 'Chưa có hạn', cls: 'tag tag--warn' };
+    const left = s.daysLeft;
+    return { text: left >= 0 ? `Còn ${left} ngày` : `Quá hạn ${Math.abs(left)} ngày`, cls: 'tag tag--ok' };
+  }
+
+  function links(p, x) {
     const hrefDash = pageHref('du-an.html', p), hrefNhap = pageHref('nhap.html', p), hrefAnh = pageHref('anh.html', p);
     const nAnh = photosToday(x.photos || [], TODAY);
-    const linkAnh = `<a href="${esc(hrefAnh)}">Ảnh hiện trường${x.s ? ` (${nAnh} hôm nay)` : ''} →</a>`;
-    if (x.placeholder) {
-      return `<article class="pcard empty"><div class="phead"><h2>${name}</h2><span class="pill">Đang chuyển dữ liệu</span></div>
-        <p class="small">Công trình này chưa có Sheet trong projects.json.</p>
-        <div class="links"><a href="${esc(hrefDash)}">Mở dashboard →</a><a href="${esc(hrefNhap)}">Nhập tiến độ →</a>${linkAnh}</div></article>`;
-    }
-    if (x.error) {
-      return `<article class="pcard risk"><div class="phead"><h2>${name}</h2><span class="pill risk">Lỗi đọc Sheet</span></div>
-        <p class="small">${esc(x.error)}</p>
-        <div class="links"><a href="${esc(hrefDash)}">Mở dashboard →</a><a href="${esc(hrefNhap)}">Nhập tiến độ →</a>${linkAnh}</div></article>`;
-    }
-    if (!x.s) {
-      return `<article class="pcard"><div class="phead"><h2>${name}</h2><span class="pill">Đang tải…</span></div>
-        <p class="small">Đang đọc sổ tiến độ.</p>
-        <div class="links"><a href="${esc(hrefDash)}">Mở dashboard →</a><a href="${esc(hrefNhap)}">Nhập tiến độ →</a>${linkAnh}</div></article>`;
-    }
-    const s = x.s;
-    const left = s.daysLeft;
-    const deadline = s.deadline ? fd(s.deadline) : '—';
-    const leftText = left == null ? 'Chưa ghi hạn' : left >= 0 ? `Còn ${left} ngày` : `Quá hạn ${Math.abs(left)} ngày`;
-    const latest = s.latest;
-    const todayLine = !latest
-      ? '<p class="todayline warn">Chưa có lần nhập nào.</p>'
-      : latest.today
-        ? `<p class="todayline">Hôm nay: <b>${esc(latest.nguoi || 'Không tên')}</b> · ${latest.rows.length} dòng${timeOf(latest) ? ' · ' + esc(timeOf(latest)) : ''}.</p>`
-        : `<p class="todayline warn">Hôm nay chưa có lần nhập nào. Lần gần nhất ${esc(fd(latest.ngay))} · ${esc(latest.nguoi || 'Không tên')}.</p>`;
-    return `<article class="pcard${s.behind ? ' risk' : ''}">
-      <div class="phead"><h2>${name}</h2><span class="pill ${s.behind ? 'risk' : 'ok'}">${s.behind ? 'Chậm tiến độ' : leftText}</span></div>
-      <div class="pct">${pc(s.pct)} <small>hoàn thành</small></div>
-      <div class="bar"><i style="width:${Math.min(100, s.pct * 100)}%"></i></div>
-      <p class="pline">Hạn <b>${deadline}</b> · ${esc(leftText)} · ${s.design.length} cấu kiện thiết kế${s.extra.length ? ' · ' + s.extra.length + ' phát sinh' : ''}</p>
-      <p class="pline">Đã xong <b>${s.doneSteps}/${s.totalSteps}</b> bước · Nghiệm thu <b>${s.accepted}</b>${s.bbnt.length ? ' · BBNT ' + esc(s.bbnt.join(', ')) : ''}</p>
-      ${dailyBars(s.daily14)}
-      ${todayLine}
-      <div class="links"><a href="${esc(hrefDash)}">Mở dashboard →</a><a href="${esc(hrefNhap)}">Nhập tiến độ →</a>${linkAnh}</div>
+    return `<div class="project__links">
+      <a href="${esc(hrefDash)}">Mở dashboard</a>
+      <a href="${esc(hrefNhap)}">Nhập tiến độ</a>
+      <a href="${esc(hrefAnh)}">Ảnh hiện trường${x.s ? ` (${nAnh} hôm nay)` : ''}</a>
+    </div>`;
+  }
+
+  function shell(x, status, body) {
+    const p = x.project;
+    const late = !!(x.s && x.s.pace.status === 'late');
+    return `<article class="project${late ? ' is-late' : ''}${x.placeholder ? ' is-placeholder' : ''}">
+      <div class="project__head">
+        <h2>${esc(nameOf(p))}</h2>
+        <div class="project__status">${status}</div>
+      </div>
+      ${body}
+      ${links(p, x)}
     </article>`;
   }
 
+  function card(x) {
+    if (x.placeholder) {
+      return shell(x, '<span class="tag">Đang chuyển dữ liệu</span>',
+        '<p>Công trình này chưa có Sheet trong projects.json.</p>');
+    }
+    if (x.error) {
+      return shell(x, '<span class="tag tag--late">Lỗi đọc Sheet</span>',
+        `<p>${esc(x.error)}</p>`);
+    }
+    if (!x.s) {
+      return shell(x, '<span class="tag">Đang tải</span>',
+        '<p>Đang đọc sổ tiến độ.</p>');
+    }
+    const s = x.s, st = statusOf(s), latest = s.latest;
+    const pct = Math.min(100, s.pct * 100);
+    const todayLine = !latest
+      ? '<p class="project__today is-warn">Chưa có lần nhập nào.</p>'
+      : latest.today
+        ? `<p class="project__today">Hôm nay: <b>${esc(latest.nguoi || 'Không tên')}</b>, ${latest.rows.length} dòng${timeOf(latest) ? ', ' + esc(timeOf(latest)) : ''}.</p>`
+        : `<p class="project__today is-warn">Hôm nay chưa có lần nhập nào. Lần gần nhất ${esc(fd(latest.ngay))}, ${esc(latest.nguoi || 'Không tên')}.</p>`;
+    const meta = `<dl class="meta">
+      <div><dt>Hạn hoàn thành</dt><dd>${s.deadline ? '<span class="mono">' + esc(fd(s.deadline)) + '</span>' : 'Chưa có hạn'}</dd></div>
+      <div><dt>Còn lại</dt><dd>${s.daysLeft == null ? 'chưa có hạn' : (s.daysLeft >= 0 ? '<span class="mono">' + s.daysLeft + '</span> ngày' : 'Quá <span class="mono">' + Math.abs(s.daysLeft) + '</span> ngày')}</dd></div>
+      <div><dt>Cấu kiện thiết kế</dt><dd><span class="mono">${s.design.length}</span></dd></div>
+      <div><dt>Phát sinh</dt><dd><span class="mono">${s.extra.length}</span></dd></div>
+      <div><dt>Đã xong bước</dt><dd><span class="mono">${s.doneSteps}/${s.totalSteps}</span></dd></div>
+      <div><dt>Nghiệm thu</dt><dd><span class="mono">${s.accepted}</span>${s.bbnt.length ? ', BBNT ' + esc(s.bbnt.join(', ')) : ''}</dd></div>
+    </dl>`;
+    const body = `<div class="project__body">
+      <div>
+        <div class="project__pct">${pc(s.pct)}<small>hoàn thành</small></div>
+        <div class="progress" role="img" aria-label="Tiến độ ${pc(s.pct)}"><i style="width:${pct}%"></i></div>
+        <p class="small">${esc(paceLine(s))}</p>
+      </div>
+      ${meta}
+      <div>${dailyBars(s.daily14)}</div>
+    </div>
+    ${todayLine}`;
+    return shell(x, `<span class="${st.cls}">${st.text}</span>`, body);
+  }
+
+  const rank = x => x.error ? 4 : x.placeholder ? 3 : !x.s ? 5
+    : x.s.pace.status === 'late' ? 0 : x.s.pace.status === 'no-deadline' ? 1 : x.s.pace.status === 'done' ? 3 : 2;
+
   function render() {
-    $('projects').innerHTML = state.map(card).join('');
+    const sorted = state.slice().sort((a, b) => rank(a) - rank(b) || nameOf(a.project).localeCompare(nameOf(b.project), 'vi'));
+    $('projects').innerHTML = sorted.length ? sorted.map(card).join('') : '<div class="empty">Chưa có công trình.</div>';
     renderToday();
-    const ok = state.some(x => x.s);
+    const ok = state.filter(x => x.s).length;
     $('btnXls').disabled = !ok;
-    setBadge(`Số liệu từ ${state.filter(x => x.s).length}/${state.length} sổ tiến độ · tải lúc ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${new Date().toLocaleDateString('vi-VN')}`, state.some(x => x.error));
+    const warn = state.some(x => x.error);
+    const now = new Date();
+    setBadge(`Số liệu từ ${ok}/${state.length} sổ tiến độ, tải lúc ${now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${now.toLocaleDateString('vi-VN')}`, warn);
   }
 
   function detailRows(x) {
@@ -198,13 +229,13 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:10px 0 30px}
     const summary = [['Công trình', 'Tiến độ %', 'Hạn hoàn thành', 'Còn lại (ngày)', 'Cấu kiện thiết kế', 'Phát sinh', 'Đã xong bước', 'Tổng bước', 'Nghiệm thu', 'BBNT', 'Lần nhập mới nhất']];
     good.forEach(x => {
       const s = x.s;
-      summary.push([x.project.ten || x.project.slug || '', Math.round(s.pct * 100), s.deadline, s.daysLeft,
+      summary.push([nameOf(x.project), Math.round(s.pct * 100), s.deadline, s.daysLeft,
         s.design.length, s.extra.length, s.doneSteps, s.totalSteps, s.accepted, s.bbnt.join(', '),
         s.latest ? `${s.latest.ngay} ${s.latest.nguoi || ''}`.trim() : '']);
     });
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summary), 'Tổng hợp');
     const used = new Set(['Tổng hợp']);
-    good.forEach(x => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(detailRows(x)), safeSheetName(x.project.ten || x.project.slug, used)));
+    good.forEach(x => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(detailRows(x)), safeSheetName(nameOf(x.project), used)));
     XLSX.writeFile(wb, `tien-do-tong-hop-${TODAY}.xlsx`);
   };
 

@@ -70,6 +70,7 @@ const areaLabel = v => {
   if (!s) return 'Chưa có khu vực';
   return /^\d+$/.test(s) ? `Phân đoạn ${s}` : s;
 };
+const itemIsExtra = it => !!(it && (it.phatSinh || norm(it.nguon).includes('phat sinh')));
 
 // tables: {cfg:{headers,rows}, dm, ct, nk} — đọc cột theo tên, bỏ qua cột lạ.
 function buildData(tables) {
@@ -168,7 +169,10 @@ function buildData(tables) {
     log.push(rec);
   });
 
-  return { cfg, items, stepsByGroup, log, allLog, warnings };
+  return {
+    cfg, items, stepsByGroup, log, allLog, warnings,
+    columns: { t: dt >= 0, phanloai: dpl >= 0 },
+  };
 }
 
 const cfgGet = (cfg, key) => {
@@ -387,9 +391,256 @@ function latestSubmission(log, today) {
   return list[0] || null;
 }
 
+// Tốc độ 7 ngày so với tốc độ cần để kịp hạn. Không có hạn thì không đoán.
+function paceOf(remaining, recent7, daysLeft) {
+  const actual = (Number(recent7) || 0) / 7;
+  if (remaining <= 0) return { status: 'done', remaining: 0, actual, required: 0, daysNeeded: 0, daysLeft };
+  if (daysLeft == null || !Number.isFinite(daysLeft)) {
+    return { status: 'no-deadline', remaining, actual, required: null, daysNeeded: null, daysLeft: null };
+  }
+  const required = daysLeft > 0 ? remaining / daysLeft : Infinity;
+  const daysNeeded = actual > 0 ? remaining / actual : Infinity;
+  const status = daysLeft <= 0 || actual + 1e-9 < required ? 'late' : 'on-track';
+  return { status, remaining, actual, required, daysNeeded, daysLeft };
+}
+
+const isExtra = it => !!(it && (it.phatSinh || norm(it.nguon).includes('phat sinh')));
+const stepIndex = (it, name) => {
+  const k = norm(name);
+  return (it.steps || []).findIndex(s => norm(s) === k);
+};
+const passedStep = (it, idx) => idx >= 0 && it.level > idx;
+const naturalCode = (a, b) => String(a).localeCompare(String(b), 'vi', { numeric: true });
+const uniqueSteps = list => {
+  const out = [], seen = new Set();
+  list.forEach(it => (it.steps || []).forEach(s => {
+    const k = norm(s);
+    if (!seen.has(k)) { seen.add(k); out.push(s); }
+  }));
+  return out;
+};
+
+// Mốc thống kê trong Cấu hình: "Cọc: Sơn UV; Dầm: Đục BT". Thiếu khóa thì lấy bước đầu và cuối mỗi Loại.
+function milestoneSummary(its, cfg) {
+  const all = its || [];
+  const design = all.filter(it => !isExtra(it));
+  const extra = all.filter(isExtra);
+  const warnings = [];
+  const raw = cfgGet(cfg, 'Mốc thống kê');
+  let defs = [];
+  if (String(raw || '').trim()) {
+    defs = String(raw).split(';').map(s => s.trim()).filter(Boolean).map(entry => {
+      const at = entry.indexOf(':');
+      if (at < 0) return null;
+      return { loai: entry.slice(0, at).trim(), step: entry.slice(at + 1).trim() };
+    }).filter(x => x && x.loai && x.step);
+  } else {
+    const byLoai = new Map();
+    design.forEach(it => {
+      if (!byLoai.has(it.loai)) byLoai.set(it.loai, []);
+      byLoai.get(it.loai).push(it);
+    });
+    byLoai.forEach((list, loai) => {
+      const first = new Map(), last = new Map();
+      list.forEach(it => {
+        if (!it.steps || !it.steps.length) return;
+        first.set(it.steps[0], (first.get(it.steps[0]) || 0) + 1);
+        const end = it.steps[it.steps.length - 1];
+        last.set(end, (last.get(end) || 0) + 1);
+      });
+      const most = map => {
+        let best = '', n = 0;
+        map.forEach((v, k) => { if (v > n) { n = v; best = k; } });
+        return best;
+      };
+      const a = most(first), b = most(last);
+      if (a) defs.push({ loai, step: a });
+      if (b && b !== a) defs.push({ loai, step: b });
+    });
+  }
+
+  const seen = new Set();
+  const milestones = [];
+  defs.forEach(({ loai, step }) => {
+    const key = norm(loai) + '|' + norm(step);
+    if (seen.has(key)) return;
+    seen.add(key);
+    const list = design.filter(it => norm(it.loai) === norm(loai));
+    if (!list.length) return;
+    const has = list.some(it => stepIndex(it, step) >= 0);
+    if (!has) { warnings.push(`${loai}: không có bước "${step}" trong tab Công tác.`); return; }
+    const done = list.filter(it => passedStep(it, stepIndex(it, step))).length;
+    milestones.push({
+      loai, step, done, total: list.length, remaining: list.length - done,
+    });
+  });
+
+  const extraDone = extra.filter(it => it.level > 0 || it.doing.size > 0).length;
+  const sentenceParts = milestones.map(m => `${m.loai}: ${m.done}/${m.total} qua ${m.step}`);
+  if (extra.length) sentenceParts.push(`Phát sinh đã thi công ${extraDone}/${extra.length}`);
+  return {
+    milestones,
+    extra: { done: extraDone, total: extra.length, remaining: extra.length - extraDone },
+    warnings,
+    sentence: sentenceParts.join('; ') + (sentenceParts.length ? '.' : ''),
+  };
+}
+
+// Mỗi nhóm Loại × Nguồn một khối; một bước đã qua tính cả cấu kiện đã qua bước sau.
+function stageBars(its) {
+  const sections = new Map();
+  (its || []).forEach(it => {
+    const source = isExtra(it) ? 'Phát sinh' : 'Thiết kế';
+    const key = norm(it.loai) + '|' + norm(source);
+    if (!sections.has(key)) sections.set(key, {
+      loai: it.loai, source, title: `${it.loai} ${source === 'Thiết kế' ? 'thiết kế' : 'phát sinh'}`,
+      items: [], steps: [], seen: new Set(),
+    });
+    const sec = sections.get(key);
+    sec.items.push(it);
+    (it.steps || []).forEach(s => {
+      const k = norm(s);
+      if (!sec.seen.has(k)) { sec.seen.add(k); sec.steps.push(s); }
+    });
+  });
+  return [...sections.values()].map(sec => {
+    const total = sec.items.length;
+    const steps = sec.steps.map(name => {
+      const done = sec.items.filter(it => passedStep(it, stepIndex(it, name))).length;
+      const doing = sec.items.filter(it => {
+        const idx = stepIndex(it, name);
+        return idx >= 0 && it.doing.has(idx) && it.level <= idx;
+      }).length;
+      return { name, done, doing, remaining: Math.max(0, total - done - doing) };
+    });
+    return {
+      loai: sec.loai, source: sec.source, title: sec.title, total,
+      completed: sec.items.filter(it => it.level >= it.steps.length).length,
+      pct: total ? sec.items.reduce((s, it) => s + it.pct, 0) / total : 0,
+      steps,
+    };
+  }).sort((a, b) => (a.source === b.source ? a.loai.localeCompare(b.loai, 'vi') : a.source === 'Thiết kế' ? -1 : 1));
+}
+
+// Hạng mục (cùng nhóm với stageBars) có kịp hạn không, để xếp chậm lên trước.
+function groupPace(its, today, deadline) {
+  const daysLeft = deadline && today ? daysBetween(today, deadline) : null;
+  const sections = stageBars(its);
+  return sections.map(sec => {
+    const items = (its || []).filter(it => norm(it.loai) === norm(sec.loai)
+      && (isExtra(it) ? 'Phát sinh' : 'Thiết kế') === sec.source);
+    const remaining = items.reduce((s, it) => s + Math.max(0, it.steps.length - it.level), 0);
+    const from = addDays(today, -6), to = today;
+    const recent7 = items.reduce((s, it) => s + it.st.filter(x => x.xong >= from && x.xong <= to).length, 0);
+    return { ...sec, pace: paceOf(remaining, recent7, daysLeft) };
+  }).sort((a, b) => {
+    const rank = x => x.pace.status === 'late' ? 0 : x.pace.status === 'no-deadline' ? 1 : x.pace.status === 'on-track' ? 2 : 3;
+    return rank(a) - rank(b) || a.title.localeCompare(b.title, 'vi');
+  });
+}
+
+function classificationBars(its) {
+  const design = (its || []).filter(it => !isExtra(it));
+  if (!design.some(it => String(it.phanloai || '').trim())) return [];
+  const groups = new Map();
+  design.forEach(it => {
+    const label = String(it.phanloai || '').trim() || 'Chưa phân loại';
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(it);
+  });
+  const currentOf = it => {
+    if (it.level >= it.steps.length) return { name: 'Hoàn thành', idx: it.steps.length };
+    if (it.doing.size) {
+      const idx = Math.min(...it.doing);
+      if (idx >= it.level) return { name: it.steps[idx], idx };
+    }
+    if (it.level > 0) return { name: it.steps[Math.min(it.level, it.steps.length - 1)], idx: Math.min(it.level, it.steps.length - 1) };
+    return { name: 'Chưa làm', idx: 0 };
+  };
+  return [...groups.entries()].map(([label, items]) => {
+    const segs = new Map();
+    items.forEach(it => {
+      const cur = currentOf(it);
+      const key = norm(cur.name) + '|' + cur.idx;
+      if (!segs.has(key)) segs.set(key, { name: cur.name, idx: cur.idx, count: 0, done: it.level >= it.steps.length });
+      segs.get(key).count++;
+    });
+    return {
+      label, total: items.length,
+      stepCount: Math.max(1, ...items.map(it => (it.steps || []).length)),
+      segments: [...segs.values()].sort((a, b) => a.idx - b.idx || a.name.localeCompare(b.name, 'vi')),
+    };
+  }).sort((a, b) => a.label.localeCompare(b.label, 'vi', { numeric: true }));
+}
+
+function doingTasks(its) {
+  const groups = new Map();
+  (its || []).forEach(it => {
+    (it.steps || []).forEach((name, idx) => {
+      if (!it.doing.has(idx) || it.done.has(idx)) return;
+      const key = norm(name);
+      if (!groups.has(key)) groups.set(key, { ten: name, codes: [], items: [] });
+      groups.get(key).codes.push(it.ma);
+      groups.get(key).items.push(it);
+    });
+  });
+  return [...groups.values()].map(g => ({
+    ten: g.ten,
+    codes: [...new Set(g.codes)].sort(naturalCode),
+    count: new Set(g.codes).size,
+    phatSinh: g.items.filter(isExtra).length,
+    items: g.items,
+  })).sort((a, b) => b.count - a.count || a.ten.localeCompare(b.ten, 'vi'));
+}
+
+function waitingAcceptance(its) {
+  const groups = new Map();
+  (its || []).forEach(it => {
+    (it.steps || []).forEach((name, idx) => {
+      if (!it.done.has(idx) || it.accepted.has(idx)) return;
+      const key = norm(name);
+      if (!groups.has(key)) groups.set(key, { ten: name, codes: [], items: [] });
+      groups.get(key).codes.push(it.ma);
+      groups.get(key).items.push(it);
+    });
+  });
+  return [...groups.values()].map(g => ({
+    ten: g.ten,
+    codes: [...new Set(g.codes)].sort(naturalCode),
+    count: new Set(g.codes).size,
+    phatSinh: g.items.filter(isExtra).length,
+    items: g.items,
+  })).sort((a, b) => b.count - a.count || a.ten.localeCompare(b.ten, 'vi'));
+}
+
+function dailyByTask(its, today, days) {
+  const n = days || 14;
+  const dates = Array.from({ length: n }, (_, i) => addDays(today, i - n + 1));
+  const rows = new Map();
+  (its || []).forEach(it => {
+    (it.steps || []).forEach((name, idx) => {
+      const s = it.st[idx];
+      if (!s || !s.done || !s.xong || !dates.includes(s.xong)) return;
+      const key = norm(name);
+      if (!rows.has(key)) rows.set(key, { ten: name, cells: new Map() });
+      const row = rows.get(key);
+      if (!row.cells.has(s.xong)) row.cells.set(s.xong, []);
+      row.cells.get(s.xong).push(it.ma);
+    });
+  });
+  const out = [...rows.values()].map(r => ({
+    ten: r.ten,
+    cells: dates.map(date => ({ date, codes: [...new Set(r.cells.get(date) || [])].sort(naturalCode) })),
+  })).sort((a, b) => {
+    const an = a.cells.reduce((s, c) => s + c.codes.length, 0);
+    const bn = b.cells.reduce((s, c) => s + c.codes.length, 0);
+    return bn - an || a.ten.localeCompare(b.ten, 'vi');
+  });
+  return { dates, rows: out, max: Math.max(1, ...out.flatMap(r => r.cells.map(c => c.codes.length))) };
+}
+
 function summarize(items, log, cfg, today) {
   const its = derive(items, log);
-  const isExtra = it => it.phatSinh || norm(it.nguon).includes('phat sinh');
   const design = its.filter(it => !isExtra(it));
   const extra = its.filter(isExtra);
   const scope = design.length ? design : its;
@@ -412,12 +663,12 @@ function summarize(items, log, cfg, today) {
   });
   const speed7 = daily14.slice(-7).reduce((s, d) => s + d.count, 0) / 7;
   const remaining = Math.max(0, totalSteps - doneSteps);
-  const behind = !!(deadline && daysLeft != null && remaining > 0
-    && (daysLeft < 0 || speed7 <= 0 || remaining / speed7 > daysLeft));
+  const pace = paceOf(remaining, speed7 * 7, daysLeft);
+  const behind = pace.status === 'late';
 
   return {
     items: its, design, extra, totalSteps, doneSteps, pct,
-    deadline, start, daysLeft, behind, speed7, daily14, accepted, bbnt,
+    deadline, start, daysLeft, behind, pace, speed7, daily14, accepted, bbnt,
     latest: latestSubmission(log, today), cfg,
   };
 }
@@ -590,7 +841,7 @@ function parseMessage(text, items, today, state) {
       const vs = byVt.get(key) || [];
       if (vs.length === 1) return { it: vs[0], ma: vs[0].ma, vt: vs[0].vt };
       if (vs.length > 1) {
-        warnings.push(`Vị trí ${raw.toUpperCase()} trùng ${vs.map(x => x.ma).join(', ')} — hãy gõ mã cấu kiện.`);
+        warnings.push(`Vị trí ${raw.toUpperCase()} trùng ${vs.map(x => x.ma).join(', ')}, hãy gõ mã cấu kiện.`);
         return null;
       }
       const ma = raw.toUpperCase();
@@ -706,6 +957,8 @@ if (typeof module !== 'undefined') {
     ALL, norm, toIso, cellStr, gviz, loadAll, buildData, cfgGet,
     buildPhotos, groupPhotos, photosToday, loadPhotos,
     derive, progressState, summarize, submissions, latestSubmission,
+    paceOf, milestoneSummary, stageBars, groupPace, classificationBars,
+    doingTasks, waitingAcceptance, dailyByTask,
     parseMessage, matchSteps, resolveHint, tokenize, inferLoai,
     parsePosition, positionPd, positionMui, layoutMap,
     normalizeProjects, resolveProject, pageHref, loadProjects,

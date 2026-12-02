@@ -1,0 +1,29 @@
+:root {
+  color-scheme: light;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
+  --text-display-s: 1.44rem; --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(42% 0.16 27); --color-success: oklch(38% 0.09 155);
+  --container: 1440px; --gutter: 40px; --gap-columns: 24px; --section-gap-s: 48px; --section-gap: 64px; --section-gap-l: 96px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  /* Blueprint, whiteprint sheet: light drafting paper, prussian ink, the line is the only signal. */
+  --color-paper: oklch(97.5% 0.008 240); --color-paper-2: oklch(94.5% 0.012 244); --color-paper-3: oklch(89% 0.018 246);
+  --color-ink: oklch(32% 0.08 256); --color-ink-2: oklch(43% 0.07 255); --color-muted: oklch(46% 0.055 254);
+  --color-rule: oklch(36% 0.08 256 / 0.28); --color-rule-2: oklch(36% 0.08 256 / 0.14);
+  --color-grid: oklch(36% 0.08 256 / 0.08); --color-grid-2: oklch(36% 0.08 256 / 0.18);
+  --color-accent: oklch(32% 0.08 256); --color-accent-ink: oklch(97.5% 0.008 240); --color-focus: oklch(55% 0.18 256);
+  --color-alert: oklch(45% 0.19 28); --color-alert-soft: oklch(94% 0.035 30); --color-alert-ink: oklch(97.5% 0.008 240);
+  --color-warn: oklch(42% 0.10 75); --color-warn-soft: oklch(94% 0.04 85);
+  --color-error-soft: oklch(94% 0.035 27); --color-success-soft: oklch(94% 0.03 155);
+  --color-none: oklch(90% 0.008 245);
+  --step-1: oklch(88% 0.04 248); --step-2: oklch(80% 0.07 250); --step-3: oklch(72% 0.09 252);
+  --step-4: oklch(63% 0.11 254); --step-5: oklch(54% 0.12 255); --step-6: oklch(45% 0.11 256); --step-7: oklch(34% 0.09 258);
+  --heat-1: oklch(92% 0.025 248); --heat-2: oklch(83% 0.06 250); --heat-3: oklch(69% 0.09 252); --heat-4: oklch(52% 0.12 255);
+  --color-scrim: oklch(20% 0.02 256 / 0.94);
+  --font-display: "Chakra Petch", ui-sans-serif, sans-serif; --font-body: "IBM Plex Sans", ui-sans-serif, sans-serif;
+  --font-outlier: "IBM Plex Mono", ui-monospace, monospace;
+  --radius-card: 0; --radius-pill: 0; --rule-hair: 1px; --rule-heavy: 2px; --shadow-card: none;
+  --tracking-display: -0.012em; --display-weight: 600; --sheet-inset: 20px; --tick: 14px;
+}
