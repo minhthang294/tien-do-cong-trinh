@@ -394,7 +394,7 @@
     $('topProgressNote').textContent = `Tính ${basis}. ${PLAN.length ? 'Kế hoạch lấy từ tab Kế hoạch.' : 'Kế hoạch nội suy tuyến tính từ Ngày khởi công đến Hạn hoàn thành.'}`;
     const areas = areaSummary(s.items);
     $('areaLine').textContent = areas.length
-      ? `Tính trên cả dự án, theo khu vực: ${areas.map(a => `${a.label} ${pc(a.pct)} (${a.count} cấu kiện)`).join('; ')}.`
+      ? `Tính trên toàn bộ công trình, theo khu vực: ${areas.map(a => `${a.title || a.label} ${pc(a.pct)}${a.complete ? ' (hoàn thành)' : ''} (${a.count} cấu kiện)`).join('; ')}.`
       : '';
   }
 

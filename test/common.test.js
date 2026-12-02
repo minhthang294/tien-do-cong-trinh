@@ -338,4 +338,23 @@ test('tổng hợp theo khu vực: Phân đoạn 1, Cầu chính, Bunke xếp tr
   assert.ok(Math.abs(custom[2].pct - 1) < 1e-9);
 });
 
+test('khu vực: PĐ1 hoàn thành, PĐ2, PĐ3, Bunke; % chung trên toàn cầu chính', () => {
+  const its = [
+    { ma: 'A', loai: 'Cọc', khu: '1', khuLabel: 'Phân đoạn 1', steps: ['a'], nguon: 'Thiết kế', level: 1, pct: 1 },
+    { ma: 'B', loai: 'Cọc', khu: 'Cầu chính', khuLabel: 'Cầu chính', steps: ['a'], nguon: 'Thiết kế', level: 0, pct: 0 },
+    { ma: 'C', loai: 'Cọc', khu: 'Phân đoạn 3', khuLabel: 'Phân đoạn 3', steps: ['a'], nguon: 'Thiết kế', level: 0, pct: 0 },
+    { ma: 'D', loai: 'Cọc', khu: 'Bunke', khuLabel: 'Bunke', steps: ['a'], nguon: 'Thiết kế', level: 1, pct: 1 },
+  ];
+  const areas = areaSummary(its);
+  assert.deepEqual(areas.map(a => a.label), ['Phân đoạn 1', 'Cầu chính', 'Phân đoạn 3', 'Bunke']);
+  assert.deepEqual(areas.map(a => a.title), ['Phân đoạn 1', 'Phân đoạn 2 (Cầu chính)', 'Phân đoạn 3', 'Bunke']);
+  assert.equal(areas[0].complete, true);
+  assert.equal(areas[2].complete, false);
+  const s = summarize(its, [
+    { ma: 'A', ten: 'a', tt: 'Xong' },
+    { ma: 'D', ten: 'a', tt: 'Xong' },
+  ], {}, '2026-11-30');
+  assert.ok(Math.abs(s.pct - 0.5) < 1e-9, String(s.pct));
+});
+
 console.log(`\n${passed} test xong.`);

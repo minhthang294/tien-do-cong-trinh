@@ -408,18 +408,23 @@ function paceOf(remaining, recent7, daysLeft) {
 }
 
 const isExtra = it => !!(it && (it.phatSinh || norm(it.nguon).includes('phat sinh')));
-const areaRank = label => label === 'Phân đoạn 1' ? 0 : label === 'Cầu chính' ? 1 : label === 'Bunke' ? 2 : 3;
+const areaTitle = label => label === 'Cầu chính' ? 'Phân đoạn 2 (Cầu chính)' : label;
+const areaRank = label => label === 'Phân đoạn 1' ? 0
+  : label === 'Cầu chính' || label === 'Phân đoạn 2' ? 1
+    : label === 'Phân đoạn 3' ? 2 : label === 'Bunke' ? 3 : 4;
 function areaSummary(its) {
   const map = new Map();
   (its || []).filter(it => !isExtra(it)).forEach(it => {
     const label = it.khuLabel || areaLabel(it.khu);
-    if (!map.has(label)) map.set(label, { label, count: 0, totalSteps: 0, doneSteps: 0, pct: 0 });
+    if (!map.has(label)) map.set(label, { label, title: areaTitle(label), count: 0, totalSteps: 0, doneSteps: 0, pct: 0 });
     const x = map.get(label);
     const pct = Number.isFinite(it.pct) ? it.pct : ((it.steps || []).length ? (it.level || 0) / it.steps.length : 0);
     x.count++; x.totalSteps += (it.steps || []).length; x.doneSteps += it.level; x.pct += pct;
   });
-  return [...map.values()].map(x => ({ ...x, pct: x.count ? x.pct / x.count : 0 }))
-    .sort((a, b) => areaRank(a.label) - areaRank(b.label) || a.label.localeCompare(b.label, 'vi'));
+  return [...map.values()].map(x => ({
+    ...x, pct: x.count ? x.pct / x.count : 0,
+    complete: x.totalSteps > 0 && x.doneSteps >= x.totalSteps,
+  })).sort((a, b) => areaRank(a.label) - areaRank(b.label) || a.label.localeCompare(b.label, 'vi'));
 }
 const stepIndex = (it, name) => {
   const k = norm(name);

@@ -38,6 +38,15 @@ test('dầm dọc nhiều nhịp: F-1-11 → nối F-1 với F-11', () => {
   assert.deepEqual(parsePosition('F-24-28'), { kind: 'beam', r1: 'F', c1: 24, r2: 'F', c2: 28 });
 });
 
+test('dầm bong vỡ PĐ3: I-H-134, H-135-136, H-137-140 đọc đúng', () => {
+  assert.deepEqual(parsePosition('I-H-134'), { kind: 'beam', r1: 'I', c1: 134, r2: 'H', c2: 134 });
+  assert.deepEqual(parsePosition('H-G-134'), { kind: 'beam', r1: 'H', c1: 134, r2: 'G', c2: 134 });
+  assert.deepEqual(parsePosition('H-135-136'), { kind: 'beam', r1: 'H', c1: 135, r2: 'H', c2: 136 });
+  assert.deepEqual(parsePosition('G-135-136'), { kind: 'beam', r1: 'G', c1: 135, r2: 'G', c2: 136 });
+  assert.deepEqual(parsePosition('H-137-140'), { kind: 'beam', r1: 'H', c1: 137, r2: 'H', c2: 140 });
+  assert.deepEqual(parsePosition('I-H-137'), { kind: 'beam', r1: 'I', c1: 137, r2: 'H', c2: 137 });
+});
+
 test('phân đoạn và mũi suy từ trục', () => {
   assert.equal(positionPd('A-1'), '1');
   assert.equal(positionPd('A-33'), '1');

@@ -22,6 +22,18 @@ test('chuyển dự toán: tự kiểm tra cộng tổng, gán công tác và h�
   assert.match(py.stdout, /ok/);
 });
 
+test('chuyển PD3: tự kiểm tra diện tích trám vá và nhóm dầm bong vỡ', () => {
+  const py = spawnSync('python', ['-I', path.join(__dirname, '..', 'tools', 'chuyen-pd3.py'), '--self-test'], {
+    encoding: 'utf8',
+  });
+  if (py.error && py.error.code === 'ENOENT') {
+    console.log('bỏ qua: không có python trên máy này');
+    return;
+  }
+  assert.equal(py.status, 0, py.stderr || py.stdout);
+  assert.match(py.stdout, /ok|bỏ qua/);
+});
+
 test('chuyển PD1: tự kiểm tra công thức DGKL coc và vị trí', () => {
   const py = spawnSync('python', ['-I', path.join(__dirname, '..', 'tools', 'chuyen-pd1.py'), '--self-test'], {
     encoding: 'utf8',

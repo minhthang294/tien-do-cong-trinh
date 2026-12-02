@@ -37,6 +37,11 @@ BEAM_STEPS = [
     'Quét epoxy bảo vệ',
     'Sơn UV',
 ]
+BONG_VO_STEPS = [
+    'Đục BT om vỡ, vệ sinh',
+    'Quét dính bám',
+    'Trám vá vữa',
+]
 
 PILE_RULES = [
     (['bo vo composite', 'tam vo composite', 'moi noi', 'khoan lo d3,5', 'dinh vit',
@@ -64,6 +69,12 @@ BEAM_RULES = [
     (['pha do', 'van chuyen', 'boc xep', 've sinh be mat', 'tay gi', 'cot thep',
       'khoan', 'keo cay', 'lap rap', 'lien ket han', 'duc be tong', 'duc hien trang',
       'bao tai'], BEAM_STEPS[0]),
+]
+BONG_VO_RULES = [
+    (['tram va bang vua sumen motar r', 'van chuyen da', 'van chuyen tiep 1km', 'bao tai'], BONG_VO_STEPS[2]),
+    (['quet dinh bam sumen latex'], BONG_VO_STEPS[1]),
+    (['duc lop be tong mat ngoai', 'van chuyen cac loai phe thai',
+      'boc xep van chuyen phe thai', 've sinh be mat ket cau be tong'], BONG_VO_STEPS[0]),
 ]
 ROMAN = {'1': 'I', '2': 'II', '3': 'III', 'i': 'I', 'ii': 'II', 'iii': 'III'}
 
@@ -100,6 +111,8 @@ def classify(desc, section, subgroup):
     if section == 'pile':
         return 'Cọc', 'Nhóm ' + ROMAN.get(norm(subgroup).replace('nhom ', ''), ''), pick(desc, PILE_RULES), 'Cấu kiện'
     if section == 'beam':
+        if norm(subgroup) == 'tram va dam':
+            return 'Dầm', '', pick(desc, BONG_VO_RULES), 'Cấu kiện'
         return 'Dầm', '', pick(desc, BEAM_RULES), 'Cấu kiện'
     return '', '', '', 'Thủ công'
 
@@ -122,7 +135,8 @@ def read_gia_thau(path):
         if not a:
             if re.match(r'^(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII)\s*[\.\-]', b, re.I):
                 section, subgroup = b, ''
-            elif norm(b).startswith('nhom'):
+            else:
+                # "Nhóm 1" và phân mục con như "Trám vá dầm".
                 subgroup = b
             continue
         if norm(b).startswith('giam gia') or norm(b).startswith('gia tri hop dong'):
@@ -322,6 +336,13 @@ def self_test():
     assert classify('Dán vải sợi carbon', 'pile', 'Nhóm 2')[2] == PILE_STEPS[5]
     assert classify('Sơn UV bảo vệ sợi', 'beam', '')[2] == BEAM_STEPS[8]
     assert classify('Đào bùn', 'manual', '')[3] == 'Thủ công'
+    assert classify('Đục lớp bê tông mặt ngoài bằng máy khoan', 'beam', 'Trám vá dầm')[2] == 'Đục BT om vỡ, vệ sinh'
+    assert classify('Quét dính bám Sumen Latex phần dầm', 'beam', 'Trám vá dầm')[2] == 'Quét dính bám'
+    assert classify('Trám vá bằng vữa Sumen Motar R', 'beam', 'Trám vá dầm')[2] == 'Trám vá vữa'
+    assert classify('Vận chuyển đá bằng ôtô tự đổ', 'beam', 'Trám vá dầm')[2] == 'Trám vá vữa'
+    assert classify('Vận chuyển tiếp 1km trong phạm vi <= 5km, đá hỗn hợp', 'beam', 'Trám vá dầm')[2] == 'Trám vá vữa'
+    assert classify('Bao tải', 'beam', 'Trám vá dầm')[2] == 'Trám vá vữa'
+    assert classify('Vệ sinh bề mặt kết cấu bê tông', 'beam', 'Trám vá dầm')[2] == 'Đục BT om vỡ, vệ sinh'
     c = coefficients({'before': 80.0, 'after': 90.0, 'total': 100.0})
     assert c == {'Hệ số trước thuế': 0.8, 'Hệ số sau thuế': 1}
     print('ok  tự kiểm tra cộng tổng, gán công tác và hệ số thuế')
