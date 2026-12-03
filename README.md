@@ -3,7 +3,7 @@
 Bộ form nhập + dashboard dùng chung cho nhiều công trình. Mỗi công trình là một Google Sheet; trang web đọc trực tiếp qua gviz, không có build step.
 
 - `index.html` — **Tổng hợp**: mỗi công trình một thẻ (tiến độ, hạn, ngày còn lại, cảnh báo chậm, sản lượng 14 ngày, nhân lực hôm nay, lần nhập hôm nay, báo cáo ngày) và nút **Tải Excel tổng hợp**.
-- `du-an.html?p=<slug>` — dashboard một công trình: tiến độ thực tế so với kế hoạch, nhân lực hôm nay, giá trị thực hiện (cần mã), mốc thống kê, tiến độ theo hạng mục, phân loại, đang làm dở, chờ nghiệm thu, mặt bằng, sản lượng 14 ngày, hạng mục theo khu vực, nghiệm thu và bảng chi tiết. Nhận thêm `?sheet=<ID>` cho Sheet chưa có trong `projects.json`.
+- `du-an.html?p=<slug>` — dashboard một công trình: tiến độ toàn dự án so với kế hoạch, nhân lực hôm nay, giá trị thực hiện công khai, mốc thống kê, tiến độ theo hạng mục, phân loại, rồi các tab **PĐ1 · PĐ2 · PĐ3** (tiến độ từng công tác, mặt bằng, đang làm dở, chờ nghiệm thu, sản lượng 14 ngày, bảng chi tiết lọc sẵn). Nhận thêm `?sheet=<ID>` cho Sheet chưa có trong `projects.json`.
 - `nhap.html?p=<slug>` — form nhập, 4 tab **Sơ đồ / Tin nhắn / Báo cáo ngày / Hướng dẫn**, kèm phần **Ảnh hiện trường**. Cũng nhận `?sheet=<ID>`.
 - `bao-cao.html?p=<slug>` — xem lại báo cáo ngày theo ngày, nhân lực, công việc, dự kiến, ảnh và nút Copy Zalo.
 - `anh.html?p=<slug>` — lưới ảnh hiện trường theo ngày, lọc theo khoảng ngày và người tải.
@@ -20,14 +20,15 @@ Thiếu hoặc sai `p` (và không có `sheet`) thì trang tự về `index.html
   "script": "https://script.google.com/macros/s/.../exec",
   "projects": [
     { "slug": "ptsc", "ten": "PTSC Đình Vũ", "sheet": "17zurasvU-54SQCI0ZiX64AmdEGYGtky0dJecA9SoFGc" },
-    { "slug": "dap", "ten": "DAP – Phân đoạn 2", "sheet": "" }
+    { "slug": "dap", "ten": "DAP – Phân đoạn 2", "sheet": "", "khuVucThuoc": { "Bunke": "Phân đoạn 2" } }
   ]
 }
 ```
 
-- `script` dùng chung cho mọi công trình. Nếu để trống, form đọc tiếp khóa `Link Apps Script` trong tab `Cấu hình` (để PTSC chạy được ngay với bản đang deploy).
+- `script` dùng chung cho mọi công trình. Thứ tự lấy URL Apps Script, giống nhau ở mọi trang: `script` của công trình trong `projects.json` → `script` dùng chung → khóa `Link Apps Script` trong tab `Cấu hình`. Hàm chung là `apiUrlFor()` trong `common.js`.
 - `slug` là phần sau `?p=`; không đổi sau khi đã chia sẻ link.
 - `sheet` là ID trong URL `.../spreadsheets/d/<ID>/edit`. Để trống khi chưa có Sheet.
+- `khuVucThuoc` (tùy chọn) — ánh xạ tên khu vực sang phân đoạn mà không sửa Sheet, ví dụ `{ "Bunke": "Phân đoạn 2" }`. Cọc bunke vẫn nằm đúng vị trí dưới cầu chính trên mặt bằng.
 - `matBang` (tùy chọn) — hình học mặt bằng đúng tỷ lệ cho dashboard và form. Đơn vị mm, gốc là mép trái phân đoạn 1, X dọc cầu, Y từ mép trên xuống. `phanDoan` khai báo `x`, `dai`, `a0`; `hang` là Y các hàng; `bunke` khai báo `khoi` theo trục và `hang`. Công trình không có khóa này giữ cách vẽ theo dữ liệu như cũ.
 
 ## Cache sau khi deploy
@@ -40,7 +41,7 @@ Khi sửa CSS/JS: tăng `APP_VERSION` (ví dụ `2026-12-02-2`), thay cùng giá
 
 Đọc **theo tên tiêu đề**, không theo vị trí; cột lạ được bỏ qua. Tên tab và các cột bắt buộc:
 
-- `Cấu hình` — `Khóa | Giá trị`: `Tên công trình`, `Mô tả`, `Ngày khởi công`, `Hạn hoàn thành`, `Cho phép form ghi` (`Có` mới cho ghi). Tùy chọn: `Link Apps Script`, `Mốc thống kê`, `Ngưỡng đúng tiến độ` (mặc định 3 điểm), và `Khởi công <tên khu vực>` (ví dụ `Khởi công Phân đoạn 2` = `2026-11-19`). `Mốc thống kê` viết `Loại: bước; Loại: bước` (ví dụ `Cọc: Đổ vữa; Dầm: Sơn UV`); thiếu khóa thì dashboard lấy bước đầu và bước cuối phổ biến nhất của mỗi `Loại`.
+- `Cấu hình` — `Khóa | Giá trị`: `Tên công trình`, `Mô tả`, `Ngày khởi công`, `Hạn hoàn thành`, `Cho phép form ghi` (`Có` mới cho ghi). Tùy chọn: `Link Apps Script`, `Mốc thống kê`, `Ngưỡng đúng tiến độ` (mặc định 3 điểm). Kế hoạch tính chung toàn dự án từ `Ngày khởi công` đến `Hạn hoàn thành`; không còn dùng khóa `Khởi công <tên khu vực>`. `Mốc thống kê` viết `Loại: bước; Loại: bước` (ví dụ `Cọc: Đổ vữa; Dầm: Sơn UV`); thiếu khóa thì dashboard lấy bước đầu và bước cuối phổ biến nhất của mỗi `Loại`.
 - `Công tác` — `Nhóm | Thứ tự | Công tác`: chuỗi bước theo từng nhóm. Không hard-code công tác trong code.
 - `Danh mục` — bắt buộc `Mã | Loại | Nhóm`. Tùy chọn: `Khu vực` **hoặc** `Phân đoạn` (coi là cùng nghĩa; số `1` hiển thị “Phân đoạn 1”), `Mũi`, `Vị trí`, `Nguồn` (`Thiết kế` / `Phát sinh`), `t (cm)`, `Phân loại`, `Ghi chú`.
   - Tiến độ % chỉ tính mục `Nguồn` không phải phát sinh. Phát sinh tổng hợp riêng.
@@ -52,11 +53,20 @@ Khi sửa CSS/JS: tăng `APP_VERSION` (ví dụ `2026-12-02-2`), thay cùng giá
   - Ngày bắt đầu / ngày xong từng công tác lấy từ `Đang làm` / `Xong` như DAP.
 - `Ảnh` — `Ngày | Link ảnh | File ID | Người tải | Ghi chú | ID lần tải | Thời điểm tải | Hủy`. Ảnh có `Hủy = Đã hủy` bị bỏ qua khi xem. Tab do `setupSheet` tạo nếu chưa có.
 - `Báo cáo ngày` — `Ngày | CHT | Kỹ thuật | Lái xe | Bảo vệ | Công nhân | Việc khác | Dự kiến | Người nhập | ID lần nhập | Thời điểm nhập | Hủy`. Đọc theo tên cột; mọi cột số nằm giữa `Kỹ thuật` và `Việc khác` là một loại nhân lực. Một ngày có thể lưu nhiều lần; dashboard lấy bản mới nhất chưa hủy. `setupSheet` tạo tab nếu thiếu.
-- `Kế hoạch` — `Ngày | % kế hoạch lũy kế` (tùy chọn), hoặc thêm cột theo hạng mục: `Ngày | Cọc | Dầm | …`. Có tab thì % kế hoạch nội suy theo tab; cột hạng mục được dùng riêng cho hạng mục đó, thiếu cột thì nội suy chung. Không có tab thì nội suy tuyến tính từ `Ngày khởi công` đến `Hạn hoàn thành`. Thiếu cả hai mốc thì ghi “chưa có kế hoạch”, không đoán.
+- `Kế hoạch` — `Ngày | % kế hoạch lũy kế` (tùy chọn), hoặc thêm cột theo hạng mục: `Ngày | Cọc | Dầm | …`. Có tab thì % kế hoạch nội suy theo tab; cột hạng mục được dùng riêng cho hạng mục đó, thiếu cột thì nội suy chung. Không có tab thì nội suy tuyến tính từ `Ngày khởi công` đến `Hạn hoàn thành`. Kế hoạch và nhãn nhanh/đúng/chậm chỉ tính cho toàn dự án và từng hạng mục Cọc/Dầm, không tính riêng từng phân đoạn. Thiếu mốc thì ghi “chưa có kế hoạch”, không đoán.
 - `Hạng mục thủ công` — `Hạng mục | % đã làm | Ngày | Người nhập | ID lần nhập | Thời điểm nhập | Hủy` (chỉ %, không có tiền). Danh sách tên lấy từ `Cấu hình` → `Hạng mục thủ công`, cách nhau bởi `;`.
 - `Khối lượng cấu kiện` (Sheet chi phí riêng, tùy chọn) — `Mã | Công tác | Khối lượng | Đơn vị | Nguồn`. Có dữ liệu cho một (Loại, Phân loại, Công tác) thì giá trị cấu kiện chia theo khối lượng thay vì chia đều.
 
 Sheet kiểu DAP (thứ tự cột Nhật ký khác, có `ID lần nhập`/`Thời điểm nhập`/`Hủy`) vẫn đọc được vì code dò theo tên cột.
+
+## Phân đoạn
+
+- **Phần đầu dashboard** (thanh tiến độ, % kế hoạch, nhãn nhanh/đúng/chậm, đường cong S, nhân lực, giá trị thực hiện) tính cho **toàn dự án**. Hai hạng mục Cọc và Dầm cũng nhận nhãn nhanh/chậm theo kế hoạch chung.
+- **Tab PĐ1 · PĐ2 · PĐ3** nằm ngay dưới phần toàn dự án. Mặc định mở PĐ2; nếu không có PĐ2 thì mở phân đoạn có nhật ký gần nhất. Lựa chọn được ghi vào URL dạng `&pd=2`.
+- Mỗi tab chỉ hiện khối lượng đã làm của phân đoạn: % hoàn thành (không có kế hoạch riêng), tiến độ từng công tác, mặt bằng đúng vị trí, đang làm dở, xong chưa nghiệm thu, sản lượng 14 ngày và bảng chi tiết lọc sẵn. PĐ1 đã xong vẫn xem được chi tiết và tab ghi “Hoàn thành”.
+- `khuVucThuoc` trong `projects.json` gom khu vực vào phân đoạn. DAP ánh xạ `Bunke` → `Phân đoạn 2`; trong tab PĐ2, Bunke hiện thành nhóm con và trên mặt bằng nằm ngay dưới vị trí thật.
+- `nhap.html` cũng có tab sơ đồ PĐ1 · PĐ2 · PĐ3, mặc định PĐ2; PĐ1 mờ vì đã hoàn thành.
+- Khối **Phát sinh ngoài thiết kế** ở cuối trang lọc theo phân đoạn đang chọn.
 
 ## Deploy Apps Script dùng chung (một lần)
 
@@ -96,9 +106,11 @@ Tương thích bản PTSC cũ: form vẫn gửi `id`, `nguoi`, `rows` với `ma/
 - **Copy báo cáo Zalo** tạo văn bản đúng mẫu báo cáo hiện tại: tiêu đề từ `Tên công trình` và ngày, nhân lực, công việc thực hiện (tiến độ + việc khác), dự kiến ngày mai; thêm link `anh.html?p=…` nếu ngày đó có ảnh.
 - `bao-cao.html?p=<slug>` xem lại theo ngày, có Copy Zalo và Hủy báo cáo của ngày. Trang Tổng hợp báo công trình nào hôm nay chưa có báo cáo ngày.
 
-## Giá trị thực hiện so với dự toán
+## Giá trị thực hiện so với giá trị hợp đồng
 
-Đây là **giá trị khối lượng đã thi công** (công tác đã Xong × đơn giá dự toán), không phải tab kế toán theo tháng. Số tiền và đơn giá không nằm trong Sheet công khai, repo hay output Apps Script khi chưa có mã đúng.
+Đây là **giá trị khối lượng đã thi công** (công tác đã Xong × đơn giá dự toán), nhân với `Hệ số hợp đồng`, không phải tab kế toán theo tháng.
+
+**Số tiền tổng hợp là công khai**: dashboard hiện ngay, không cần mã, không có ô nhập mã hay `sessionStorage`. Đơn giá, khối lượng dự toán và từng dòng dự toán vẫn **không** nằm trong Sheet công khai, repo hay output Apps Script; Apps Script chỉ trả số tổng hợp và bảng theo hạng mục/công tác.
 
 ### Chuyển file dự toán (chạy trên máy)
 
@@ -108,20 +120,29 @@ Tương thích bản PTSC cũ: form vẫn gửi `id`, `nguoi`, `rows` với `ma/
    - `du-toan.xlsx` — tab `Dự toán` (đúng cột `Hạng mục | Nhóm dự toán | STT | Công việc | Đơn vị | Khối lượng | Đơn giá | Thành tiền | Loại | Phân loại | Công tác | Cách tính`) và tab `Hệ số`;
    - `bao-cao.md` — tổng đối chiếu tiền, thuế và danh sách dòng không gán được.
 3. Script in ra số dòng, trạng thái khớp dòng `GIA DỰ THẦU`, cảnh báo thuế và danh sách dòng không gán được. `python -I tools/chuyen-du-toan.py --self-test` chạy kiểm tra bằng số giả.
-4. Tab `Hệ số` ghi `Hệ số sau thuế = 1` (giá `gia thau` là giá cuối cùng, đã gồm chi phí chung, thu nhập chịu thuế, VAT và nhà tạm) và `Hệ số trước thuế = Gxdtt / TỔNG CỘNG` đọc từ `THKP hạng mục`.
+4. Tab `Hệ số` ghi `Hệ số sau thuế = 1` (giá `gia thau` là giá cuối cùng, đã gồm chi phí chung, thu nhập chịu thuế, VAT và nhà tạm) và `Hệ số trước thuế = Gxdtt / TỔNG CỘNG` đọc từ `THKP hạng mục`. Chủ dự án thêm ba khóa: `Giá trị hợp đồng` (sau thuế), `Tổng giá dự thầu`, `Hệ số hợp đồng` = giá trị hợp đồng / tổng giá dự thầu.
 
 ### Sheet chi phí riêng
 
-1. Tạo một Google Sheet riêng trên Drive, **không chia sẻ**. Nhập `du-toan.xlsx` vào (hoặc tạo tab `Dự toán`, `Hệ số` rồi dán dữ liệu).
-2. Chạy `setupChiPhi('<ID Sheet chi phí>', '<mã xem>')` một lần trong Apps Script để tạo tab `Cấu hình` và lưu SHA-256 của mã. Có thể thêm tab tùy chọn `Khối lượng cấu kiện`: `Mã | Công tác | Khối lượng | Đơn vị | Nguồn`.
-3. Chạy `ganSheetChiPhi('<ID Sheet công khai>', '<ID Sheet chi phí>', '<mã xem>')` để lưu ánh xạ trong Script Properties. Hàm này chỉ chạy trong trình soạn Apps Script, không cần đưa lên web.
+1. Tạo một Google Sheet riêng trên Drive, **không chia sẻ**. Nhập `du-toan.xlsx` vào (hoặc tạo tab `Dự toán`, `Hệ số` rồi dán dữ liệu). Thêm `Giá trị hợp đồng`, `Tổng giá dự thầu`, `Hệ số hợp đồng` vào tab `Hệ số`. Có thể thêm tab tùy chọn `Khối lượng cấu kiện`: `Mã | Công tác | Khối lượng | Đơn vị | Nguồn`.
+2. Chạy `setupChiPhi('<ID Sheet chi phí>')` một lần trong Apps Script để tạo các tab còn thiếu. Không cần mã xem.
+3. Chạy lệnh sau trong trình soạn Apps Script để lưu ánh xạ trong Script Properties (không cần đưa lên web). DAP:
+   ```js
+   ganSheetChiPhi('1ta4EN7YrD0SEErVdLJzppBIC4_SQTFYBTs4a9d1dWig', '1znDTV--LTFGpePGEeJorzvDnfjxiO1TGSudg0T7fNsk')
+   ```
 
 ### Apps Script
 
 - `action: 'tienDoGiaTri'` (không cần mã) chỉ trả `{ ok, coDuToan, pct }`; dashboard dùng cho thanh tiến độ đầu trang. Lỗi hoặc chưa có dự toán thì quay về % theo số bước và ghi rõ cách tính.
-- `action: 'chiPhi'` (cần mã) trả tổng dự toán, đã làm, còn lại (trước thuế và sau hệ số), theo hạng mục, theo công tác, hạng mục thủ công và phát sinh chưa có đơn giá. Mã đúng được giữ trong `sessionStorage` của tab; mã sai báo “Mã không đúng”; sai 5 lần trong 15 phút thì khóa 15 phút.
+- `action: 'chiPhi'` **không cần mã**. Trả:
+  - `giaTriHopDong` (sau thuế) và `giaTriHopDongTruocThue` (= sau thuế × `Hệ số trước thuế`);
+  - `daLam` và `conLai`, mỗi số có `sauThue` và `truocThue`;
+  - `pct` = đã làm / giá trị hợp đồng;
+  - `byHangMuc`, `byCongTac`, `manual` (hạng mục thủ công kèm %);
+  - `heSoHopDong`: `false` khi thiếu `Hệ số hợp đồng` (khi đó dùng 1).
+  - Không trả đơn giá, khối lượng dự toán hay từng dòng.
 - Cùng quy tắc tính với `common.js`; test đối chiếu hai bên bằng số giả.
-- Excel tổng hợp ở trang Tổng hợp **không** chứa tiền.
+- Excel tổng hợp ở trang Tổng hợp **không** chứa tiền. Thẻ DAP ở trang Tổng hợp hiện thêm “Đã thực hiện X / Y tỷ”.
 
 ## Phân đoạn 1 đã xong
 
@@ -170,7 +191,7 @@ node test/estimate.test.js
 node test/apps-script.test.js
 ```
 
-Mọi test dùng số tiền giả, không đọc dữ liệu thật. `test/stats.test.js` kiểm tra mốc thống kê, tốc độ, phân loại, danh sách đang làm/chờ nghiệm thu và sản lượng theo ngày. `test/report.test.js` kiểm tra % kế hoạch, tổng hợp công việc, văn bản Zalo, nhân lực theo tên cột và giá trị đã làm (chia đều, theo khối lượng, thủ công, bỏ phát sinh). `test/status.test.js` kiểm tra nhãn nhanh/đúng/chậm, ngưỡng ±3 và kế hoạch theo hạng mục/khu vực. `test/charts.test.js` kiểm tra dữ liệu đường cong S, sản lượng ngày × công tác và nhân lực theo ngày. `test/cache.test.js` kiểm tra mọi trang dùng cùng `?v=APP_VERSION`. `test/estimate.test.js` chạy tự kiểm tra của bộ chuyển dự toán và bộ chuyển PĐ1. `test/apps-script.test.js` dùng SpreadsheetApp, DriveApp, PropertiesService và CacheService giả, không ghi lên Google Sheet hay Drive thật; test này kiểm tra thêm `report`, `manualProgress`, `tienDoGiaTri`, `chiPhi` (mã đúng, mã sai, khóa sau 5 lần, không lộ tiền khi không có mã) và đối chiếu kết quả với `common.js`. `test/common.test.js` kiểm tra hàm nhóm ảnh theo ngày, dòng `CHUYEN-` và tổng hợp theo khu vực.
+Mọi test dùng số tiền giả, không đọc dữ liệu thật. `test/stats.test.js` kiểm tra mốc thống kê, tốc độ, phân loại, danh sách đang làm/chờ nghiệm thu và sản lượng theo ngày. `test/report.test.js` kiểm tra % kế hoạch, tổng hợp công việc, văn bản Zalo, nhân lực theo tên cột, giá trị đã làm (chia đều, theo khối lượng, thủ công, bỏ phát sinh), hệ số hợp đồng và định dạng tỷ/triệu. `test/status.test.js` kiểm tra nhãn nhanh/đúng/chậm, ngưỡng ±3, kế hoạch toàn dự án (bỏ `Khởi công <khu vực>`) và gom phân đoạn kèm ánh xạ Bunke → PĐ2. `test/charts.test.js` kiểm tra dữ liệu đường cong S, sản lượng ngày × công tác và nhân lực theo ngày. `test/cache.test.js` kiểm tra mọi trang dùng cùng `?v=APP_VERSION`. `test/estimate.test.js` chạy tự kiểm tra của bộ chuyển dự toán và bộ chuyển PĐ1. `test/apps-script.test.js` dùng SpreadsheetApp, DriveApp và PropertiesService giả, không ghi lên Google Sheet hay Drive thật; test này kiểm tra thêm `report`, `manualProgress`, `tienDoGiaTri`, `chiPhi` (không cần mã, áp Hệ số hợp đồng, không trả đơn giá hay từng dòng) và đối chiếu kết quả với `common.js`. `test/common.test.js` kiểm tra hàm nhóm ảnh theo ngày, dòng `CHUYEN-`, tổng hợp theo khu vực và thứ tự URL Apps Script `project.script → script dùng chung → Link Apps Script`.
 
 ## Ghi chú
 

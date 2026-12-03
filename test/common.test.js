@@ -1,7 +1,7 @@
 // Test đọc Sheet theo tên cột, tính tiến độ và tổng hợp. Chạy: node test/common.test.js
 const assert = require('node:assert/strict');
 const { buildData, derive, progressState, summarize, submissions, normalizeProjects, resolveProject, pageHref,
-  buildPhotos, groupPhotos, photosToday, groupPace, areaSummary } = require('../common.js');
+  buildPhotos, groupPhotos, photosToday, groupPace, areaSummary, apiUrlFor } = require('../common.js');
 
 const TODAY = '2026-11-30';
 
@@ -254,6 +254,14 @@ test('chọn công trình theo p hoặc sheet; thiếu/sai p thì không có', (
   assert.equal(resolveProject(projects, '?sheet=s9').sheet, 's9');
   assert.equal(pageHref('du-an.html', projects[0]), 'du-an.html?p=ptsc');
   assert.equal(pageHref('nhap.html', { slug: '', sheet: 's9', direct: true }), 'nhap.html?sheet=s9');
+});
+
+test('URL Apps Script: project.script → projects.json script → Link Apps Script', () => {
+  const cfg = { 'Link Apps Script': 'https://config' };
+  assert.equal(apiUrlFor({ script: 'https://project' }, 'https://shared', cfg), 'https://project');
+  assert.equal(apiUrlFor({}, 'https://shared', cfg), 'https://shared');
+  assert.equal(apiUrlFor({}, '', cfg), 'https://config');
+  assert.equal(apiUrlFor({}, '', {}), '');
 });
 
 test('ảnh: bỏ ảnh đã hủy, nhóm theo ngày mới nhất trước', () => {

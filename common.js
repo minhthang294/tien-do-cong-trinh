@@ -2,7 +2,7 @@
 // Chạy được trong browser lẫn Node, không cần thư viện.
 
 const ALL = 'Hoàn thành toàn bộ';
-const APP_VERSION = '2026-12-02-1';
+const APP_VERSION = '2026-12-03-1';
 
 const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -427,6 +427,75 @@ function areaSummary(its) {
     complete: x.totalSteps > 0 && x.doneSteps >= x.totalSteps,
   })).sort((a, b) => areaRank(a.label) - areaRank(b.label) || a.label.localeCompare(b.label, 'vi'));
 }
+// ---------- phân đoạn ----------
+function segmentKey(label) {
+  const m = /^(?:phan doan|pd)\s*(\d+)$/.exec(norm(label));
+  return m ? m[1] : norm(label);
+}
+function segmentShort(label) {
+  return /^\d+$/.test(segmentKey(label)) ? 'PĐ' + segmentKey(label) : String(label || '');
+}
+function segmentLabel(it, project) {
+  const map = (project && project.khuVucThuoc) || {};
+  const raw = String(it && (it.khu || it.khuLabel) || '').trim();
+  let target = '';
+  Object.keys(map).forEach(k => {
+    if (!target && norm(k) === norm(raw)) target = String(map[k] || '');
+  });
+  return target ? areaLabel(target) : (it && it.khuLabel) || areaLabel(it && it.khu);
+}
+// Gom cấu kiện theo phân đoạn, đã áp ánh xạ khuVucThuoc. Không tính kế hoạch hay nhãn riêng.
+function segmentGroups(items, project) {
+  const map = new Map();
+  (items || []).forEach(it => {
+    const label = segmentLabel(it, project);
+    if (!map.has(label)) map.set(label, { label, key: segmentKey(label), items: [] });
+    map.get(label).items.push(it);
+  });
+  return [...map.values()].map(g => {
+    const design = g.items.filter(it => !isExtra(it));
+    const total = design.reduce((s, it) => s + (it.steps || []).length, 0);
+    const done = design.reduce((s, it) => s + Math.min(it.level || 0, (it.steps || []).length), 0);
+    return {
+      ...g, title: segmentShort(g.label), design,
+      bunke: design.filter(it => norm(it.khu) === norm('Bunke') || norm(it.khuLabel) === norm('Bunke')),
+      total, done, pct: total ? done / total : 0, complete: total > 0 && done >= total,
+    };
+  }).sort((a, b) => {
+    const na = /^\d+$/.test(a.key) ? +a.key : 999, nb = /^\d+$/.test(b.key) ? +b.key : 999;
+    return na - nb || a.label.localeCompare(b.label, 'vi');
+  });
+}
+// Mặc định PĐ2; nếu không có thì phân đoạn có nhật ký gần nhất.
+function pickSegment(groups, requested) {
+  const list = groups || [];
+  if (!list.length) return null;
+  const req = String(requested || '').trim();
+  if (req) {
+    const found = list.find(g => g.key === segmentKey(req) || norm(g.label) === norm(req) || norm(g.title) === norm(req));
+    if (found) return found;
+  }
+  const pd2 = list.find(g => g.key === '2');
+  if (pd2) return pd2;
+  const last = g => g.items.reduce((m, x) => String(x.last || '') > m ? String(x.last || '') : m, '');
+  return list.slice().sort((a, b) => last(b).localeCompare(last(a)))[0] || list[0];
+}
+
+// Tiền dạng ngắn cho thẻ số; số đầy đủ dùng cho tooltip.
+function moneyShort(n) {
+  if (n == null || !Number.isFinite(Number(n))) return '—';
+  const v = Number(n), abs = Math.abs(v);
+  const fmt = x => x.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+  if (abs >= 1e9) return fmt(v / 1e9) + ' tỷ';
+  if (abs >= 1e6) return fmt(v / 1e6) + ' triệu';
+  if (abs >= 1e3) return fmt(v / 1e3) + ' nghìn';
+  return fmt(v) + ' đ';
+}
+function moneyFull(n) {
+  return n == null || !Number.isFinite(Number(n))
+    ? 'chưa có' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 0 }) + ' đ';
+}
+
 const stepIndex = (it, name) => {
   const k = norm(name);
   return (it.steps || []).findIndex(s => norm(s) === k);
@@ -976,6 +1045,15 @@ function pageHref(page, project) {
   return page;
 }
 
+// Thứ tự URL Apps Script dùng chung cho mọi trang.
+function apiUrlFor(project, sharedScript, cfg) {
+  const own = String(project && project.script || '').trim();
+  if (own) return own;
+  const shared = String(sharedScript || '').trim();
+  if (shared) return shared;
+  return String(cfgGet(cfg || {}, 'Link Apps Script') || '').trim();
+}
+
 async function loadProjects() {
   const res = await fetch('projects.json', { cache: 'no-store' });
   if (!res.ok) throw new Error('Không đọc được projects.json');
@@ -1299,12 +1377,15 @@ function valueProgress(items, log, budget, opts) {
   const its = log ? derive(items, log) : (items || []);
   const rows = Array.isArray(budget) ? budget : (budget && budget.rows) || [];
   const heSo = (budget && budget.heSo) || (opts && opts.heSo) || {};
+  const hasHeSo = names => budgetVal(heSo, names) !== '';
   const heSoNum = (names, fallback) => {
     const v = budgetVal(heSo, names);
     return v === '' ? fallback : (Number(v) || fallback);
   };
   const truocThue = heSoNum(['truocThue', 'Hệ số trước thuế'], 1);
-  const sauHeSo = heSoNum(['sauHeSo', 'sauThue', 'Hệ số sau thuế', 'Hệ số tổng cộng'], truocThue);
+  const hopDongSet = hasHeSo(['hopDong', 'Hệ số hợp đồng']);
+  const hopDongFactor = hopDongSet ? heSoNum(['hopDong', 'Hệ số hợp đồng'], 1) : 1;
+  const contractRaw = heSoNum(['giaTriHopDong', 'Giá trị hợp đồng'], 0);
   const manualSource = opts && opts.manual;
   const manualMap = manualSource instanceof Map
     ? new Map([...manualSource].map(([k, v]) => [norm(k), v]))
@@ -1366,18 +1447,23 @@ function valueProgress(items, log, budget, opts) {
     add(byCongTac, congTac || 'Thủ công', amount, value);
   });
 
-  const result = {
-    coDuToan: rows.length > 0, pct: total ? done / total : null,
-    total, done, remaining: total - done,
-    truocThue: { total: total * truocThue, done: done * truocThue, remaining: (total - done) * truocThue },
-    sauHeSo: { total: total * sauHeSo, done: done * sauHeSo, remaining: (total - done) * sauHeSo },
-    heSo: { truocThue, sauHeSo },
-    byHangMuc: [...byHangMuc.values()].map(x => ({ ...x, pct: x.total ? x.done / x.total : 0 })),
-    byCongTac: [...byCongTac.values()].map(x => ({ ...x, pct: x.total ? x.done / x.total : 0 })),
-    manual: [...manualRows.values()],
+  const contract = contractRaw > 0 ? contractRaw : total * hopDongFactor;
+  const doneContract = done * hopDongFactor;
+  const leftContract = contract - doneContract;
+  const before = n => n * truocThue;
+  return {
+    coDuToan: rows.length > 0, pct: contract ? doneContract / contract : null,
+    heSoHopDong: hopDongSet,
+    heSo: { truocThue, hopDong: hopDongFactor },
+    giaTriHopDong: contract,
+    giaTriHopDongTruocThue: before(contract),
+    daLam: { sauThue: doneContract, truocThue: before(doneContract) },
+    conLai: { sauThue: leftContract, truocThue: before(leftContract) },
+    byHangMuc: [...byHangMuc.values()].map(x => ({ ...x, total: x.total * hopDongFactor, done: x.done * hopDongFactor, pct: x.total ? x.done / x.total : 0 })),
+    byCongTac: [...byCongTac.values()].map(x => ({ ...x, total: x.total * hopDongFactor, done: x.done * hopDongFactor, pct: x.total ? x.done / x.total : 0 })),
+    manual: [...manualRows.values()].map(x => ({ ten: x.ten, pct: x.pct })),
     extras: { count: extra.length, done: extra.filter(it => it.level > 0 || it.doing.size > 0).length, codes: extra.map(it => it.ma) },
   };
-  return result;
 }
 
 // ---------- trạng thái nhanh / đúng / chậm và dữ liệu biểu đồ ----------
@@ -1452,35 +1538,6 @@ function loaiStatus(items, cfg, today, plan) {
       ...statusPace(actual, planned, thresholdOf(cfg)),
     };
   }).sort((a, b) => statusOrder[a.key] - statusOrder[b.key] || a.title.localeCompare(b.title, 'vi'));
-}
-
-function areaStart(cfg, label) {
-  const names = [label];
-  if (label === 'Cầu chính' || label === 'Phân đoạn 2 (Cầu chính)') names.push('Phân đoạn 2');
-  for (const name of names) {
-    const v = toIso(cfgGet(cfg || {}, 'Khởi công ' + name));
-    if (v) return v;
-  }
-  return planStart(cfg);
-}
-
-function areaStatus(items, cfg, today, plan) {
-  const design = (items || []).filter(it => !isExtra(it));
-  const deadline = planDeadline(cfg);
-  const daysLeft = deadline && today ? daysBetween(today, deadline) : null;
-  return areaSummary(design).map(a => {
-    const list = design.filter(it => (it.khuLabel || areaLabel(it.khu)) === a.label);
-    const o = stepTotals(list);
-    const actual = o.total ? o.done / o.total : a.pct;
-    const start = areaStart(cfg, a.label);
-    const planned = plannedPercent(start, deadline, today, plan);
-    const st = statusPace(actual, planned, thresholdOf(cfg));
-    return {
-      ...a, totalSteps: o.total, doneSteps: o.done, remaining: o.remaining, pct: actual,
-      planned, start, daysLeft, required: daysLeft > 0 ? o.remaining / daysLeft : null,
-      key: st.key, icon: st.icon, statusLabel: st.label, delta: st.delta,
-    };
-  }).sort((a, b) => statusOrder[a.key] - statusOrder[b.key] || areaRank(a.label) - areaRank(b.label) || a.label.localeCompare(b.label, 'vi'));
 }
 
 // Đường cong S lũy kế: ngày → tỷ lệ bước thiết kế đã xong, kèm kế hoạch cùng ngày.
@@ -1685,14 +1742,15 @@ if (typeof module !== 'undefined') {
     doingTasks, waitingAcceptance, dailyByTask, areaSummary,
     parseMessage, matchSteps, resolveHint, tokenize, inferLoai,
     parsePosition, positionPd, positionMui, layoutMap,
-    normalizeProjects, resolveProject, pageHref, loadProjects,
+    normalizeProjects, resolveProject, pageHref, apiUrlFor, loadProjects,
     dailyReportColumns, buildDailyReports, latestReport, reportForDate, reportTypes,
     reportPeople, reportTotal, reportForDisplay, dailyWorkSummary, buildZaloText,
     parseLines, zaloDate, nextDay,
     planPoints, planColumns, planData, plannedPercent, plannedForLoai,
     buildManualProgress, latestManualProgress,
     quantityMap, valueProgress, loadOptional, loadPlan, loadReportTable, loadManualTable,
-    thresholdOf, statusPace, projectStatus, loaiStatus, areaStatus, sCurve, manpowerByDay,
+    thresholdOf, statusPace, projectStatus, loaiStatus, sCurve, manpowerByDay,
+    segmentKey, segmentShort, segmentLabel, segmentGroups, pickSegment, moneyShort, moneyFull,
     matBangPile, matBangBeam, sitePlanGeometry,
   };
 }

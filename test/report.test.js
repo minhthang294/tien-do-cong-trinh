@@ -4,6 +4,7 @@ const {
   buildData, buildDailyReports, latestReport, reportForDate, reportTypes, reportPeople,
   dailyWorkSummary, buildZaloText, plannedPercent, planPoints,
   buildManualProgress, latestManualProgress, quantityMap, valueProgress, norm,
+  moneyShort, moneyFull,
 } = require('../common.js');
 
 const TODAY = '2026-11-30';
@@ -142,19 +143,40 @@ test('giá trị: cấu kiện chia đều, thủ công theo %, bỏ phát sinh'
       { hangMuc: 'I. Sửa chữa cọc', loai: 'Cọc', phanLoai: 'Nhóm I', congTac: steps[1], thanhTien: 1000, cachTinh: 'Cấu kiện' },
       { hangMuc: 'Đào bùn', thanhTien: 2000, cachTinh: 'Thủ công' },
     ],
-    heSo: { truocThue: 1.1, sauHeSo: 1.2 },
+    heSo: { truocThue: 1.1, hopDong: 1.2 },
   };
   const v = valueProgress(items, log, budget, { manual: [{ hangMuc: 'Đào bùn', pct: 25 }] });
   assert.equal(v.coDuToan, true);
-  assert.equal(v.total, 3000);
-  assert.equal(v.done, 500 + 500);
+  assert.equal(v.heSoHopDong, true);
+  assert.equal(v.giaTriHopDong, 3600);
+  assert.ok(Math.abs(v.giaTriHopDongTruocThue - 3960) < 1e-9);
   assert.ok(Math.abs(v.pct - 1 / 3) < 1e-9);
-  assert.equal(v.truocThue.done, 1100);
-  assert.equal(v.sauHeSo.done, 1200);
+  assert.ok(Math.abs(v.daLam.sauThue - 1200) < 1e-9);
+  assert.ok(Math.abs(v.daLam.truocThue - 1320) < 1e-9);
+  assert.ok(Math.abs(v.conLai.sauThue - 2400) < 1e-9);
   assert.equal(v.extras.count, 1);
   assert.equal(v.extras.codes[0], 'X1');
   assert.equal(v.byHangMuc.find(x => x.ten === 'I. Sửa chữa cọc').pct, 0.5);
   assert.equal(v.byHangMuc.find(x => x.ten === 'Đào bùn').pct, 0.25);
+  assert.equal(JSON.stringify(v).includes('thanhTien'), false);
+  assert.equal(JSON.stringify(v).includes('donGia'), false);
+});
+
+test('giá trị: thiếu Hệ số hợp đồng dùng 1 và bật cờ false', () => {
+  const budget = { rows: [{ hangMuc: 'I', thanhTien: 1000, cachTinh: 'Thủ công' }] };
+  const v = valueProgress(items, [], budget, { manual: [{ hangMuc: 'I', pct: 50 }] });
+  assert.equal(v.heSoHopDong, false);
+  assert.equal(v.giaTriHopDong, 1000);
+  assert.equal(v.daLam.sauThue, 500);
+  assert.ok(Math.abs(v.pct - 0.5) < 1e-9);
+});
+
+test('định dạng tiền ngắn: tỷ, triệu, số đầy đủ cho tooltip', () => {
+  assert.equal(moneyShort(12350000000), '12,35 tỷ');
+  assert.equal(moneyShort(850000000), '850 triệu');
+  assert.equal(moneyShort(2500000), '2,5 triệu');
+  assert.equal(moneyShort(null), '—');
+  assert.equal(moneyFull(12350000000), '12.350.000.000 đ');
 });
 
 test('giá trị: có khối lượng cấu kiện thì chia theo khối lượng', () => {
@@ -166,7 +188,7 @@ test('giá trị: có khối lượng cấu kiện thì chia theo khối lượn
     rows: [['C1', steps[1], 30], ['C2', steps[1], 10], ['C3', steps[1], 10], ['C4', steps[1], 10]],
   });
   const v = valueProgress(items, log, budget, { quantities: qty });
-  assert.equal(v.done, 1000 * 40 / 60);
+  assert.equal(v.daLam.sauThue, 1000 * 40 / 60);
 });
 
 test('giá trị: mã thiếu khối lượng lấy trung bình nhóm', () => {
@@ -179,7 +201,7 @@ test('giá trị: mã thiếu khối lượng lấy trung bình nhóm', () => {
   });
   // C3, C4 thiếu -> trung bình 20; tổng 80, đã xong C1 + C2 = 40
   const v = valueProgress(items, log, budget, { quantities: qty });
-  assert.equal(v.done, 1000 * 40 / 80);
+  assert.equal(v.daLam.sauThue, 1000 * 40 / 80);
 });
 
 test('khối lượng cấu kiện: đọc thêm cột Đơn vị và Nguồn, bỏ dòng khối lượng 0', () => {
@@ -195,7 +217,7 @@ test('giá trị: chưa có dự toán thì pct null', () => {
   const v = valueProgress(items, log, [], {});
   assert.equal(v.coDuToan, false);
   assert.equal(v.pct, null);
-  assert.equal(v.total, 0);
+  assert.equal(v.giaTriHopDong, 0);
 });
 
 console.log(`\n${passed} test xong.`);

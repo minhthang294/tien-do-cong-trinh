@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-02-1">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-1">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -64,7 +64,7 @@
 </main>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-<script src="common.js?v=2026-12-02-1"></script>
+<script src="common.js?v=2026-12-03-1"></script>
 <script>
 (function () {
   'use strict';
@@ -78,7 +78,27 @@
   const timeOf = latest => latest && latest.at ? String(latest.at).slice(11, 16) : '';
   const nameOf = p => p.ten || p.slug || 'Công trình';
   let state = [];
-  const REQUIRED_COMMON = ['loadProjects', 'pageHref', 'loadAll', 'loadPhotos', 'summarize', 'buildDailyReports', 'planData', 'plannedPercent', 'sCurve', 'statusPace', 'thresholdOf', 'latestReport'];
+  const REQUIRED_COMMON = ['loadProjects', 'pageHref', 'loadAll', 'loadPhotos', 'summarize', 'buildDailyReports', 'planData', 'plannedPercent', 'sCurve', 'statusPace', 'thresholdOf', 'latestReport', 'apiUrlFor', 'moneyShort'];
+  const valLine = x => {
+    const v = x.value;
+    if (!v) return '';
+    const done = v.daLam && Number(v.daLam.sauThue), contract = Number(v.giaTriHopDong);
+    if (!Number.isFinite(contract) || !contract) return '';
+    return `<p class="project__today">Đã thực hiện <b>${esc(moneyShort(done))}</b> / ${esc(moneyShort(contract))}</p>`;
+  };
+  async function loadValue(x, sharedScript) {
+    const sheet = String(x.project.sheet || '').trim();
+    const api = apiUrlFor(x.project, sharedScript, x.s && x.s.cfg);
+    if (!sheet || !api) return;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const res = await fetch(api, { method: 'POST', body: JSON.stringify({ action: 'chiPhi', sheet }), redirect: 'follow', signal: ctl.signal });
+      const data = JSON.parse(await res.text());
+      if (data && data.ok && data.coDuToan) x.value = data;
+    } catch (e) { /* không có số liệu giá trị */ }
+    clearTimeout(timer);
+  }
   function commonGuard() {
     if (!REQUIRED_COMMON.some(n => typeof window[n] !== 'function')) return false;
     let seen = false, canStore = true;
@@ -217,6 +237,7 @@
       <div>${miniCurve(s, s.plan)}</div>
     </div>
     ${peopleLine}
+    ${valLine(x)}
     ${todayLine}`;
     return shell(x, `<span class="status-label status-label--${esc(st.key)}"><span class="status-label__icon">${esc(st.icon)}</span><span>${esc(st.text)}</span></span>`, body);
   }
@@ -297,6 +318,7 @@
           x.s.warnings = d.warnings;
           x.photos = photos;
           x.reports = buildDailyReports(reportTable);
+          loadValue(x, pj.script).then(() => render());
         } catch (e) {
           x.error = e.message || String(e);
         }

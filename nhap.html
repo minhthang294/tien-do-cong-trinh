@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-02-1">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-1">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -301,7 +301,7 @@
 
 <footer class="wrap footer"><div class="footer__in"><a id="dashLink2" href="index.html">Mở bảng tiến độ đầy đủ</a></div></footer>
 
-<script src="common.js?v=2026-12-02-1"></script>
+<script src="common.js?v=2026-12-03-1"></script>
 <script>
 (function () {
   'use strict';
@@ -316,7 +316,7 @@
   let PHOTOS = [], photoState = new Map(), uploadingPhotos = false, photoMem = [];
   let REPORT_TABLE = null, REPORTS = [], REPORT_TYPES = [], MANUAL_NAMES = [], REPORT_WORK = [], GALLERY = null;
   let MANUAL_TABLE = null, MANUAL_LATEST = new Map();
-  const REQUIRED_COMMON = ['loadProjects', 'resolveProject', 'pageHref', 'loadAll', 'progressState', 'buildDailyReports', 'latestReport', 'reportTypes', 'dailyWorkSummary', 'buildZaloText', 'parseMessage', 'parsePosition', 'sitePlanGeometry', 'matBangPile', 'matBangBeam', 'layoutMap', 'latestManualProgress', 'buildManualProgress'];
+  const REQUIRED_COMMON = ['loadProjects', 'resolveProject', 'pageHref', 'loadAll', 'progressState', 'buildDailyReports', 'latestReport', 'reportTypes', 'dailyWorkSummary', 'buildZaloText', 'parseMessage', 'parsePosition', 'sitePlanGeometry', 'matBangPile', 'matBangBeam', 'layoutMap', 'latestManualProgress', 'buildManualProgress', 'apiUrlFor', 'segmentGroups', 'segmentShort', 'derive'];
   function commonGuard() {
     if (!REQUIRED_COMMON.some(n => typeof window[n] !== 'function')) return false;
     let seen = false, canStore = true;
@@ -809,7 +809,7 @@
       MANUAL_TABLE = manualTable;
       MANUAL_LATEST = latestManualProgress(buildManualProgress(MANUAL_TABLE));
       STATE = progressState(ITEMS, LOG);
-      API = String(CTX.script || CTX.sharedScript || cfgGet(CFG, 'Link Apps Script') || '').trim();
+      API = apiUrlFor(CTX, CTX.sharedScript, CFG);
       const ten = cfgGet(CFG, 'Tên công trình') || CTX.ten || 'Công trình';
       $('projectName').textContent = ten + (cfgGet(CFG, 'Mô tả') ? ', ' + cfgGet(CFG, 'Mô tả') : '');
       document.title = 'Nhập tiến độ, ' + ten;
@@ -866,8 +866,8 @@
     if (!steps.includes(mapCt)) mapCt = steps[0] || '';
     if (CTX && CTX.matBang) {
       const segs = CTX.matBang.phanDoan || [];
-      if (!mapSeg || !['all', '0', '1', '2'].includes(mapSeg)) mapSeg = segs.length > 1 ? '1' : 'all';
-      if (mapSeg !== 'all' && +mapSeg >= segs.length) mapSeg = '0';
+      const valid = segs.map((_, i) => String(i));
+      if (!valid.includes(mapSeg)) mapSeg = segs.length > 1 ? '1' : '0';
     } else if (!mapSeg || !mapBlocks().some(b => b.khu === mapSeg)) mapSeg = (mapBlocks()[0] || {}).khu || '';
     renderLoaiBtns(); renderStageBtns(); renderSegTabs();
   }
@@ -888,9 +888,13 @@
   function renderSegTabs() {
     if (CTX && CTX.matBang) {
       const segs = CTX.matBang.phanDoan || [];
+      const groups = segmentGroups(derive(ITEMS, LOG), CTX);
       $('segTabs').classList.add('site-tabs');
-      $('segTabs').innerHTML = `<button type="button" data-khu="all" class="${mapSeg === 'all' ? 'on' : ''}">Toàn cảnh</button>` +
-        segs.map((s, i) => `<button type="button" data-khu="${i}" class="${mapSeg === String(i) ? 'on' : ''}">${esc(s.ten)}</button>`).join('');
+      $('segTabs').innerHTML = segs.map((s, i) => {
+        const g = groups.find(x => norm(x.label) === norm(s.ten));
+        const done = !!(g && g.complete);
+        return `<button type="button" data-khu="${i}" class="${mapSeg === String(i) ? 'on' : ''}${done ? ' is-complete' : ''}"${done ? ` aria-label="${esc(segmentShort(s.ten))}, đã hoàn thành"` : ''}><span>${esc(segmentShort(s.ten))}</span>${done ? '<small class="tab-sub">Hoàn thành</small>' : ''}</button>`;
+      }).join('');
       $('segTabs').querySelectorAll('button').forEach(b => {
         b.onclick = () => {
           mapSeg = b.dataset.khu;
@@ -978,10 +982,8 @@
       return;
     }
     const segs = plan.segments || [];
-    const segIndex = mapSeg === 'all' ? -1 : Math.max(0, Math.min(segs.length - 1, +mapSeg));
-    const view = segIndex < 0
-      ? { x: -1500, y: -1800, w: plan.width + 3000, h: plan.height + 3600 }
-      : { x: segs[segIndex].x - 1500, y: -1800, w: segs[segIndex].dai + 3000, h: plan.height + 3600 };
+    const segIndex = Math.max(0, Math.min(segs.length - 1, +mapSeg));
+    const view = { x: segs[segIndex].x - 1500, y: -1800, w: segs[segIndex].dai + 1200, h: plan.height + 3600 };
     const parts = [];
     const mainRows = plan.rows;
     segs.forEach(s => {

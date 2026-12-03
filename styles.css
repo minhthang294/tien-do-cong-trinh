@@ -9,8 +9,12 @@
 /* Hallmark · reworded "40%" to "56%" · the project card shows current step progress from the live Sheet, not a stored snapshot */
 /* Hallmark · dropped 08:52 · the figure is the dashboard's live load clock, not content the page holds */
 /* Hallmark · dismissed F25 · the matrix and the cấu kiện register are wide cross-tabs; their first column stays pinned and the rest scrolls sideways, stacking would break the row-to-column comparison */
-@import url("./tokens.css?v=2026-12-02-1");
-@import url("./base.css?v=2026-12-02-1");
+/* Hallmark · dropped #sg, #q, #fg, #fa, #fs · the segment tabs pre-filter the register, so the group selector and dashboard filters are gone */
+/* Hallmark · dropped #cols, #count, #groups, #leg1, #leg2, #map, #mapnote, #matrix, #steps, #tb · the segment tabs replace the global map, stepper, area matrix and register */
+/* Hallmark · reworded "Tiến độ theo hạng mục" and "Số cấu kiện đã qua từng bước" to "Tiến độ từng công tác" · the same counts now read per segment */
+/* Hallmark · reworded "Mặt bằng" and "Chi tiết cấu kiện" to "Mặt bằng <phân đoạn>" and "Chi tiết cấu kiện" · each view shows one segment */
+@import url("./tokens.css?v=2026-12-03-1");
+@import url("./base.css?v=2026-12-03-1");
 
 body { font-synthesis: none; }
 h1, h2 { line-height: 1.02; }
@@ -473,10 +477,6 @@ input:disabled, select:disabled, textarea:disabled { background: var(--color-pap
 .people__total { margin-top: var(--space-sm); font-size: var(--text-sm); color: var(--color-ink-2); }
 .people__total b { font-family: var(--font-outlier); font-size: var(--text-xl); font-weight: 500; }
 
-.value-gate { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: flex-end; }
-.value-form { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: flex-end; }
-.value-form .field { flex: 1 1 220px; }
-.value-form__actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .value-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); border-top: var(--rule-hair) solid var(--color-rule); border-left: var(--rule-hair) solid var(--color-rule); }
 .value-total { min-width: 0; padding: var(--space-md); border-right: var(--rule-hair) solid var(--color-rule); border-bottom: var(--rule-hair) solid var(--color-rule); }
 .value-total span { display: block; font-size: var(--text-sm); color: var(--color-muted); }
@@ -488,6 +488,25 @@ input:disabled, select:disabled, textarea:disabled { background: var(--color-pap
 .value-tables h3 { margin-bottom: var(--space-xs); font-size: var(--text-title); }
 .value-tables .table-scroll { border-top: var(--rule-hair) solid var(--color-rule); }
 .value-note { margin-top: var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
+.value-skeleton { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1px; background: var(--color-rule); border: var(--rule-hair) solid var(--color-rule); }
+.value-skeleton span { display: block; min-height: 92px; background: var(--color-paper-3); }
+
+.top-cats { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-lg); margin-top: var(--space-md); }
+.top-cat { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs); min-width: 0; padding-top: var(--space-2xs); border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.top-cat > span:first-child { color: var(--color-muted); }
+.top-cat b { font-weight: 500; }
+.top-cat .status-label { min-height: 28px; }
+
+.segment-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--space-md); padding-bottom: var(--space-md); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.segment-pct { font-family: var(--font-outlier); font-size: var(--text-3xl); font-weight: 500; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.segment-count { margin: 0; }
+.segment-block { margin-top: var(--space-lg); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule-2); }
+.segment-block > h3 { margin-bottom: var(--space-sm); font-size: var(--text-title); }
+.segment-sub { margin: var(--space-md) 0 var(--space-xs); font-size: var(--text-title); }
+#segmentTabs { overflow-x: auto; }
+#segmentTabs button { flex: 0 0 auto; }
+.tabs button .tab-sub, .seg button .tab-sub { display: block; margin-top: var(--space-3xs); font-size: var(--text-xs); font-weight: 400; line-height: 1.2; color: var(--color-muted); }
+.tabs button.is-complete, .seg button.is-complete { color: var(--color-muted); opacity: .58; }
 
 .report-people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); margin-bottom: var(--space-md); }
 .report-person { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: var(--space-2xs); align-items: center; }

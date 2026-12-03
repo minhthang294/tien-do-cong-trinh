@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-02-1">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-1">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -68,7 +68,7 @@
   </div>
 </main>
 
-<script src="common.js?v=2026-12-02-1"></script>
+<script src="common.js?v=2026-12-03-1"></script>
 <script>
 (function () {
   'use strict';
@@ -78,7 +78,7 @@
   const fd = s => s ? String(s).split('-').reverse().join('/') : '';
   const pc = p => p > 0 && p < .01 ? '<1%' : Math.floor(p * 100 + 1e-9) + '%';
   let CTX = null, SHEET = '', API = '', DATA = null, REPORTS = [], PHOTOS = [], REPORT = null;
-  const REQUIRED_COMMON = ['loadProjects', 'resolveProject', 'pageHref', 'loadAll', 'loadPhotos', 'buildDailyReports', 'latestReport', 'reportPeople', 'dailyWorkSummary', 'parseLines', 'buildZaloText'];
+  const REQUIRED_COMMON = ['loadProjects', 'resolveProject', 'pageHref', 'loadAll', 'loadPhotos', 'buildDailyReports', 'latestReport', 'reportPeople', 'dailyWorkSummary', 'parseLines', 'buildZaloText', 'apiUrlFor'];
   function commonGuard() {
     if (!REQUIRED_COMMON.some(n => typeof window[n] !== 'function')) return false;
     let seen = false, canStore = true;
@@ -232,7 +232,7 @@
       SHEET = String(project.sheet).trim();
       const [d, rt, photos] = await Promise.all([loadAll(SHEET), loadReportTable(SHEET), loadPhotos(SHEET)]);
       DATA = d; REPORTS = buildDailyReports(rt); PHOTOS = photos || [];
-      API = String(pj.script || cfgGet(d.cfg, 'Link Apps Script') || '').trim();
+      API = apiUrlFor(project, pj.script, d.cfg);
       const ten = cfgGet(d.cfg, 'Tên công trình') || CTX.ten || 'Công trình';
       $('title').textContent = 'Báo cáo ngày, ' + ten;
       $('desc').textContent = cfgGet(d.cfg, 'Mô tả') || '';

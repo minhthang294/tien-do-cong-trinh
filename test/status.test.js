@@ -1,7 +1,8 @@
 // Test trạng thái nhanh / đúng / chậm, ngưỡng và kế hoạch theo hạng mục.
 const assert = require('node:assert/strict');
 const {
-  statusPace, thresholdOf, plannedForLoai, areaStatus, projectStatus, loaiStatus, norm,
+  statusPace, thresholdOf, plannedForLoai, projectStatus, loaiStatus, norm,
+  segmentGroups, pickSegment,
 } = require('../common.js');
 
 let passed = 0;
@@ -54,22 +55,42 @@ test('kế hoạch theo hạng mục: tab Kế hoạch có cột Cọc/Dầm', (
   assert.ok(Math.abs(plannedForLoai('2026-01-01', '2026-01-11', '2026-01-06', table, 'Bản') - 0.5) < 1e-9);
 });
 
-test('kế hoạch dự án tuyến tính từ Ngày khởi công; khu vực có ngày khởi công riêng', () => {
-  const areas = areaStatus(items, cfg, '2026-11-30', null);
-  const pd1 = areas.find(a => a.label === 'Phân đoạn 1');
-  const pd2 = areas.find(a => a.label === 'Cầu chính');
-  assert.ok(Math.abs(pd1.planned - 49 / 80) < 1e-9, String(pd1.planned));
-  assert.ok(Math.abs(pd2.planned - 11 / 42) < 1e-9, String(pd2.planned));
+test('kế hoạch toàn dự án; bỏ khóa Khởi công từng khu vực', () => {
+  const p = projectStatus(items, cfg, '2026-11-30', null);
+  assert.ok(Math.abs(p.planned - 49 / 80) < 1e-9, String(p.planned));
+  loaiStatus(items, cfg, '2026-11-30', null).forEach(x => {
+    assert.ok(Math.abs(x.planned - 49 / 80) < 1e-9, `${x.loai}: ${x.planned}`);
+  });
 });
 
-test('trạng thái dự án, hạng mục và khu vực dùng chung ngưỡng', () => {
+test('phân đoạn: gom theo khu vực và ánh xạ Bunke sang PĐ2, chỉ toàn dự án có kế hoạch', () => {
+  const segItems = [
+    { ma: 'A1', loai: 'Cọc', khu: 'Phân đoạn 1', khuLabel: 'Phân đoạn 1', nguon: 'Thiết kế', steps: ['a', 'b'], level: 2, pct: 1, last: '2026-11-01' },
+    { ma: 'B1', loai: 'Cọc', khu: 'Phân đoạn 2', khuLabel: 'Phân đoạn 2', nguon: 'Thiết kế', steps: ['a', 'b'], level: 1, pct: 0.5, last: '2026-11-30' },
+    { ma: 'C1', loai: 'Cọc', khu: 'Phân đoạn 3', khuLabel: 'Phân đoạn 3', nguon: 'Thiết kế', steps: ['a', 'b'], level: 0, pct: 0, last: '' },
+    { ma: 'D1', loai: 'Cọc', khu: 'Bunke', khuLabel: 'Bunke', nguon: 'Thiết kế', steps: ['a', 'b'], level: 1, pct: 0.5, last: '2026-11-20' },
+  ];
+  const groups = segmentGroups(segItems, { khuVucThuoc: { Bunke: 'Phân đoạn 2' } });
+  assert.deepEqual(groups.map(g => g.title), ['PĐ1', 'PĐ2', 'PĐ3']);
+  assert.deepEqual(groups.map(g => g.key), ['1', '2', '3']);
+  assert.deepEqual(groups[1].design.map(x => x.ma).sort(), ['B1', 'D1']);
+  assert.deepEqual(groups[1].bunke.map(x => x.ma), ['D1']);
+  assert.equal(groups[0].complete, true);
+  assert.equal('planned' in groups[0], false);
+  assert.equal('status' in groups[0], false);
+  assert.equal(pickSegment(groups, '2').key, '2');
+  assert.equal(pickSegment(groups, '').key, '2');
+  assert.equal(pickSegment(groups, '9').key, '2');
+  const noPd2 = segmentGroups(segItems.filter(x => x.ma !== 'B1'), { khuVucThuoc: { Bunke: 'Phân đoạn 1' } });
+  assert.equal(pickSegment(noPd2, '').key, '1');
+});
+
+test('trạng thái dự án và hạng mục dùng chung ngưỡng', () => {
   const p = projectStatus(items, cfg, '2026-11-30', null);
   assert.equal(p.actual, 3 / 8);
   assert.equal(p.key, 'slow');
   assert.ok(p.required > 0);
   const loais = loaiStatus(items, cfg, '2026-11-30', null);
   assert.equal(loais[0].loai, 'Cọc');
-  const areas = areaStatus(items, cfg, '2026-11-30', null);
-  assert.equal(areas[0].label, 'Phân đoạn 1');
-  assert.equal(norm(areas[1].label), 'cau chinh');
+  assert.equal(norm(loais[1].loai), 'dam');
 });

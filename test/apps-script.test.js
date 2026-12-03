@@ -178,7 +178,7 @@ function load(book, extraBooks = {}) {
     console,
   };
   vm.createContext(ctx);
-  vm.runInContext(CODE + '\n;globalThis.__api = { doPost, doGet, setupSheet, setupStructure, setupChiPhi, ganSheetChiPhi, hashText };', ctx);
+  vm.runInContext(CODE + '\n;globalThis.__api = { doPost, doGet, setupSheet, setupStructure, setupChiPhi, ganSheetChiPhi };', ctx);
   return {
     ctx,
     ...ctx.__api,
@@ -582,33 +582,37 @@ test('manualProgress ghi % hạng mục, chống trùng', () => {
   assert.equal(sh.data.length, 2);
 });
 
-function costBook(hash) {
-  const cfg = makeSheet('Cấu hình', ['Khóa', 'Giá trị'], [['Mã xem chi phí', hash]]);
+function costBook(factor = 0.9, contract = 2700) {
+  const cfg = makeSheet('Cấu hình', ['Khóa', 'Giá trị'], []);
   const duToan = makeSheet('Dự toán', ['Hạng mục', 'Nhóm dự toán', 'STT', 'Công việc', 'Đơn vị', 'Khối lượng', 'Đơn giá', 'Thành tiền', 'Loại', 'Phân loại', 'Công tác', 'Cách tính'], [
     ['I. Sửa chữa cọc', 'Nhóm 1', 1, 'Đục hà', 'm3', 1, 1000, 1000, 'Cọc', '', 'Đục hà, mài vệ sinh', 'Cấu kiện'],
     ['Đào bùn', '', 2, 'Đào bùn', 'm3', 1, 2000, 2000, '', '', '', 'Thủ công'],
   ]);
-  const heSo = makeSheet('Hệ số', ['Khóa', 'Giá trị'], [['Hệ số trước thuế', 1.1], ['Hệ số sau thuế', 1.2]]);
+  const rows = [['Hệ số trước thuế', 0.9], ['Tổng giá dự thầu', 3000]];
+  if (factor != null) rows.push(['Hệ số hợp đồng', factor]);
+  if (contract != null) rows.push(['Giá trị hợp đồng', contract]);
+  const heSo = makeSheet('Hệ số', ['Khóa', 'Giá trị'], rows);
   return makeBook('cost-1', [cfg, duToan, heSo]);
 }
 
-test('ganSheetChiPhi gắn Sheet chi phí và lưu mã đã băm', () => {
+test('ganSheetChiPhi gắn Sheet chi phí, bỏ qua tham số mã cũ', () => {
   const { book } = baseBook();
-  const cost = costBook('x');
+  const cost = costBook();
   const api = load(book, { 'cost-1': cost });
   const res = api.ganSheetChiPhi('sheet-ptsc', 'cost-1', 'abc');
   assert.ok(/Đã gắn/.test(res), res);
   assert.equal(api.props.get('chiPhi:sheet-ptsc'), 'cost-1');
-  assert.equal(cfgValue(cost.getSheetByName('Cấu hình'), 'Mã xem chi phí'), api.hashText('abc'));
+  assert.equal(cfgValue(cost.getSheetByName('Cấu hình'), 'Mã xem chi phí'), undefined);
+  assert.equal(cost.getSheetByName('Dự toán').data.length, 3);
 });
 
 test('tienDoGiaTri chỉ trả ok, coDuToan, pct và không lộ tiền', () => {
   const { book, cfg } = baseBook();
-  const cost = costBook('x');
+  const cost = costBook();
   const api = load(book, { 'cost-1': cost });
   api.setupSheet('sheet-ptsc');
   setCfgValue(cfg, 'Cho phép form ghi', 'Có');
-  api.ganSheetChiPhi('sheet-ptsc', 'cost-1', 'abc');
+  api.ganSheetChiPhi('sheet-ptsc', 'cost-1');
   const res = api.post({ action: 'tienDoGiaTri', sheet: 'sheet-ptsc' });
   assert.deepEqual(Object.keys(res).sort(), ['coDuToan', 'ok', 'pct']);
   assert.equal(res.ok, true);
@@ -617,58 +621,54 @@ test('tienDoGiaTri chỉ trả ok, coDuToan, pct và không lộ tiền', () => 
   assert.equal(JSON.stringify(res).includes('1000'), false);
 });
 
-test('chiPhi: mã đúng trả đủ số, mã sai không trả số tiền', () => {
+test('chiPhi: không cần mã, áp Hệ số hợp đồng, không trả đơn giá hay từng dòng', () => {
   const { book, cfg } = baseBook();
-  const cost = costBook('x');
+  const cost = costBook();
   const api = load(book, { 'cost-1': cost });
   api.setupSheet('sheet-ptsc');
   setCfgValue(cfg, 'Cho phép form ghi', 'Có');
-  api.ganSheetChiPhi('sheet-ptsc', 'cost-1', 'abc');
+  api.ganSheetChiPhi('sheet-ptsc', 'cost-1');
   api.post({ action: 'manualProgress', sheet: 'sheet-ptsc', id: 'm2', ngay: '2026-11-30', nguoi: 'An', rows: [{ hangMuc: 'Đào bùn', pct: 30 }] });
-  const wrong = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc', ma: 'sai' });
-  assert.equal(wrong.ok, false);
-  assert.equal(wrong.error, 'Mã không đúng.');
-  assert.equal(wrong.total, undefined);
-  assert.equal(JSON.stringify(wrong).includes('1000'), false);
-
-  const res = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc', ma: 'abc' });
+  const res = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc' });
   assert.equal(res.ok, true, res.error);
-  assert.equal(res.total, 3000);
-  assert.equal(res.done, 1600);
-  assert.ok(Math.abs(res.truocThue.done - 1760) < 1e-9);
-  assert.ok(Math.abs(res.sauHeSo.done - 1920) < 1e-9);
+  assert.equal(res.heSoHopDong, true);
+  assert.equal(res.giaTriHopDong, 2700);
+  assert.ok(Math.abs(res.giaTriHopDongTruocThue - 2430) < 1e-9);
+  assert.ok(Math.abs(res.daLam.sauThue - 1440) < 1e-9);
+  assert.ok(Math.abs(res.daLam.truocThue - 1296) < 1e-9);
+  assert.ok(Math.abs(res.conLai.sauThue - 1260) < 1e-9);
+  assert.ok(Math.abs(res.conLai.truocThue - 1134) < 1e-9);
+  assert.ok(Math.abs(res.pct - 1440 / 2700) < 1e-9);
   assert.equal(res.manual[0].pct, 30);
   assert.equal(res.extras.count, 0);
+  assert.equal('total' in res, false);
+  assert.equal('rows' in res, false);
+  assert.equal(JSON.stringify(res).includes('donGia'), false);
+  assert.equal(JSON.stringify(res).includes('thanhTien'), false);
+  assert.equal(JSON.stringify(res).includes('khoiLuong'), false);
 });
 
-test('chiPhi: sai 5 lần thì khóa 15 phút', () => {
-  const { book } = baseBook();
-  const cost = costBook('x');
+test('chiPhi: thiếu Hệ số hợp đồng dùng 1 và trả cờ false', () => {
+  const { book, cfg } = baseBook();
+  const cost = costBook(null, null);
   const api = load(book, { 'cost-1': cost });
   api.setupSheet('sheet-ptsc');
-  api.ganSheetChiPhi('sheet-ptsc', 'cost-1', 'abc');
-  for (let i = 0; i < 4; i++) {
-    const res = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc', ma: 'sai' });
-    assert.equal(res.ok, false);
-    assert.equal(res.locked, undefined);
-  }
-  const fifth = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc', ma: 'sai' });
-  assert.equal(fifth.ok, false);
-  assert.equal(fifth.locked, true);
-  assert.equal(fifth.waitMinutes, 15);
-  assert.equal(fifth.total, undefined);
-  const sixth = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc', ma: 'abc' });
-  assert.equal(sixth.ok, false);
-  assert.equal(sixth.locked, true);
+  setCfgValue(cfg, 'Cho phép form ghi', 'Có');
+  api.ganSheetChiPhi('sheet-ptsc', 'cost-1');
+  const res = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc' });
+  assert.equal(res.ok, true, res.error);
+  assert.equal(res.heSoHopDong, false);
+  assert.equal(res.giaTriHopDong, 3000);
+  assert.ok(Math.abs(res.daLam.sauThue - 1000) < 1e-9);
 });
 
 test('chiPhi khớp valueProgress của common.js', () => {
   const { book, cfg, nk } = baseBook();
-  const cost = costBook('x');
+  const cost = costBook();
   const api = load(book, { 'cost-1': cost });
   api.setupSheet('sheet-ptsc');
   setCfgValue(cfg, 'Cho phép form ghi', 'Có');
-  api.ganSheetChiPhi('sheet-ptsc', 'cost-1', 'abc');
+  api.ganSheetChiPhi('sheet-ptsc', 'cost-1');
   api.post({ action: 'report', sheet: 'sheet-ptsc', id: 'rep2', ngay: '2026-11-30', nguoi: 'An', people: {}, manual: [{ hangMuc: 'Đào bùn', pct: 30 }] });
   const d = buildData({
     cfg: { headers: cfg.data[0], rows: cfg.data.slice(1) },
@@ -679,24 +679,24 @@ test('chiPhi khớp valueProgress của common.js', () => {
   const budget = cost.getSheetByName('Dự toán').data.slice(1).map(r => ({
     hangMuc: r[0], thanhTien: r[7], loai: r[8], phanLoai: r[9], congTac: r[10], cachTinh: r[11],
   }));
-  const local = valueProgress(d.items, d.log, { rows: budget, heSo: { truocThue: 1.1, sauHeSo: 1.2 } }, { manual: [{ hangMuc: 'Đào bùn', pct: 30 }] });
-  const res = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc', ma: 'abc' });
-  assert.equal(res.total, local.total);
-  assert.ok(Math.abs(res.done - local.done) < 1e-9);
+  const local = valueProgress(d.items, d.log, { rows: budget, heSo: { truocThue: 0.9, hopDong: 0.9, giaTriHopDong: 2700 } }, { manual: [{ hangMuc: 'Đào bùn', pct: 30 }] });
+  const res = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc' });
+  assert.equal(res.giaTriHopDong, local.giaTriHopDong);
+  assert.equal(res.heSoHopDong, local.heSoHopDong);
+  assert.ok(Math.abs(res.daLam.sauThue - local.daLam.sauThue) < 1e-9);
   assert.ok(Math.abs(res.pct - local.pct) < 1e-9);
-  assert.ok(Math.abs(res.truocThue.done - local.truocThue.done) < 1e-9);
-  assert.ok(Math.abs(res.sauHeSo.done - local.sauHeSo.done) < 1e-9);
+  assert.ok(Math.abs(res.daLam.truocThue - local.daLam.truocThue) < 1e-9);
+  assert.ok(Math.abs(res.conLai.sauThue - local.conLai.sauThue) < 1e-9);
   assert.deepEqual(res.byHangMuc.map(x => x.ten), local.byHangMuc.map(x => x.ten));
 });
 
-test('chưa gắn Sheet chi phí: tienDoGiaTri báo chưa có dự toán, chiPhi báo lỗi', () => {
+test('chưa gắn Sheet chi phí: tienDoGiaTri báo chưa có dự toán, chiPhi trả dòng trống', () => {
   const { book } = baseBook();
   const api = load(book);
   const res = api.post({ action: 'tienDoGiaTri', sheet: 'sheet-ptsc' });
   assert.deepEqual(res, { ok: true, coDuToan: false, pct: null });
-  const cp = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc', ma: 'abc' });
-  assert.equal(cp.ok, false);
-  assert.equal(cp.total, undefined);
+  const cp = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc' });
+  assert.deepEqual(cp, { ok: true, coDuToan: false, pct: null });
 });
 
 console.log(`\n${passed} test xong.`);
