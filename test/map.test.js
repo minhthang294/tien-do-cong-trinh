@@ -29,11 +29,23 @@ test('chữ thường và khoảng trắng vẫn đọc được', () => {
   assert.deepEqual(parsePosition('a - b - 153'), { kind: 'beam', r1: 'A', c1: 153, r2: 'B', c2: 153 });
 });
 
+test('khoang bản mặt cầu: A-B-3-4 → giữa hàng A–B, trục 3–4', () => {
+  assert.deepEqual(parsePosition('A-B-3-4'), { kind: 'bay', r1: 'A', c1: 3, r2: 'B', c2: 4 });
+  assert.deepEqual(parsePosition(' b - a - 10 - 12 '), { kind: 'bay', r1: 'B', c1: 10, r2: 'A', c2: 12 });
+  assert.deepEqual(parsePosition('1-2-3-4'), { kind: 'bay', r1: '1', c1: 3, r2: '2', c2: 4 });
+});
+
+test('hàng là số vẫn đọc được', () => {
+  assert.deepEqual(parsePosition('1-10'), { kind: 'pile', row: '1', axis: 10 });
+  assert.deepEqual(parsePosition('1-2-3'), { kind: 'beam', r1: '1', c1: 2, r2: '1', c2: 3 });
+});
+
 test('vị trí không hợp lệ → null', () => {
   assert.equal(parsePosition('Vị trí 1'), null);
   assert.equal(parsePosition('A'), null);
   assert.equal(parsePosition('A-'), null);
   assert.equal(parsePosition('A-B-C'), null);
+  assert.equal(parsePosition('A-B-C-4'), null);
 });
 
 test('dầm dọc nhiều nhịp: F-1-11 → nối F-1 với F-11', () => {
@@ -92,6 +104,32 @@ test('mỗi khu vực một khối, hàng/trục lấy từ dữ liệu', () => 
   const b3 = blocks.find(b => b.khu === '');
   assert.equal(b3.label, 'Chưa có khu vực');
   assert.deepEqual(b3.unplaced.map(x => x.ma), ['DT1']);
+});
+
+test('khoang bản mặt cầu: một ô giữa 4 cọc, cầu chính và cầu dẫn hai khối riêng', () => {
+  const bay = (ma, khu, vt) => ({ ma, loai: 'Khoang đáy bản mặt cầu', khu, khuLabel: khu, nguon: 'Thiết kế', steps: ['a'], vt });
+  const items = [
+    { ma: 'CC1', loai: 'Cọc', khu: 'Cầu chính', khuLabel: 'Cầu chính', nguon: 'Thiết kế', steps: ['a'], vt: 'A-3' },
+    { ma: 'CC2', loai: 'Cọc', khu: 'Cầu chính', khuLabel: 'Cầu chính', nguon: 'Thiết kế', steps: ['a'], vt: 'A-4' },
+    { ma: 'CC3', loai: 'Cọc', khu: 'Cầu chính', khuLabel: 'Cầu chính', nguon: 'Thiết kế', steps: ['a'], vt: 'B-3' },
+    { ma: 'CC4', loai: 'Cọc', khu: 'Cầu chính', khuLabel: 'Cầu chính', nguon: 'Thiết kế', steps: ['a'], vt: 'B-4' },
+    bay('K1', 'Cầu chính', 'A-B-3-4'),
+    { ma: 'CD1', loai: 'Cọc', khu: 'Cầu dẫn', khuLabel: 'Cầu dẫn', nguon: 'Thiết kế', steps: ['a'], vt: '1-10' },
+    bay('K2', 'Cầu dẫn', '1-2-10-11'),
+  ];
+  const blocks = layoutMap(items);
+  assert.deepEqual(blocks.map(b => b.label), ['Cầu chính', 'Cầu dẫn']);
+  const main = blocks.find(b => b.khu === 'Cầu chính');
+  assert.equal(main.bays.length, 1);
+  assert.equal(main.bays[0].item.ma, 'K1');
+  assert.deepEqual([main.bays[0].r1, main.bays[0].c1, main.bays[0].r2, main.bays[0].c2], ['A', 3, 'B', 4]);
+  assert.deepEqual(main.axes, [3, 4]);
+  assert.deepEqual(main.unplaced, []);
+  const lead = blocks.find(b => b.khu === 'Cầu dẫn');
+  assert.equal(lead.bays[0].item.ma, 'K2');
+  assert.deepEqual(lead.rows, ['2', '1']);
+  assert.deepEqual(lead.axes, [10, 11]);
+  assert.deepEqual(lead.piles.map(p => p.item.ma), ['CD1']);
 });
 
 test('không có vị trí thì không vẽ, nằm trong danh sách chip', () => {

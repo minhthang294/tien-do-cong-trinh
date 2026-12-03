@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-03-7">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-8">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -314,7 +314,7 @@
   </dl>
 </footer>
 
-<script src="common.js?v=2026-12-03-7"></script>
+<script src="common.js?v=2026-12-03-8"></script>
 <script>
 (function () {
   'use strict';
@@ -1104,10 +1104,11 @@
     blocks.forEach(b => {
       const piles = b.piles.filter(p => p.item.loai === mapLoai);
       const beams = b.beams.filter(p => p.item.loai === mapLoai);
+      const bays = b.bays.filter(p => p.item.loai === mapLoai);
       const unplaced = b.unplaced.filter(x => x.loai === mapLoai);
-      if (!piles.length && !beams.length && !unplaced.length) return;
+      if (!piles.length && !beams.length && !bays.length && !unplaced.length) return;
       any = true;
-      const blockItems = [...piles.map(p => p.item), ...beams.map(bm => bm.item), ...unplaced];
+      const blockItems = [...piles.map(p => p.item), ...beams.map(bm => bm.item), ...bays.map(bay => bay.item), ...unplaced];
       const allLocked = blockItems.length > 0 && blockItems.every(lockedPd1);
       const H = head + Math.max(1, b.rows.length) * rowH + axisH;
       const dx = b.axes.length > 1 ? (W - x0 - 30) / (b.axes.length - 1) : (W - x0 - 30);
@@ -1123,6 +1124,15 @@
         if (b.axes.length <= 40 || (a - b.axes[0]) % 3 === 0) {
           parts.push(`<line x1="${x}" x2="${x}" y1="${oy + head - 4}" y2="${oy + head + b.rows.length * rowH}" class="m-grid"/><text x="${x}" y="${oy + H - 8}" text-anchor="middle" class="m-axis">${a}</text>`);
         }
+      });
+      bays.forEach(bay => {
+        const it = bay.item, idx = taskIdx(it, mapCt), sel = mapSel.has(it.ma), locked = lockedPd1(it);
+        const dim = idx < 0 || eligibility(it, idx) !== 'ok';
+        const op = sel ? 1 : locked ? .3 : dim ? .45 : 1;
+        const [fill] = fillOf(it);
+        const xa = X(bay.c1), xb = X(bay.c2), ya = Y(bay.r1), yb = Y(bay.r2);
+        parts.push(`<g data-ma="${esc(it.ma)}" opacity="${op}"><title>${esc(infoText(it))}${idx < 0 ? ', công tác không thuộc nhóm' : ''}${locked ? ', đã hoàn thành (Phân đoạn 1), không nhập lại' : ''}</title>
+          <rect x="${Math.min(xa, xb) + 4}" y="${Math.min(ya, yb) + 4}" width="${Math.max(0, Math.abs(xb - xa) - 8)}" height="${Math.max(0, Math.abs(yb - ya) - 8)}" style="fill: ${fill}; stroke: ${sel ? 'var(--color-alert)' : 'var(--color-paper)'}" stroke-width="${sel ? 3 : 1}"/></g>`);
       });
       beams.forEach(beam => {
         const it = beam.item, idx = taskIdx(it, mapCt), sel = mapSel.has(it.ma), locked = lockedPd1(it);
@@ -1507,7 +1517,7 @@
       $('footProject').textContent = CTX.ten || 'chưa có';
       document.title = 'Nhập tiến độ' + (CTX.ten ? ', ' + CTX.ten : '');
       if (!String(CTX.sheet || '').trim()) {
-        $('projectName').textContent = (CTX.ten || 'Công trình') + ', Đang chuyển dữ liệu';
+        $('projectName').textContent = (CTX.ten || 'Công trình') + ', Đang chuẩn bị dữ liệu';
         $('msg').disabled = true;
         $('loadErr').classList.add('hidden');
         $('apiWarn').classList.add('hidden');

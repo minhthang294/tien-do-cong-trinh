@@ -2,7 +2,7 @@
 // Chạy được trong browser lẫn Node, không cần thư viện.
 
 const ALL = 'Hoàn thành toàn bộ';
-const APP_VERSION = '2026-12-03-7';
+const APP_VERSION = '2026-12-03-8';
 
 const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -257,11 +257,15 @@ function progressState(items, log) {
 // ---------- vị trí sơ đồ ----------
 function parsePosition(vt) {
   const s = String(vt == null ? '' : vt).trim().toUpperCase().replace(/\s+/g, '');
-  let m = /^([A-Z])-([A-Z])-(\d{1,3})$/.exec(s);
+  const ROW = '([A-Z]+|\\d{1,3})';
+  let m = new RegExp(`^${ROW}-${ROW}-(\\d{1,3})-(\\d{1,3})$`).exec(s);
+  if (m) return { kind: 'bay', r1: m[1], c1: +m[3], r2: m[2], c2: +m[4] };
+  // shortcut: hàng số chỉ dùng cho cọc/khoang; dầm hai hàng số trùng dạng dầm dọc nên chỉ nhận hàng chữ.
+  m = new RegExp(`^${ROW}-([A-Z]+)-(\\d{1,3})$`).exec(s);
   if (m) return { kind: 'beam', r1: m[1], c1: +m[3], r2: m[2], c2: +m[3] };
-  m = /^([A-Z])-(\d{1,3})-(\d{1,3})$/.exec(s);
+  m = new RegExp(`^${ROW}-(\\d{1,3})-(\\d{1,3})$`).exec(s);
   if (m) return { kind: 'beam', r1: m[1], c1: +m[2], r2: m[1], c2: +m[3] };
-  m = /^([A-Z])-(\d{1,3})$/.exec(s);
+  m = new RegExp(`^${ROW}-(\\d{1,3})$`).exec(s);
   if (m) return { kind: 'pile', row: m[1], axis: +m[2] };
   return null;
 }
@@ -285,7 +289,7 @@ function layoutMap(items) {
     if (!blocks.has(khu)) {
       blocks.set(khu, {
         khu, label: it.khuLabel || areaLabel(khu), rowSet: new Set(), axisSet: new Set(),
-        piles: [], beams: [], unplaced: [],
+        piles: [], beams: [], bays: [], unplaced: [],
       });
     }
     const b = blocks.get(khu);
@@ -294,6 +298,9 @@ function layoutMap(items) {
     if (p.kind === 'pile') {
       b.rowSet.add(p.row); b.axisSet.add(p.axis);
       b.piles.push({ item: it, row: p.row, axis: p.axis });
+    } else if (p.kind === 'bay') {
+      b.rowSet.add(p.r1); b.rowSet.add(p.r2); b.axisSet.add(p.c1); b.axisSet.add(p.c2);
+      b.bays.push({ item: it, r1: p.r1, c1: p.c1, r2: p.r2, c2: p.c2 });
     } else {
       b.rowSet.add(p.r1); b.rowSet.add(p.r2); b.axisSet.add(p.c1); b.axisSet.add(p.c2);
       b.beams.push({ item: it, r1: p.r1, c1: p.c1, r2: p.r2, c2: p.c2 });
@@ -306,8 +313,8 @@ function layoutMap(items) {
       : [];
     return {
       khu: b.khu, label: b.label,
-      rows: [...b.rowSet].sort().reverse(), axes,
-      piles: b.piles, beams: b.beams, unplaced: b.unplaced,
+      rows: [...b.rowSet].sort((x, y) => y.localeCompare(x, 'vi', { numeric: true })), axes,
+      piles: b.piles, beams: b.beams, bays: b.bays, unplaced: b.unplaced,
     };
   });
 }

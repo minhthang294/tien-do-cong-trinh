@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {
   statusPace, thresholdOf, plannedForLoai, projectStatus, loaiStatus, norm,
-  segmentGroups, pickSegment,
+  segmentGroups, pickSegment, sCurve,
 } = require('../common.js');
 
 let passed = 0;
@@ -61,6 +61,17 @@ test('kế hoạch toàn dự án; bỏ khóa Khởi công từng khu vực', ()
   loaiStatus(items, cfg, '2026-11-30', null).forEach(x => {
     assert.ok(Math.abs(x.planned - 49 / 80) < 1e-9, `${x.loai}: ${x.planned}`);
   });
+});
+
+test('chưa có ngày khởi công và hạn: Chưa có kế hoạch, không vẽ đường kế hoạch', () => {
+  const empty = new Map();
+  const p = projectStatus(items, empty, '2026-11-30', null);
+  assert.equal(p.key, 'none');
+  assert.equal(p.label, 'Chưa có kế hoạch');
+  assert.equal(p.planned, null);
+  const c = sCurve(items, [], empty, '2026-11-30', null);
+  assert.ok(c.dates.length > 0);
+  assert.ok(c.dates.every(d => d.planned == null));
 });
 
 test('phân đoạn: bunke theo tọa độ X, mặc định lấy Phân đoạn đang theo dõi', () => {

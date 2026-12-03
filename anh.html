@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-03-7">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-8">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -84,7 +84,7 @@
   <button type="button" class="lb-nav next" id="lbNext" aria-label="Ảnh sau">Sau</button>
 </div>
 
-<script src="common.js?v=2026-12-03-7"></script>
+<script src="common.js?v=2026-12-03-8"></script>
 <script>
 (function () {
   'use strict';
@@ -210,9 +210,9 @@
       $('footTime').textContent = `${loaded.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${loaded.toLocaleDateString('vi-VN')}`;
       $('main').hidden = false;
       if (!String(project.sheet || '').trim()) {
-        setBadge('Đang chuyển dữ liệu');
+        setBadge('Đang chuẩn bị dữ liệu');
         $('count').textContent = 'Công trình này chưa được kết nối cơ sở dữ liệu.';
-        $('groups').innerHTML = '<div class="empty">Đang chuyển dữ liệu.</div>';
+        $('groups').innerHTML = '<div class="empty">Đang chuẩn bị dữ liệu.</div>';
         return;
       }
       setBadge('Đang tải ảnh…');

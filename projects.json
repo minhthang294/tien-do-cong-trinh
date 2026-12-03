@@ -37,6 +37,16 @@
           "chinh": { "truc": [2, 5, 8, 11, 14], "hang": ["a", "c", "e"] }
         }
       }
+    },
+    {
+      "slug": "hd21",
+      "ten": "CSB – Hải đoàn 21",
+      "sheet": ""
+    },
+    {
+      "slug": "hd301",
+      "ten": "CSB – Hải đội 301",
+      "sheet": ""
     }
   ]
 }

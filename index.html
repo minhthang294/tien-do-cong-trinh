@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-03-7">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-8">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -75,7 +75,7 @@
 </main>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-<script src="common.js?v=2026-12-03-7"></script>
+<script src="common.js?v=2026-12-03-8"></script>
 <script>
 (function () {
   'use strict';
@@ -150,7 +150,7 @@
     if (!state.length) { list.innerHTML = '<li><b>Chưa có công trình.</b><span class="muted">Danh sách công trình đang trống.</span></li>'; return; }
     list.innerHTML = state.map(x => {
       const name = esc(nameOf(x.project));
-      if (x.placeholder) return `<li><b>${name}</b><span class="muted">Đang chuyển dữ liệu.</span></li>`;
+      if (x.placeholder) return `<li><b>${name}</b><span class="muted">Đang chuẩn bị dữ liệu.</span></li>`;
       if (x.error) return `<li><b>${name}</b><span class="warn">chưa đọc được sổ tiến độ.</span></li>`;
       if (!x.s) return `<li><b>${name}</b><span class="muted">đang tải sổ tiến độ…</span></li>`;
       const l = x.s.latest;
@@ -228,7 +228,7 @@
 
   function card(x) {
     if (x.placeholder) {
-      return shell(x, '<span class="tag">Đang chuyển dữ liệu</span>',
+      return shell(x, '<span class="tag">Đang chuẩn bị dữ liệu</span>',
         '<p>Công trình này chưa được kết nối cơ sở dữ liệu.</p>');
     }
     if (x.error) {

@@ -11,7 +11,7 @@ Bộ form nhập + dashboard dùng chung cho nhiều công trình. Mỗi công t
 - `apps-script/Code.gs` — một bản Apps Script độc lập, không gắn với Sheet nào.
 - `common.js` — đọc Sheet, tính tiến độ, kế hoạch, báo cáo ngày, giá trị dự toán, đọc tin nhắn, vị trí sơ đồ, ảnh hiện trường; dùng chung cho các trang và test.
 
-Thiếu hoặc sai `p` (và không có `sheet`) thì trang tự về `index.html`. Mục có `sheet` rỗng hiện **Đang chuyển dữ liệu**, không báo lỗi.
+Thiếu hoặc sai `p` (và không có `sheet`) thì trang tự về `index.html`. Mục có `sheet` rỗng hiện **Đang chuẩn bị dữ liệu**, không báo lỗi.
 
 ## projects.json
 
@@ -167,6 +167,7 @@ Sau khi kiểm tra, dán `pd1.json` vào tab `Danh mục`, `Nhật ký` của Sh
 1. Mở Sheet mẫu → **File → Make a copy**.
 2. Chạy `setupSheet('<ID Sheet mới>')` như trên, rồi đặt `Cho phép form ghi` = `Có`.
 3. Điền `Tên công trình`, `Mô tả`, `Ngày khởi công`, `Hạn hoàn thành` trong `Cấu hình`; nhập `Công tác` và `Danh mục`.
+   Có thể tạo sẵn file `.xlsx` từ 3 CSV (`cau-hinh.csv`, `cong-tac.csv`, `danh-muc.csv`) bằng `python -I tools/tao-cong-trinh.py --src <thư mục> --out <file.xlsx>` (cần `openpyxl`, như bộ chuyển dự toán). Tool kiểm tra mã trùng, nhóm thiếu trong `Công tác` và cảnh báo `Vị trí` không parse được bằng `common.js`; không ghi Google Sheet.
 4. Chia sẻ Sheet: **Bất kỳ ai có đường liên kết → Người xem**.
 5. Thêm một mục vào `projects.json`:
    ```json
@@ -188,10 +189,11 @@ node test/status.test.js
 node test/charts.test.js
 node test/cache.test.js
 node test/estimate.test.js
+node test/tao-cong-trinh.test.js
 node test/apps-script.test.js
 ```
 
-Mọi test dùng số tiền giả, không đọc dữ liệu thật. `test/stats.test.js` kiểm tra mốc thống kê, tốc độ, phân loại, danh sách đang làm/chờ nghiệm thu và sản lượng theo ngày. `test/report.test.js` kiểm tra % kế hoạch, tổng hợp công việc, văn bản Zalo, nhân lực theo tên cột, giá trị đã làm (chia đều, theo khối lượng, thủ công, bỏ phát sinh), hệ số hợp đồng và định dạng tỷ/triệu. `test/status.test.js` kiểm tra nhãn nhanh/đúng/chậm, ngưỡng ±3, kế hoạch toàn dự án (bỏ `Khởi công <khu vực>`) và gom phân đoạn kèm ánh xạ Bunke → PĐ2. `test/charts.test.js` kiểm tra dữ liệu đường cong S, sản lượng ngày × công tác và nhân lực theo ngày. `test/cache.test.js` kiểm tra mọi trang dùng cùng `?v=APP_VERSION`. `test/estimate.test.js` chạy tự kiểm tra của bộ chuyển dự toán và bộ chuyển PĐ1. `test/apps-script.test.js` dùng SpreadsheetApp, DriveApp và PropertiesService giả, không ghi lên Google Sheet hay Drive thật; test này kiểm tra thêm `report`, `manualProgress`, `tienDoGiaTri`, `chiPhi` (không cần mã, áp Hệ số hợp đồng, không trả đơn giá hay từng dòng) và đối chiếu kết quả với `common.js`. `test/common.test.js` kiểm tra hàm nhóm ảnh theo ngày, dòng `CHUYEN-`, tổng hợp theo khu vực và thứ tự URL Apps Script `project.script → script dùng chung → Link Apps Script`.
+Mọi test dùng số tiền giả, không đọc dữ liệu thật. `test/stats.test.js` kiểm tra mốc thống kê, tốc độ, phân loại, danh sách đang làm/chờ nghiệm thu và sản lượng theo ngày. `test/report.test.js` kiểm tra % kế hoạch, tổng hợp công việc, văn bản Zalo, nhân lực theo tên cột, giá trị đã làm (chia đều, theo khối lượng, thủ công, bỏ phát sinh), hệ số hợp đồng và định dạng tỷ/triệu. `test/status.test.js` kiểm tra nhãn nhanh/đúng/chậm, ngưỡng ±3, kế hoạch toàn dự án (bỏ `Khởi công <khu vực>`) và gom phân đoạn kèm ánh xạ Bunke → PĐ2. `test/charts.test.js` kiểm tra dữ liệu đường cong S, sản lượng ngày × công tác và nhân lực theo ngày. `test/cache.test.js` kiểm tra mọi trang dùng cùng `?v=APP_VERSION`. `test/estimate.test.js` chạy tự kiểm tra của bộ chuyển dự toán và bộ chuyển PĐ1. `test/tao-cong-trinh.test.js` chạy tự kiểm tra của công cụ tạo `.xlsx` bằng CSV giả: đủ tab, đúng tiêu đề, chặn mã trùng/nhóm lạ và cảnh báo vị trí sai. `test/apps-script.test.js` dùng SpreadsheetApp, DriveApp và PropertiesService giả, không ghi lên Google Sheet hay Drive thật; test này kiểm tra thêm `report`, `manualProgress`, `tienDoGiaTri`, `chiPhi` (không cần mã, áp Hệ số hợp đồng, không trả đơn giá hay từng dòng) và đối chiếu kết quả với `common.js`. `test/common.test.js` kiểm tra hàm nhóm ảnh theo ngày, dòng `CHUYEN-`, tổng hợp theo khu vực và thứ tự URL Apps Script `project.script → script dùng chung → Link Apps Script`.
 
 ## Ghi chú
 

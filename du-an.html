@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-03-7">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-8">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -241,7 +241,7 @@
 
 <div id="chartTip" class="chart-tip" role="status" aria-live="polite"></div>
 
-<script src="common.js?v=2026-12-03-7"></script>
+<script src="common.js?v=2026-12-03-8"></script>
 <script>
 (function () {
   'use strict';
@@ -917,7 +917,7 @@
     const parts = [], unplaced = [];
     let oy = 0;
     blocks.forEach(b => {
-      if (!b.piles.length && !b.beams.length) {
+      if (!b.piles.length && !b.beams.length && !b.bays.length) {
         if (b.unplaced.length) unplaced.push(`${b.label}: ${b.unplaced.map(x => x.ma).join(', ')}`);
         return;
       }
@@ -937,6 +937,13 @@
         if (b.axes.length <= 40 || (a - b.axes[0]) % 3 === 0) {
           parts.push(`<line x1="${x}" x2="${x}" y1="${oy + head - 4}" y2="${oy + head + b.rows.length * rowH}" class="m-grid"/><text x="${x}" y="${oy + H - 8}" text-anchor="middle" class="m-axis">${a}</text>`);
         }
+      });
+      b.bays.forEach(bay => {
+        const it = bay.item, f = fillOf(it);
+        const xa = X(bay.c1), xb = X(bay.c2), ya = Y(bay.r1), yb = Y(bay.r2);
+        const x = Math.min(xa, xb) + 4, y = Math.min(ya, yb) + 4;
+        parts.push(`<g><title>${esc(it.ma)} | ${esc(it.nhom)} | ${esc(it.vt)} | ${esc(statusText(it))} ${it.level}/${it.steps.length}</title>
+          <rect x="${x}" y="${y}" width="${Math.max(0, Math.abs(xb - xa) - 8)}" height="${Math.max(0, Math.abs(yb - ya) - 8)}" fill="${f.fill}" stroke="${it.phatSinh ? 'var(--color-ink)' : 'var(--color-rule)'}" stroke-width="${it.phatSinh ? 1.5 : 1}"${it.phatSinh ? ' stroke-dasharray="3 2"' : ''}/></g>`);
       });
       b.beams.forEach(beam => {
         const it = beam.item, f = fillOf(it);
@@ -1239,9 +1246,9 @@
       $('reportPageLink').href = pageHref('bao-cao.html', project);
       if (!String(project.sheet || '').trim()) {
         $('title').textContent = project.ten || 'Công trình';
-        $('desc').textContent = 'Đang chuyển dữ liệu.';
+        $('desc').textContent = 'Đang chuẩn bị dữ liệu.';
         $('loadState').hidden = true;
-        setBadge('Đang chuyển dữ liệu', false);
+        setBadge('Đang chuẩn bị dữ liệu', false);
         return;
       }
       const sheet = String(project.sheet).trim();

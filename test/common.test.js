@@ -273,6 +273,16 @@ test('chọn công trình theo p hoặc sheet; thiếu/sai p thì không có', (
   assert.equal(pageHref('nhap.html', { slug: '', sheet: 's9', direct: true }), 'nhap.html?sheet=s9');
 });
 
+test('projects.json: CSB chưa có Sheet vẫn chọn được, không báo lỗi', () => {
+  const { projects } = normalizeProjects(require('../projects.json'));
+  ['hd21', 'hd301'].forEach(slug => {
+    const p = resolveProject(projects, '?p=' + slug);
+    assert.ok(p, slug);
+    assert.equal(p.sheet, '');
+    assert.match(p.ten, /^CSB/);
+  });
+});
+
 test('URL Apps Script: project.script → projects.json script → Link Apps Script', () => {
   const cfg = { 'Link Apps Script': 'https://config' };
   assert.equal(apiUrlFor({ script: 'https://project' }, 'https://shared', cfg), 'https://project');
