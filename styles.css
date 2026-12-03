@@ -19,8 +19,8 @@
 /* Hallmark · dropped "Đường cong S" · the block now belongs to the overall progress and the chart keeps an aria-label */
 /* Hallmark · reworded "Tiến độ theo hạng mục" and "Số cấu kiện đã qua từng bước" to "Tiến độ từng công tác" · the same counts now read per segment */
 /* Hallmark · reworded "Mặt bằng" and "Chi tiết cấu kiện" to "Mặt bằng <phân đoạn>" and "Chi tiết cấu kiện" · each view shows one segment */
-@import url("./tokens.css?v=2026-12-03-2");
-@import url("./base.css?v=2026-12-03-2");
+@import url("./tokens.css?v=2026-12-03-3");
+@import url("./base.css?v=2026-12-03-3");
 
 body { font-synthesis: none; }
 h1, h2 { line-height: 1.02; }
@@ -738,6 +738,8 @@ input:disabled, select:disabled, textarea:disabled { background: var(--color-pap
 .queue-col { display: flex; flex-direction: column; min-width: 0; }
 .queue-col > h3 { margin-bottom: var(--space-xs); font-size: var(--text-title); }
 .queue-col > .scroll-frame { flex: 1; min-height: 220px; }
+.value-lists { margin-top: var(--space-md); }
+.queue-col > .value-frame { max-height: 300px; min-height: 0; padding: var(--space-sm); }
 .queue-row { border-top: var(--rule-hair) solid var(--color-rule-2); }
 .queue-row:first-child { border-top: 0; }
 .queue-row > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2xs) var(--space-sm); align-items: center; min-height: 48px; padding: var(--space-2xs) var(--space-sm); cursor: pointer; list-style: none; }

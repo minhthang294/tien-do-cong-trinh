@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-03-2">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-3">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -238,7 +238,7 @@
 
 <div id="chartTip" class="chart-tip" role="status" aria-live="polite"></div>
 
-<script src="common.js?v=2026-12-03-2"></script>
+<script src="common.js?v=2026-12-03-3"></script>
 <script>
 (function () {
   'use strict';
@@ -678,8 +678,10 @@
     <div class="value-compare"><div class="value-compare__label"><span>Đã làm ${pc(pct)} giá trị hợp đồng</span><span title="${esc(full(done))} / ${esc(full(contract))}">${money(done)} / ${money(contract)}</span></div>
       <div class="progress" role="img" aria-label="Đã làm ${pc(pct)} giá trị hợp đồng"><i style="width:${Math.max(0, Math.min(100, pct * 100))}%"></i></div></div>
     ${heSo}${manual}${extras}
-    <h3>Theo hạng mục</h3>${valueBars(v.byHangMuc)}
-    <h3>Theo công tác</h3>${valueBars(v.byCongTac)}
+    <div class="queue-cols value-lists">
+      <div class="queue-col"><h3>Theo hạng mục</h3><div class="scroll-frame value-frame">${valueBars(v.byHangMuc)}</div></div>
+      <div class="queue-col"><h3>Theo công tác</h3><div class="scroll-frame value-frame">${valueBars(v.byCongTac)}</div></div>
+    </div>
     <details class="chart__table"><summary>Xem dạng bảng</summary>
       <div class="value-tables">${valueTable('Theo hạng mục', v.byHangMuc, 'Hạng mục')}${valueTable('Theo công tác', v.byCongTac, 'Công tác')}</div>
     </details>`;
