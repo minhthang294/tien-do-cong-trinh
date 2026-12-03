@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=2026-12-02-1">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -64,7 +64,7 @@
 </main>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-<script src="common.js"></script>
+<script src="common.js?v=2026-12-02-1"></script>
 <script>
 (function () {
   'use strict';
@@ -78,6 +78,21 @@
   const timeOf = latest => latest && latest.at ? String(latest.at).slice(11, 16) : '';
   const nameOf = p => p.ten || p.slug || 'Công trình';
   let state = [];
+  const REQUIRED_COMMON = ['loadProjects', 'pageHref', 'loadAll', 'loadPhotos', 'summarize', 'buildDailyReports', 'planData', 'plannedPercent', 'sCurve', 'statusPace', 'thresholdOf', 'latestReport'];
+  function commonGuard() {
+    if (!REQUIRED_COMMON.some(n => typeof window[n] !== 'function')) return false;
+    let seen = false, canStore = true;
+    try {
+      seen = sessionStorage.getItem('cache-reload:' + location.pathname) === '1';
+      if (!seen) sessionStorage.setItem('cache-reload:' + location.pathname, '1');
+    } catch (e) { canStore = false; }
+    setBadge('Trang vừa được cập nhật, đang tải lại…', false);
+    $('error').hidden = false;
+    $('error').textContent = 'Trang vừa được cập nhật, đang tải lại…';
+    if (!seen && canStore) { setTimeout(() => location.reload(), 80); return true; }
+    $('error').textContent = 'Trang vừa được cập nhật. Hãy tải lại trang.';
+    return true;
+  }
 
   function setBadge(text, warn) {
     $('badge').textContent = text;
@@ -107,20 +122,32 @@
     }).join('');
   }
 
-  function dailyBars(daily) {
-    const mx = Math.max(1, ...daily.map(d => d.count));
-    const label = daily.map(d => `${fd(d.date)}: ${d.count}`).join(', ');
-    return `<div class="spark" role="img" aria-label="Sản lượng 14 ngày gần nhất. ${esc(label)}">${daily.map(d =>
-      `<span class="${d.date === TODAY ? 'today' : ''}" title="${esc(fd(d.date))}: ${d.count}"><i style="height:${d.count ? Math.max(8, d.count / mx * 100) : 3}%"></i></span>`).join('')}</div>
-      <p class="spark-caption">Sản lượng ${esc(fd(daily[0].date))} đến ${esc(fd(daily[daily.length - 1].date))} (số công tác Xong mỗi ngày).</p>`;
+  function miniCurve(s, plan) {
+    const c = sCurve(s.items, null, s.cfg, TODAY, plan);
+    if (!c.dates.length) return '<p class="small">Chưa có đường cong S.</p>';
+    const W = 240, H = 48, n = c.dates.length;
+    const x = i => n <= 1 ? 0 : i / (n - 1) * W;
+    const y = v => H - 2 - v * (H - 4);
+    const actual = c.dates.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(d.actual).toFixed(1)}`).join(' ');
+    const planPath = c.dates.filter(d => d.planned != null).length > 1
+      ? c.dates.map((d, i) => d.planned == null ? '' : `${i && c.dates[i - 1].planned != null ? 'L' : 'M'}${x(i).toFixed(1)},${y(d.planned).toFixed(1)}`).filter(Boolean).join(' ') : '';
+    return `<svg class="spark-curve" viewBox="0 0 ${W} ${H}" role="img" aria-label="Đường cong S: thực tế ${pc(s.pct)}${c.dates[c.dates.length - 1].planned == null ? '' : `, kế hoạch ${pc(c.dates[c.dates.length - 1].planned)}`}">
+      ${planPath ? `<path d="${planPath}" fill="none" stroke="var(--color-plan)" stroke-width="1.5"/>` : ''}
+      <path d="${actual}" fill="none" stroke="var(--color-actual)" stroke-width="2"/></svg>
+      <p class="spark-caption">${c.start && c.deadline ? `Đường cong S, ${esc(fd(c.start))} đến ${esc(fd(c.deadline))}.` : 'Chưa đủ ngày khởi công và hạn để vẽ đường cong S.'}</p>`;
   }
 
-  function statusOf(s) {
-    if (s.pace.status === 'done') return { text: 'Hoàn thành', cls: 'tag tag--ok' };
-    if (s.pace.status === 'late') return { text: 'Chậm tiến độ', cls: 'tag tag--late' };
-    if (s.pace.status === 'no-deadline') return { text: 'Chưa có hạn', cls: 'tag tag--warn' };
-    const left = s.daysLeft;
-    return { text: left >= 0 ? `Còn ${left} ngày` : `Quá hạn ${Math.abs(left)} ngày`, cls: 'tag tag--ok' };
+  function statusOf(s, plan) {
+    const planned = plannedPercent(s.start, s.deadline, TODAY, plan);
+    const st = statusPace(s.pct, planned, thresholdOf(s.cfg));
+    return { ...st, planned };
+  }
+
+  function progressBar(done, total, pct, plan, tip) {
+    return `<div class="pbar pbar--tall" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}">
+      <span class="pbar__label">Thực tế</span><span class="pbar__num">${done}/${total} · ${pc(pct)}</span>
+      <span class="pbar__track"><i class="pbar__done" style="width:${total ? done / total * 100 : 0}%"></i>${plan == null ? '' : `<b class="pbar__plan" style="left:${Math.max(0, Math.min(100, plan * 100))}%"></b>`}</span>
+    </div>`;
   }
 
   function links(p, x) {
@@ -136,7 +163,7 @@
 
   function shell(x, status, body) {
     const p = x.project;
-    const late = !!(x.s && x.s.pace.status === 'late');
+    const late = !!(x.s && statusOf(x.s, x.s.plan).key === 'slow');
     return `<article class="project${late ? ' is-late' : ''}${x.placeholder ? ' is-placeholder' : ''}">
       <div class="project__head">
         <h2>${esc(nameOf(p))}</h2>
@@ -160,8 +187,7 @@
       return shell(x, '<span class="tag">Đang tải</span>',
         '<p>Đang đọc sổ tiến độ.</p>');
     }
-    const s = x.s, st = statusOf(s), latest = s.latest;
-    const pct = Math.min(100, s.pct * 100);
+    const s = x.s, st = statusOf(s, s.plan), latest = s.latest;
     const todayLine = !latest
       ? '<p class="project__today is-warn">Chưa có lần nhập nào.</p>'
       : latest.today
@@ -169,32 +195,39 @@
         : `<p class="project__today is-warn">Hôm nay chưa có lần nhập nào. Lần gần nhất ${esc(fd(latest.ngay))}, ${esc(latest.nguoi || 'Không tên')}.</p>`;
     const rt = reportForDate(x.reports || [], TODAY);
     const peopleLine = rt
-      ? `<p class="project__today">Nhân lực hôm nay: <b>${reportTotal(rt)}</b> người, báo cáo ${esc(fd(rt.ngay))}${rt.nguoi ? ', ' + esc(rt.nguoi) : ''}.</p>`
+      ? `<p class="project__today">Nhân lực hôm nay: <b>${reportTotal(rt)}</b> người.</p>`
       : '<p class="project__today is-warn">Hôm nay chưa có báo cáo ngày.</p>';
     const meta = `<dl class="meta">
       <div><dt>Hạn hoàn thành</dt><dd>${s.deadline ? '<span class="mono">' + esc(fd(s.deadline)) + '</span>' : 'Chưa có hạn'}</dd></div>
       <div><dt>Còn lại</dt><dd>${s.daysLeft == null ? 'chưa có hạn' : (s.daysLeft >= 0 ? '<span class="mono">' + s.daysLeft + '</span> ngày' : 'Quá <span class="mono">' + Math.abs(s.daysLeft) + '</span> ngày')}</dd></div>
       <div><dt>Cấu kiện thiết kế</dt><dd><span class="mono">${s.design.length}</span></dd></div>
-      <div><dt>Phát sinh</dt><dd><span class="mono">${s.extra.length}</span></dd></div>
       <div><dt>Đã xong bước</dt><dd><span class="mono">${s.doneSteps}/${s.totalSteps}</span></dd></div>
       <div><dt>Nghiệm thu</dt><dd><span class="mono">${s.accepted}</span>${s.bbnt.length ? ', BBNT ' + esc(s.bbnt.join(', ')) : ''}</dd></div>
     </dl>`;
+    const note = st.key === 'slow' && s.daysLeft > 0
+      ? `Cần ${rate(Math.max(0, s.totalSteps - s.doneSteps) / s.daysLeft)} bước/ngày để kịp hạn.`
+      : st.key === 'none' ? 'Chưa đủ ngày khởi công và hạn.' : `Kế hoạch hôm nay ${st.planned == null ? '—' : pc(st.planned)}.`;
     const body = `<div class="project__body">
       <div>
         <div class="project__pct">${pc(s.pct)}<small>hoàn thành</small></div>
-        <div class="progress" role="img" aria-label="Tiến độ ${pc(s.pct)}"><i style="width:${pct}%"></i></div>
-        <p class="small">${esc(paceLine(s))}</p>
+        ${progressBar(s.doneSteps, s.totalSteps, s.pct, st.planned, `${s.doneSteps}/${s.totalSteps} bước, ${pc(s.pct)}, kế hoạch ${st.planned == null ? 'chưa có' : pc(st.planned)}`)}
+        <p class="small">${esc(note)}</p>
       </div>
       ${meta}
-      <div>${dailyBars(s.daily14)}</div>
+      <div>${miniCurve(s, s.plan)}</div>
     </div>
     ${peopleLine}
     ${todayLine}`;
-    return shell(x, `<span class="${st.cls}">${st.text}</span>`, body);
+    return shell(x, `<span class="status-label status-label--${esc(st.key)}"><span class="status-label__icon">${esc(st.icon)}</span><span>${esc(st.text)}</span></span>`, body);
   }
 
-  const rank = x => x.error ? 4 : x.placeholder ? 3 : !x.s ? 5
-    : x.s.pace.status === 'late' ? 0 : x.s.pace.status === 'no-deadline' ? 1 : x.s.pace.status === 'done' ? 3 : 2;
+  const rank = x => {
+    if (x.error) return 6;
+    if (x.placeholder) return 5;
+    if (!x.s) return 7;
+    const key = statusOf(x.s, x.s.plan).key;
+    return { slow: 0, none: 1, ontime: 2, fast: 3, done: 4 }[key] ?? 8;
+  };
 
   function render() {
     const sorted = state.slice().sort((a, b) => rank(a) - rank(b) || nameOf(a.project).localeCompare(nameOf(b.project), 'vi'));
@@ -248,6 +281,7 @@
   };
 
   async function start() {
+    if (commonGuard()) return;
     try {
       const pj = await loadProjects();
       if (!pj.projects.length) throw new Error('projects.json chưa có công trình.');
@@ -257,8 +291,9 @@
         if (x.placeholder) return;
         try {
           const sheet = String(x.project.sheet).trim();
-          const [d, photos, reportTable] = await Promise.all([loadAll(sheet), loadPhotos(sheet), loadReportTable(sheet)]);
+          const [d, photos, reportTable, planTable] = await Promise.all([loadAll(sheet), loadPhotos(sheet), loadReportTable(sheet), loadPlan(sheet)]);
           x.s = summarize(d.items, d.log, d.cfg, TODAY);
+          x.s.plan = planData(planTable);
           x.s.warnings = d.warnings;
           x.photos = photos;
           x.reports = buildDailyReports(reportTable);

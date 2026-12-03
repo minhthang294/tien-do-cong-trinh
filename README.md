@@ -28,12 +28,19 @@ Thiếu hoặc sai `p` (và không có `sheet`) thì trang tự về `index.html
 - `script` dùng chung cho mọi công trình. Nếu để trống, form đọc tiếp khóa `Link Apps Script` trong tab `Cấu hình` (để PTSC chạy được ngay với bản đang deploy).
 - `slug` là phần sau `?p=`; không đổi sau khi đã chia sẻ link.
 - `sheet` là ID trong URL `.../spreadsheets/d/<ID>/edit`. Để trống khi chưa có Sheet.
+- `matBang` (tùy chọn) — hình học mặt bằng đúng tỷ lệ cho dashboard và form. Đơn vị mm, gốc là mép trái phân đoạn 1, X dọc cầu, Y từ mép trên xuống. `phanDoan` khai báo `x`, `dai`, `a0`; `hang` là Y các hàng; `bunke` khai báo `khoi` theo trục và `hang`. Công trình không có khóa này giữ cách vẽ theo dữ liệu như cũ.
+
+## Cache sau khi deploy
+
+GitHub Pages giữ file 10 phút, nên mọi trang dùng `?v=<phiên bản>` cho `styles.css` và `common.js`; `styles.css` cũng thêm `?v=` cho `tokens.css` và `base.css`. Phiên bản duy nhất nằm ở `APP_VERSION` trong `common.js`.
+
+Khi sửa CSS/JS: tăng `APP_VERSION` (ví dụ `2026-12-02-2`), thay cùng giá trị trong mọi URL `?v=` ở `index.html`, `du-an.html`, `nhap.html`, `bao-cao.html`, `anh.html` và hai `@import` của `styles.css`, rồi chạy `node test/cache.test.js`. Nếu trang mới mở mà thiếu hàm `common.js`, trang tự hiện “Trang vừa được cập nhật, đang tải lại…” và reload một lần; lần thứ hai vẫn thiếu thì yêu cầu tải lại, không báo lỗi chia sẻ Sheet.
 
 ## Cấu trúc Sheet chung
 
 Đọc **theo tên tiêu đề**, không theo vị trí; cột lạ được bỏ qua. Tên tab và các cột bắt buộc:
 
-- `Cấu hình` — `Khóa | Giá trị`: `Tên công trình`, `Mô tả`, `Ngày khởi công`, `Hạn hoàn thành`, `Cho phép form ghi` (`Có` mới cho ghi). `Link Apps Script` và `Mốc thống kê` là tùy chọn. `Mốc thống kê` viết `Loại: bước; Loại: bước` (ví dụ `Cọc: Đổ vữa; Dầm: Sơn UV`); thiếu khóa thì dashboard lấy bước đầu và bước cuối phổ biến nhất của mỗi `Loại`.
+- `Cấu hình` — `Khóa | Giá trị`: `Tên công trình`, `Mô tả`, `Ngày khởi công`, `Hạn hoàn thành`, `Cho phép form ghi` (`Có` mới cho ghi). Tùy chọn: `Link Apps Script`, `Mốc thống kê`, `Ngưỡng đúng tiến độ` (mặc định 3 điểm), và `Khởi công <tên khu vực>` (ví dụ `Khởi công Phân đoạn 2` = `2026-11-19`). `Mốc thống kê` viết `Loại: bước; Loại: bước` (ví dụ `Cọc: Đổ vữa; Dầm: Sơn UV`); thiếu khóa thì dashboard lấy bước đầu và bước cuối phổ biến nhất của mỗi `Loại`.
 - `Công tác` — `Nhóm | Thứ tự | Công tác`: chuỗi bước theo từng nhóm. Không hard-code công tác trong code.
 - `Danh mục` — bắt buộc `Mã | Loại | Nhóm`. Tùy chọn: `Khu vực` **hoặc** `Phân đoạn` (coi là cùng nghĩa; số `1` hiển thị “Phân đoạn 1”), `Mũi`, `Vị trí`, `Nguồn` (`Thiết kế` / `Phát sinh`), `t (cm)`, `Phân loại`, `Ghi chú`.
   - Tiến độ % chỉ tính mục `Nguồn` không phải phát sinh. Phát sinh tổng hợp riêng.
@@ -45,7 +52,7 @@ Thiếu hoặc sai `p` (và không có `sheet`) thì trang tự về `index.html
   - Ngày bắt đầu / ngày xong từng công tác lấy từ `Đang làm` / `Xong` như DAP.
 - `Ảnh` — `Ngày | Link ảnh | File ID | Người tải | Ghi chú | ID lần tải | Thời điểm tải | Hủy`. Ảnh có `Hủy = Đã hủy` bị bỏ qua khi xem. Tab do `setupSheet` tạo nếu chưa có.
 - `Báo cáo ngày` — `Ngày | CHT | Kỹ thuật | Lái xe | Bảo vệ | Công nhân | Việc khác | Dự kiến | Người nhập | ID lần nhập | Thời điểm nhập | Hủy`. Đọc theo tên cột; mọi cột số nằm giữa `Kỹ thuật` và `Việc khác` là một loại nhân lực. Một ngày có thể lưu nhiều lần; dashboard lấy bản mới nhất chưa hủy. `setupSheet` tạo tab nếu thiếu.
-- `Kế hoạch` — `Ngày | % kế hoạch lũy kế` (tùy chọn). Có tab thì % kế hoạch nội suy theo tab; không có thì nội suy tuyến tính từ `Ngày khởi công` đến `Hạn hoàn thành`. Thiếu cả hai mốc thì ghi “chưa có kế hoạch”, không đoán.
+- `Kế hoạch` — `Ngày | % kế hoạch lũy kế` (tùy chọn), hoặc thêm cột theo hạng mục: `Ngày | Cọc | Dầm | …`. Có tab thì % kế hoạch nội suy theo tab; cột hạng mục được dùng riêng cho hạng mục đó, thiếu cột thì nội suy chung. Không có tab thì nội suy tuyến tính từ `Ngày khởi công` đến `Hạn hoàn thành`. Thiếu cả hai mốc thì ghi “chưa có kế hoạch”, không đoán.
 - `Hạng mục thủ công` — `Hạng mục | % đã làm | Ngày | Người nhập | ID lần nhập | Thời điểm nhập | Hủy` (chỉ %, không có tiền). Danh sách tên lấy từ `Cấu hình` → `Hạng mục thủ công`, cách nhau bởi `;`.
 - `Khối lượng cấu kiện` (Sheet chi phí riêng, tùy chọn) — `Mã | Công tác | Khối lượng | Đơn vị | Nguồn`. Có dữ liệu cho một (Loại, Phân loại, Công tác) thì giá trị cấu kiện chia theo khối lượng thay vì chia đều.
 
@@ -156,11 +163,14 @@ node test/parser.test.js
 node test/common.test.js
 node test/map.test.js
 node test/report.test.js
+node test/status.test.js
+node test/charts.test.js
+node test/cache.test.js
 node test/estimate.test.js
 node test/apps-script.test.js
 ```
 
-Mọi test dùng số tiền giả, không đọc dữ liệu thật. `test/stats.test.js` kiểm tra mốc thống kê, tốc độ, phân loại, danh sách đang làm/chờ nghiệm thu và sản lượng theo ngày. `test/report.test.js` kiểm tra % kế hoạch, tổng hợp công việc, văn bản Zalo, nhân lực theo tên cột và giá trị đã làm (chia đều, theo khối lượng, thủ công, bỏ phát sinh). `test/estimate.test.js` chạy tự kiểm tra của bộ chuyển dự toán và bộ chuyển PĐ1. `test/apps-script.test.js` dùng SpreadsheetApp, DriveApp, PropertiesService và CacheService giả, không ghi lên Google Sheet hay Drive thật; test này kiểm tra thêm `report`, `manualProgress`, `tienDoGiaTri`, `chiPhi` (mã đúng, mã sai, khóa sau 5 lần, không lộ tiền khi không có mã) và đối chiếu kết quả với `common.js`. `test/common.test.js` kiểm tra hàm nhóm ảnh theo ngày, dòng `CHUYEN-` và tổng hợp theo khu vực.
+Mọi test dùng số tiền giả, không đọc dữ liệu thật. `test/stats.test.js` kiểm tra mốc thống kê, tốc độ, phân loại, danh sách đang làm/chờ nghiệm thu và sản lượng theo ngày. `test/report.test.js` kiểm tra % kế hoạch, tổng hợp công việc, văn bản Zalo, nhân lực theo tên cột và giá trị đã làm (chia đều, theo khối lượng, thủ công, bỏ phát sinh). `test/status.test.js` kiểm tra nhãn nhanh/đúng/chậm, ngưỡng ±3 và kế hoạch theo hạng mục/khu vực. `test/charts.test.js` kiểm tra dữ liệu đường cong S, sản lượng ngày × công tác và nhân lực theo ngày. `test/cache.test.js` kiểm tra mọi trang dùng cùng `?v=APP_VERSION`. `test/estimate.test.js` chạy tự kiểm tra của bộ chuyển dự toán và bộ chuyển PĐ1. `test/apps-script.test.js` dùng SpreadsheetApp, DriveApp, PropertiesService và CacheService giả, không ghi lên Google Sheet hay Drive thật; test này kiểm tra thêm `report`, `manualProgress`, `tienDoGiaTri`, `chiPhi` (mã đúng, mã sai, khóa sau 5 lần, không lộ tiền khi không có mã) và đối chiếu kết quả với `common.js`. `test/common.test.js` kiểm tra hàm nhóm ảnh theo ngày, dòng `CHUYEN-` và tổng hợp theo khu vực.
 
 ## Ghi chú
 

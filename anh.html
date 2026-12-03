@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=2026-12-02-1">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -73,7 +73,7 @@
   <button type="button" class="lb-nav next" id="lbNext" aria-label="Ảnh sau">Sau</button>
 </div>
 
-<script src="common.js"></script>
+<script src="common.js?v=2026-12-02-1"></script>
 <script>
 (function () {
   'use strict';
@@ -87,6 +87,19 @@
   const nameOf = p => p.ten || p.slug || 'Công trình';
 
   let CTX = null, ALL = [], VISIBLE = [], lbIndex = 0;
+  const REQUIRED_COMMON = ['loadProjects', 'resolveProject', 'pageHref', 'loadPhotos', 'groupPhotos', 'normalizeProjects'];
+  function commonGuard() {
+    if (!REQUIRED_COMMON.some(n => typeof window[n] !== 'function')) return false;
+    let seen = false, canStore = true;
+    try {
+      seen = sessionStorage.getItem('cache-reload:' + location.pathname + location.search) === '1';
+      if (!seen) sessionStorage.setItem('cache-reload:' + location.pathname + location.search, '1');
+    } catch (e) { canStore = false; }
+    setBadge('Trang vừa được cập nhật, đang tải lại…', false);
+    if (!seen && canStore) { setTimeout(() => location.reload(), 80); return true; }
+    setBadge('Trang vừa được cập nhật. Hãy tải lại trang.', true);
+    return true;
+  }
 
   function setBadge(text, warn) {
     $('badge').textContent = text;
@@ -165,6 +178,7 @@
   });
 
   async function start() {
+    if (commonGuard()) return;
     try {
       const pj = await loadProjects();
       const project = resolveProject(pj.projects, location.search);

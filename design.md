@@ -18,6 +18,8 @@ The locked system. Every Hallmark run reads this first and pages share it. Chang
   --color-alert: oklch(45% 0.19 28);  --color-alert-soft: oklch(94% 0.035 30);
   --font-display: "Chakra Petch", ui-sans-serif, sans-serif;  --font-body: "IBM Plex Sans", ui-sans-serif, sans-serif;
   --font-outlier: "IBM Plex Mono", ui-monospace, monospace;
+  --step-1..7: blue sequential;  --cat-1..8: categorical identity;
+  --status-good/warning/serious/critical: fixed status;
   --radius-card: 0;  --radius-pill: 0;  --rule-hair: 1px;  --shadow-card: none;
 }
 ```
@@ -26,6 +28,15 @@ The spacing scale, the type scale, the easings and the durations are the scaffol
 ## Controls
 - Primary: ink fill · square · 44 to 48px; the page's one filled action.
 - Secondary: 1px ink or rule outline · square · same height; quiet links for navigation.
+
+## Data viz (vòng 2)
+- Forms: đường cong S, thanh tiến độ, thanh ngang xếp chồng, cột xếp chồng 14 ngày, sparkline. SVG tự vẽ, không thư viện.
+- Sequential for work steps: `--step-1` light to `--step-7` dark, one blue hue. Same ramp for dashboard, map and classification.
+- Categorical for identity: `--cat-1..8` for manpower types, areas and actual/plan; actual uses `--color-actual`, plan `--color-plan`. The eight slots pass adjacent CVD and normal-vision checks on the paper surface; four light slots need direct labels or a table view, which every chart ships.
+- Status is fixed: `--status-good`, `--status-warning`, `--status-serious`, `--status-critical`. Every status carries a text symbol (▲ ● ▼ ✓) and a label; colour never carries the meaning alone.
+- Threshold: `Cấu hình` → `Ngưỡng đúng tiến độ` (default 3 points). Fast > +3, on time ±3, slow < −3. 100% reads "Hoàn thành".
+- Plan: whole project linearly from `Ngày khởi công` to `Hạn hoàn thành`; an area may start later from `Khởi công <tên khu vực>`; a category uses its column in `Kế hoạch` when present.
+- Validation: `validate_palette.js` on `--cat-1..8` light/paper surface: PASS (CVD 11.8, normal 20.5, contrast relief via labels/table); `--step-1..7 --ordinal`: PASS (light end 2.28:1, gaps ≥ 0.06).
 
 ## Motion
 - Character: still. Colour and press only; no reveal, no loop; under reduced motion everything ends at once.

@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=2026-12-02-1">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -68,7 +68,7 @@
   </div>
 </main>
 
-<script src="common.js"></script>
+<script src="common.js?v=2026-12-02-1"></script>
 <script>
 (function () {
   'use strict';
@@ -76,7 +76,24 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TODAY = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
   const fd = s => s ? String(s).split('-').reverse().join('/') : '';
+  const pc = p => p > 0 && p < .01 ? '<1%' : Math.floor(p * 100 + 1e-9) + '%';
   let CTX = null, SHEET = '', API = '', DATA = null, REPORTS = [], PHOTOS = [], REPORT = null;
+  const REQUIRED_COMMON = ['loadProjects', 'resolveProject', 'pageHref', 'loadAll', 'loadPhotos', 'buildDailyReports', 'latestReport', 'reportPeople', 'dailyWorkSummary', 'parseLines', 'buildZaloText'];
+  function commonGuard() {
+    if (!REQUIRED_COMMON.some(n => typeof window[n] !== 'function')) return false;
+    let seen = false, canStore = true;
+    try {
+      seen = sessionStorage.getItem('cache-reload:' + location.pathname + location.search) === '1';
+      if (!seen) sessionStorage.setItem('cache-reload:' + location.pathname + location.search, '1');
+    } catch (e) { canStore = false; }
+    $('badge').textContent = 'Trang vừa được cập nhật, đang tải lại…';
+    $('badge').className = 'tag';
+    if (!seen && canStore) { setTimeout(() => location.reload(), 80); return true; }
+    $('loadState').hidden = true;
+    $('loadErr').hidden = false;
+    $('loadErr').textContent = 'Trang vừa được cập nhật. Hãy tải lại trang.';
+    return true;
+  }
 
   function say(text, kind) {
     const el = $('reportStatus');
@@ -117,6 +134,33 @@
     return items.map(x => `<div class="report-line">${esc(typeof x === 'string' ? x : x.text)}</div>`).join('');
   }
 
+  function workHtml(items) {
+    if (!items.length) return '<p class="empty">Chưa có công tác nào trong Nhật ký ngày này.</p>';
+    return items.map(x => `<div class="report-line"><div>${esc(x.text)}</div>
+      <div class="work-progress"><span class="pbar__label">Đã xong</span><span class="work-progress__pct">${x.done}/${x.total} · ${pc(x.pct)}</span>
+        <span class="pbar__track"><i class="pbar__done" style="width:${x.total ? x.done / x.total * 100 : 0}%"></i><i class="pbar__doing" style="width:${x.total ? x.doing / x.total * 100 : 0}%"></i></span></div></div>`).join('');
+  }
+
+  function dayPeopleChart(report) {
+    if (!report) return '';
+    const people = reportPeople(report).filter(p => p.count > 0);
+    if (!people.length) return '<p class="chart__empty">Ngày này chưa ghi nhân lực.</p>';
+    const W = 640, H = 150, pad = { l: 26, r: 10, t: 12, b: 34 };
+    const max = Math.max(1, ...people.map(p => p.count));
+    const band = (W - pad.l - pad.r) / people.length;
+    const barW = Math.min(28, band * 0.56);
+    const y = v => pad.t + (1 - v / max) * (H - pad.t - pad.b);
+    const parts = [];
+    people.forEach((p, i) => {
+      const x = pad.l + band * i + band / 2;
+      const h = Math.max(0, y(0) - y(p.count));
+      parts.push(`<g><title>${esc(p.label)}: ${p.count}</title><rect x="${x - barW / 2}" y="${y(p.count)}" width="${barW}" height="${h}" fill="var(--cat-${i % 8 + 1})"/>`);
+      parts.push(`<text class="viz-value" x="${x}" y="${y(p.count) - 5}" text-anchor="middle">${p.count}</text>`);
+      parts.push(`<text class="viz-axis" x="${x}" y="${H - pad.b + 16}" text-anchor="middle">${esc(p.label)}</text></g>`);
+    });
+    return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Nhân lực ngày ${esc(fd(report.ngay))}">${parts.join('')}</svg></div>`;
+  }
+
   function render() {
     const ngay = $('date').value || TODAY;
     REPORT = reportForDate(REPORTS, ngay);
@@ -134,9 +178,9 @@
         }).join('')}</div>`
       : '<p class="empty">Ngày này chưa có ảnh.</p>';
     $('reportBody').innerHTML = `
-      <div class="report-block"><h3>Nhân lực</h3>${peopleHtml(REPORT)}</div>
+      <div class="report-block"><h3>Nhân lực</h3>${peopleHtml(REPORT)}${dayPeopleChart(REPORT)}</div>
       <div class="report-block"><h3>Công việc thực hiện</h3>
-        ${linesHtml(work, 'Chưa có công tác nào trong Nhật ký ngày này.')}
+        ${workHtml(work)}
         ${other.length ? `<p class="small">Việc khác</p>${linesHtml(other, '')}` : ''}
       </div>
       <div class="report-block"><h3>Dự kiến ngày mai</h3>${linesHtml(plan, 'Chưa có dự kiến trong báo cáo.')}</div>
@@ -169,6 +213,7 @@
   }
 
   async function start() {
+    if (commonGuard()) return;
     try {
       const pj = await loadProjects();
       const project = resolveProject(pj.projects, location.search);

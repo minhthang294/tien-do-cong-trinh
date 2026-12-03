@@ -18,8 +18,20 @@
   --color-warn: oklch(42% 0.10 75); --color-warn-soft: oklch(94% 0.04 85);
   --color-error-soft: oklch(94% 0.035 27); --color-success-soft: oklch(94% 0.03 155);
   --color-none: oklch(90% 0.008 245);
-  --step-1: oklch(88% 0.04 248); --step-2: oklch(80% 0.07 250); --step-3: oklch(72% 0.09 252);
-  --step-4: oklch(63% 0.11 254); --step-5: oklch(54% 0.12 255); --step-6: oklch(45% 0.11 256); --step-7: oklch(34% 0.09 258);
+  /* Data viz, Blueprint extension. Sequential one-hue blue, ordinal-validated on the paper surface. */
+  --step-1: #6aabf1; --step-2: #3a8ee3; --step-3: #2370cd; --step-4: #1757ac;
+  --step-5: #0e4288; --step-6: #062a55; --step-7: #031a38;
+  /* Categorical identity: manpower types, areas, actual/plan. Validated adjacent on the paper surface. */
+  --cat-1: #257de0; --cat-2: #f47230; --cat-3: #00b894; --cat-4: #f2a600;
+  --cat-5: #ee7fac; --cat-6: #008a17; --cat-7: #6a4ce2; --cat-8: #ec4647;
+  --color-actual: var(--cat-1); --color-plan: var(--cat-2);
+  --color-area-1: var(--cat-1); --color-area-2: var(--cat-2); --color-area-3: var(--cat-3); --color-area-4: var(--cat-4);
+  /* Status is fixed and always paired with a text symbol or label. */
+  --status-good: #0aac23; --status-warning: #fbb315; --status-serious: #f18a59; --status-critical: #dc3c3d;
+  --status-good-soft: color-mix(in oklab, var(--status-good) 12%, var(--color-paper));
+  --status-warning-soft: color-mix(in oklab, var(--status-warning) 16%, var(--color-paper));
+  --status-serious-soft: color-mix(in oklab, var(--status-serious) 14%, var(--color-paper));
+  --status-critical-soft: color-mix(in oklab, var(--status-critical) 12%, var(--color-paper));
   --heat-1: oklch(92% 0.025 248); --heat-2: oklch(83% 0.06 250); --heat-3: oklch(69% 0.09 252); --heat-4: oklch(52% 0.12 255);
   --color-scrim: oklch(20% 0.02 256 / 0.94);
   --font-display: "Chakra Petch", ui-sans-serif, sans-serif; --font-body: "IBM Plex Sans", ui-sans-serif, sans-serif;

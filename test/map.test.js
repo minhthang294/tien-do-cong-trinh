@@ -1,6 +1,8 @@
 // Test vị trí sơ đồ và bố cục theo khu vực. Chạy: node test/map.test.js
 const assert = require('node:assert/strict');
-const { parsePosition, positionPd, positionMui, layoutMap } = require('../common.js');
+const { parsePosition, positionPd, positionMui, layoutMap, matBangPile, matBangBeam, sitePlanGeometry } = require('../common.js');
+const projects = require('../projects.json');
+const DAP_MAT_BANG = projects.projects.find(x => x.slug === 'dap').matBang;
 
 let passed = 0;
 function test(name, fn) {
@@ -103,6 +105,51 @@ test('dầm nối đúng hai đầu trong lưới hàng/trục', () => {
   assert.equal(h1.r2, 'B'); assert.equal(h1.c2, 33);
   const h2 = b1.beams.find(x => x.item.ma === 'H2');
   assert.equal(h2.c1, 31); assert.equal(h2.c2, 33);
+});
+
+test('mặt bằng đúng bản vẽ: cọc I/F hai bên trục, K/H/G trên trục', () => {
+  const xy = (row, axis) => matBangPile(DAP_MAT_BANG, row, axis);
+  assert.deepEqual([xy('I', 57).x, xy('I', 57).y], [63850, 2750]);
+  assert.deepEqual([xy('I', 67).x, xy('I', 69).x], [76650, 77850]);
+  assert.deepEqual([xy('H', 53).x, xy('H', 59).x], [59750, 66750]);
+  assert.deepEqual([xy('G', 83).x, xy('G', 83).y], [94750, 9750]);
+  assert.deepEqual([xy('F', 64).x, xy('F', 73).x, xy('F', 75).x, xy('F', 76).x], [73150, 83650, 84850, 87150]);
+  assert.equal(xy('K', 50).x, 56250);
+});
+
+test('mặt bằng: bunke A153/E155, khối 150–152 vắt ranh PĐ1/PĐ2', () => {
+  const a = matBangPile(DAP_MAT_BANG, 'A', 153);
+  const e = matBangPile(DAP_MAT_BANG, 'E', 155);
+  assert.deepEqual([a.x, a.y, a.corner], [72950, 24000, true]);
+  assert.deepEqual([e.x, e.y, e.corner], [78950, 15000, true]);
+  assert.ok(a.x > 55000 - 6700);
+  const block = DAP_MAT_BANG.bunke.khoi.find(x => x.truc[0] === 150);
+  assert.ok(block.x < 55000 && block.x + DAP_MAT_BANG.bunke.rong > 55000);
+  assert.ok(matBangPile(DAP_MAT_BANG, 'A', 150).x < 55000);
+  assert.ok(matBangPile(DAP_MAT_BANG, 'A', 152).x > 55000);
+});
+
+test('mặt bằng: dầm F-79-84 đúng hai đầu', () => {
+  const b = matBangBeam(DAP_MAT_BANG, 'F', 79, 'F', 84);
+  assert.deepEqual([b.x1, b.y1, b.x2, b.y2], [90650, 13250, 95350, 13250]);
+});
+
+test('sitePlanGeometry: có lưới cọc không sửa, cọc thật và dầm', () => {
+  const items = [
+    { ma: 'A153', loai: 'Cọc', vt: 'A-153' },
+    { ma: 'E155', loai: 'Cọc', vt: 'E-155' },
+    { ma: 'F-79-84', loai: 'Dầm', vt: 'F-79-84' },
+  ];
+  const plan = sitePlanGeometry(DAP_MAT_BANG, items);
+  assert.equal(plan.width, 165000);
+  assert.ok(plan.grid.length > 200);
+  assert.equal(plan.grid.filter(x => x.row === 'I').length, 3 * 16 * 2);
+  assert.equal(plan.grid.filter(x => x.row === 'F').length, 3 * 16 * 2);
+  assert.equal(plan.piles.find(x => x.item.ma === 'A153').x, 72950);
+  assert.equal(plan.piles.find(x => x.item.ma === 'E155').y, 15000);
+  const beam = plan.beams.find(x => x.item.ma === 'F-79-84');
+  assert.deepEqual([beam.x1, beam.x2], [90650, 95350]);
+  assert.equal(plan.unplaced.length, 0);
 });
 
 console.log(`\n${passed} test xong.`);

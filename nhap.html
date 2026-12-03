@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=2026-12-02-1">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -301,7 +301,7 @@
 
 <footer class="wrap footer"><div class="footer__in"><a id="dashLink2" href="index.html">Mở bảng tiến độ đầy đủ</a></div></footer>
 
-<script src="common.js"></script>
+<script src="common.js?v=2026-12-02-1"></script>
 <script>
 (function () {
   'use strict';
@@ -316,6 +316,21 @@
   let PHOTOS = [], photoState = new Map(), uploadingPhotos = false, photoMem = [];
   let REPORT_TABLE = null, REPORTS = [], REPORT_TYPES = [], MANUAL_NAMES = [], REPORT_WORK = [], GALLERY = null;
   let MANUAL_TABLE = null, MANUAL_LATEST = new Map();
+  const REQUIRED_COMMON = ['loadProjects', 'resolveProject', 'pageHref', 'loadAll', 'progressState', 'buildDailyReports', 'latestReport', 'reportTypes', 'dailyWorkSummary', 'buildZaloText', 'parseMessage', 'parsePosition', 'sitePlanGeometry', 'matBangPile', 'matBangBeam', 'layoutMap', 'latestManualProgress', 'buildManualProgress'];
+  function commonGuard() {
+    if (!REQUIRED_COMMON.some(n => typeof window[n] !== 'function')) return false;
+    let seen = false, canStore = true;
+    try {
+      seen = sessionStorage.getItem('cache-reload:' + location.pathname + location.search) === '1';
+      if (!seen) sessionStorage.setItem('cache-reload:' + location.pathname + location.search, '1');
+    } catch (e) { canStore = false; }
+    $('projectName').textContent = 'Trang vừa được cập nhật, đang tải lại…';
+    if (!seen && canStore) { setTimeout(() => location.reload(), 80); return true; }
+    $('loadErr').textContent = 'Trang vừa được cập nhật. Hãy tải lại trang.';
+    $('loadErr').classList.remove('hidden');
+    return true;
+  }
+
   const mapSel = new Set();
   const ttOverride = new Map();
   const removed = new Set();
@@ -849,7 +864,11 @@
     if (!ts.includes(mapLoai)) mapLoai = ts[0] || '';
     const steps = typeSteps(mapLoai);
     if (!steps.includes(mapCt)) mapCt = steps[0] || '';
-    if (!mapSeg || !mapBlocks().some(b => b.khu === mapSeg)) mapSeg = (mapBlocks()[0] || {}).khu || '';
+    if (CTX && CTX.matBang) {
+      const segs = CTX.matBang.phanDoan || [];
+      if (!mapSeg || !['all', '0', '1', '2'].includes(mapSeg)) mapSeg = segs.length > 1 ? '1' : 'all';
+      if (mapSeg !== 'all' && +mapSeg >= segs.length) mapSeg = '0';
+    } else if (!mapSeg || !mapBlocks().some(b => b.khu === mapSeg)) mapSeg = (mapBlocks()[0] || {}).khu || '';
     renderLoaiBtns(); renderStageBtns(); renderSegTabs();
   }
 
@@ -867,6 +886,21 @@
   }
 
   function renderSegTabs() {
+    if (CTX && CTX.matBang) {
+      const segs = CTX.matBang.phanDoan || [];
+      $('segTabs').classList.add('site-tabs');
+      $('segTabs').innerHTML = `<button type="button" data-khu="all" class="${mapSeg === 'all' ? 'on' : ''}">Toàn cảnh</button>` +
+        segs.map((s, i) => `<button type="button" data-khu="${i}" class="${mapSeg === String(i) ? 'on' : ''}">${esc(s.ten)}</button>`).join('');
+      $('segTabs').querySelectorAll('button').forEach(b => {
+        b.onclick = () => {
+          mapSeg = b.dataset.khu;
+          $('segTabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+          renderDiagram();
+        };
+      });
+      return;
+    }
+    $('segTabs').classList.remove('site-tabs');
     const blocks = mapBlocks();
     if (!blocks.length) { $('segTabs').innerHTML = ''; return; }
     $('segTabs').innerHTML = blocks.map(b =>
@@ -930,10 +964,96 @@
 
   function renderDiagram() {
     if (mode !== 'map') return;
+    if (CTX && CTX.matBang) { renderSiteDiagram(); return; }
     const wide = window.matchMedia('(min-width:768px)').matches;
     const all = mapBlocks();
     const blocks = (wide || !mapSeg) ? all : all.filter(b => b.khu === mapSeg);
     renderGenericMap(blocks);
+  }
+
+  function renderSiteDiagram() {
+    const plan = sitePlanGeometry(CTX.matBang, ITEMS.filter(it => it.loai === mapLoai));
+    if (!plan || (!plan.piles.length && !plan.beams.length && !plan.unplaced.length)) {
+      $('diagram').innerHTML = `<p class="small">Chưa có cấu kiện loại này trong mặt bằng.</p>`;
+      return;
+    }
+    const segs = plan.segments || [];
+    const segIndex = mapSeg === 'all' ? -1 : Math.max(0, Math.min(segs.length - 1, +mapSeg));
+    const view = segIndex < 0
+      ? { x: -1500, y: -1800, w: plan.width + 3000, h: plan.height + 3600 }
+      : { x: segs[segIndex].x - 1500, y: -1800, w: segs[segIndex].dai + 3000, h: plan.height + 3600 };
+    const parts = [];
+    const mainRows = plan.rows;
+    segs.forEach(s => {
+      parts.push(`<line class="m-rule" x1="${s.x}" x2="${s.x + s.dai}" y1="0" y2="0" stroke="var(--color-ink)" stroke-width="160"/>`);
+      parts.push(`<line class="m-rule" x1="${s.x}" x2="${s.x + s.dai}" y1="14000" y2="14000" stroke="var(--color-ink)" stroke-width="160"/>`);
+      parts.push(`<text x="${s.x + 800}" y="-650" class="site-title">${esc(s.ten)}</text>`);
+      for (let k = 0; k < 16; k++) {
+        const axis = s.a0 + 1 + 3 * k;
+        const x = s.x + (CTX.matBang.cot == null ? 1250 : CTX.matBang.cot) + (CTX.matBang.buoc == null ? 3500 : CTX.matBang.buoc) * k;
+        parts.push(`<line class="m-grid" x1="${x}" x2="${x}" y1="0" y2="14000"/>`);
+        parts.push(`<text x="${x}" y="14700" text-anchor="middle" class="site-axis">${axis}</text>`);
+      }
+    });
+    Object.entries(mainRows).forEach(([row, y]) => {
+      parts.push(`<text x="-250" y="${y + 300}" text-anchor="end" class="site-row">${esc(row)}</text>`);
+    });
+    const b = CTX.matBang.bunke || {};
+    (b.khoi || []).forEach(block => {
+      const x1 = block.x, x2 = block.x + (b.rong == null ? 6700 : b.rong);
+      parts.push(`<rect x="${x1}" y="14300" width="${x2 - x1}" height="${24000 - 14300}" fill="none" stroke="var(--color-rule)" stroke-width="100"/>`);
+      parts.push(`<text x="${(x1 + x2) / 2}" y="25700" text-anchor="middle" class="site-axis">${block.truc[0]}–${block.truc[block.truc.length - 1]}</text>`);
+    });
+    plan.grid.forEach(g => parts.push(`<rect x="${g.x - 300}" y="${g.y - 300}" width="600" height="600" fill="var(--color-paper-3)" stroke="var(--color-rule)" stroke-width="80"/>`));
+    plan.beams.forEach(beam => {
+      const it = beam.item, sel = mapSel.has(it.ma), locked = lockedPd1(it), idx = taskIdx(it, mapCt);
+      const dim = idx < 0 || eligibility(it, idx) !== 'ok';
+      const [fill] = fillOf(it);
+      const op = sel ? 1 : locked ? .3 : dim ? .45 : 1;
+      parts.push(`<g data-ma="${esc(it.ma)}" opacity="${op}"><title>${esc(infoText(it))}${idx < 0 ? ', công tác không thuộc nhóm' : ''}${locked ? ', đã hoàn thành (Phân đoạn 1), không nhập lại' : ''}</title>
+        <line x1="${beam.x1}" y1="${beam.y1}" x2="${beam.x2}" y2="${beam.y2}" stroke="var(--color-paper)" stroke-width="1100" stroke-linecap="round"/>
+        <line x1="${beam.x1}" y1="${beam.y1}" x2="${beam.x2}" y2="${beam.y2}" style="stroke:${sel ? 'var(--color-alert)' : fill}" stroke-width="${sel ? 1000 : 700}" stroke-linecap="round"/></g>`);
+    });
+    const byRow = new Map();
+    plan.piles.forEach(p => {
+      if (!byRow.has(p.row)) byRow.set(p.row, []);
+      byRow.get(p.row).push(p);
+    });
+    const labelSide = new Map();
+    byRow.forEach(list => {
+      list.sort((a, c) => a.x - c.x);
+      const bunkeRow = list[0] && String(list[0].row) === String(list[0].row).toLowerCase();
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i], next = list[i + 1];
+        if (!bunkeRow && next && next.x - p.x < 1500) {
+          labelSide.set(p, 'above');
+          labelSide.set(next, p.row === 'F' ? 'far-above' : 'below');
+          i++;
+        } else labelSide.set(p, 'above');
+      }
+    });
+    plan.piles.forEach(p => {
+      const it = p.item, sel = mapSel.has(it.ma), locked = lockedPd1(it), idx = taskIdx(it, mapCt);
+      const dim = idx < 0 || eligibility(it, idx) !== 'ok';
+      const op = sel ? 1 : locked ? .3 : dim ? .45 : 1;
+      const [fill, tc] = fillOf(it);
+      const corner = p.corner || (p.block === 'chinh' && ['a', 'e'].includes(p.row));
+      const shape = corner
+        ? `<rect x="${p.x - 430}" y="${p.y - 430}" width="860" height="860" transform="rotate(45 ${p.x} ${p.y})" style="fill:${fill};stroke:${sel ? 'var(--color-alert)' : 'var(--color-paper)'}" stroke-width="${sel ? 260 : 160}"/>`
+        : `<rect x="${p.x - 430}" y="${p.y - 430}" width="860" height="860" style="fill:${fill};stroke:${sel ? 'var(--color-alert)' : 'var(--color-paper)'}" stroke-width="${sel ? 260 : 160}"/>`;
+      const side = labelSide.get(p) || 'above';
+      const ly = side === 'far-above' ? p.y - 2100 : side === 'above' ? p.y - 700 : p.y + 1550;
+      parts.push(`<g data-ma="${esc(it.ma)}" opacity="${op}"><title>${esc(infoText(it))}${idx < 0 ? ', công tác không thuộc nhóm' : ''}${locked ? ', đã hoàn thành (Phân đoạn 1), không nhập lại' : ''}</title>${shape}
+        <text x="${p.x}" y="${ly}" text-anchor="middle" class="site-code" style="fill:${tc}">${esc(it.ma)}</text></g>`);
+    });
+    $('diagram').innerHTML = `<svg viewBox="${view.x} ${view.y} ${view.w} ${view.h}" role="img" aria-label="Mặt bằng đúng tỷ lệ">${parts.join('')}</svg>`;
+    const unplaced = plan.unplaced.filter(x => x.loai === mapLoai);
+    if (unplaced.length) {
+      $('diagram').innerHTML += `<div class="pdtitle">Chưa có vị trí</div><div class="chips">${unplaced.map(it => {
+        const idx = taskIdx(it, mapCt), sel = mapSel.has(it.ma), locked = lockedPd1(it);
+        return `<button type="button" class="chip${sel ? ' on' : ''}${idx < 0 || locked ? ' dim' : ''}" data-ma="${esc(it.ma)}"${locked ? ' disabled title="Đã hoàn thành (Phân đoạn 1), không nhập lại"' : ''}>${esc(it.ma)}</button>`;
+      }).join('')}</div>`;
+    }
   }
 
   function renderGenericMap(blocks) {
@@ -1330,6 +1450,7 @@
   }
 
   async function boot() {
+    if (commonGuard()) return;
     try {
       const pj = await loadProjects();
       const project = resolveProject(pj.projects, location.search);

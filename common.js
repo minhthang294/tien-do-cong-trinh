@@ -2,6 +2,7 @@
 // Chạy được trong browser lẫn Node, không cần thư viện.
 
 const ALL = 'Hoàn thành toàn bộ';
+const APP_VERSION = '2026-12-02-1';
 
 const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -544,8 +545,9 @@ function stageBars(its) {
 }
 
 // Hạng mục (cùng nhóm với stageBars) có kịp hạn không, để xếp chậm lên trước.
-function groupPace(its, today, deadline) {
+function groupPace(its, today, deadline, cfg, plan) {
   const daysLeft = deadline && today ? daysBetween(today, deadline) : null;
+  const start = toIso(cfgGet(cfg || {}, 'Ngày khởi công')) || '';
   const sections = stageBars(its);
   return sections.map(sec => {
     const items = (its || []).filter(it => norm(it.loai) === norm(sec.loai)
@@ -553,10 +555,17 @@ function groupPace(its, today, deadline) {
     const remaining = items.reduce((s, it) => s + Math.max(0, it.steps.length - it.level), 0);
     const from = addDays(today, -6), to = today;
     const recent7 = items.reduce((s, it) => s + it.st.filter(x => !x.chuyen && x.xong >= from && x.xong <= to).length, 0);
-    return { ...sec, pace: paceOf(remaining, recent7, daysLeft) };
+    const pace = paceOf(remaining, recent7, daysLeft);
+    const planned = sec.source === 'Thiết kế' ? plannedForLoai(start, deadline, today, plan, sec.loai) : null;
+    return {
+      ...sec, pace,
+      status: statusPace(sec.pct, planned, thresholdOf(cfg || {})),
+      planned,
+    };
   }).sort((a, b) => {
     const rank = x => x.pace.status === 'late' ? 0 : x.pace.status === 'no-deadline' ? 1 : x.pace.status === 'on-track' ? 2 : 3;
-    return rank(a) - rank(b) || a.title.localeCompare(b.title, 'vi');
+    const stateRank = x => ({ slow: 0, none: 1, ontime: 2, fast: 3, done: 4 }[x.status && x.status.key] ?? 5);
+    return stateRank(a) - stateRank(b) || rank(a) - rank(b) || a.title.localeCompare(b.title, 'vi');
   });
 }
 
@@ -1071,6 +1080,7 @@ const nextDay = iso => iso ? addDays(iso, 1) : '';
 // Công việc thực hiện trong ngày, gom theo công tác, kèm mã.
 function dailyWorkSummary(items, log, date) {
   const byMa = new Map((items || []).map(it => [norm(it.ma), it]));
+  const state = progressState(items, log);
   const groups = new Map();
   (log || []).forEach(r => {
     if (r.ngay !== date) return;
@@ -1093,8 +1103,19 @@ function dailyWorkSummary(items, log, date) {
   return [...groups.values()].map(g => {
     const codes = [...g.codes].sort(naturalCode);
     const unit = [...g.loai.entries()].map(([loai, n]) => `${n} ${unitOf(loai)}`).join(', ');
+    let done = 0, doing = 0, total = 0;
+    codes.forEach(ma => {
+      const it = byMa.get(norm(ma)), s = state.get(norm(ma));
+      if (!it || !s) return;
+      const idx = stepIndex(it, g.ten);
+      if (idx < 0) return;
+      total++;
+      if (s.done.has(idx) || s.level > idx) done++;
+      else if (s.doing.has(idx)) doing++;
+    });
     return {
-      ten: g.ten, codes, count: codes.length,
+      ten: g.ten, codes, count: codes.length, done, doing, total,
+      pct: total ? done / total : 0,
       text: `${g.ten}: ${codes.join(', ')}${unit ? ` (${unit})` : ''}`,
     };
   }).sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
@@ -1147,26 +1168,67 @@ function planPoints(table) {
   }).filter(Boolean).sort((a, b) => a.ngay.localeCompare(b.ngay));
 }
 
+// Cột % trong tab Kế hoạch; đọc được cả 50 và 50%.
+function planColumnPoints(table, ngay, col) {
+  if (!table || ngay < 0 || col < 0) return [];
+  return (table.rows || []).map(r => {
+    const date = toIso(valueAt(r, ngay));
+    const raw = String(valueAt(r, col)).trim();
+    let p = Number(raw.replace('%', '').replace(',', '.'));
+    if (!date || raw === '' || !Number.isFinite(p)) return null;
+    if (raw.includes('%') || p > 1) p /= 100;
+    return { ngay: date, pct: Math.max(0, Math.min(1, p)) };
+  }).filter(Boolean).sort((a, b) => a.ngay.localeCompare(b.ngay));
+}
+function planColumns(table) {
+  const out = new Map();
+  if (!table || !table.headers) return out;
+  const h = headerMap(table.headers);
+  const ngay = pick(h, ['Ngày']);
+  if (ngay < 0) return out;
+  (table.headers || []).forEach((name, i) => {
+    if (i === ngay) return;
+    const key = norm(name);
+    if (!key || key === 'ngay') return;
+    const points = planColumnPoints(table, ngay, i);
+    if (points.length) out.set(key, points);
+  });
+  return out;
+}
+function planData(plan) {
+  if (!plan) return { points: [], columns: new Map() };
+  if (Array.isArray(plan)) return { points: plan, columns: new Map() };
+  if (plan.points && plan.columns) return plan;
+  return { points: planPoints(plan), columns: planColumns(plan) };
+}
+function percentAtPoints(points, today) {
+  if (!points.length) return null;
+  if (today <= points[0].ngay) return points[0].pct;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    if (today <= b.ngay) {
+      const span = daysBetween(a.ngay, b.ngay);
+      return span ? a.pct + (b.pct - a.pct) * daysBetween(a.ngay, today) / span : b.pct;
+    }
+  }
+  return points[points.length - 1].pct;
+}
 // % kế hoạch: theo tab Kế hoạch nếu có, không thì nội suy tuyến tính. Thiếu mốc thì null.
 function plannedPercent(start, deadline, today, plan) {
-  const points = Array.isArray(plan) ? plan : planPoints(plan);
-  if (points.length) {
-    if (today <= points[0].ngay) return points[0].pct;
-    for (let i = 1; i < points.length; i++) {
-      const a = points[i - 1], b = points[i];
-      if (today <= b.ngay) {
-        const span = daysBetween(a.ngay, b.ngay);
-        return span ? a.pct + (b.pct - a.pct) * daysBetween(a.ngay, today) / span : b.pct;
-      }
-    }
-    return points[points.length - 1].pct;
-  }
+  const points = planData(plan).points;
+  if (points.length) return percentAtPoints(points, today);
   const from = toIso(start) || start, to = toIso(deadline) || deadline;
   if (!from || !to) return null;
   if (today <= from) return 0;
   if (today >= to) return 1;
   const total = daysBetween(from, to);
   return total > 0 ? Math.max(0, Math.min(1, daysBetween(from, today) / total)) : 1;
+}
+function plannedForLoai(start, deadline, today, plan, loai) {
+  const data = planData(plan);
+  const key = [...data.columns.keys()].find(k => k === norm(loai));
+  if (key) return percentAtPoints(data.columns.get(key), today);
+  return plannedPercent(start, deadline, today, data);
 }
 
 // ---------- hạng mục thủ công, khối lượng cấu kiện ----------
@@ -1318,6 +1380,280 @@ function valueProgress(items, log, budget, opts) {
   return result;
 }
 
+// ---------- trạng thái nhanh / đúng / chậm và dữ liệu biểu đồ ----------
+const DEFAULT_THRESHOLD = 3;
+
+function thresholdOf(cfg) {
+  const raw = String(cfgGet(cfg || {}, 'Ngưỡng đúng tiến độ') || '').trim();
+  if (!raw) return DEFAULT_THRESHOLD;
+  const n = Number(raw.replace('%', '').replace(',', '.').replace(/[^0-9.-]/g, ''));
+  return Number.isFinite(n) && n >= 0 ? n : DEFAULT_THRESHOLD;
+}
+
+function pointText(n) {
+  return (Math.round(n * 10) / 10).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+// actual/planned là tỷ lệ 0..1; ngưỡng tính bằng điểm phần trăm.
+function statusPace(actual, planned, threshold) {
+  const th = threshold == null || !Number.isFinite(Number(threshold)) ? DEFAULT_THRESHOLD : Math.abs(Number(threshold));
+  if (actual == null || !Number.isFinite(Number(actual)) || planned == null || !Number.isFinite(Number(planned))) {
+    return { key: 'none', icon: '', label: 'Chưa có kế hoạch', text: 'Chưa có kế hoạch', delta: null };
+  }
+  const a = Number(actual), p = Number(planned);
+  const delta = (a - p) * 100;
+  if (a >= 1 - 1e-9) return { key: 'done', icon: '✓', label: 'Hoàn thành', text: 'Hoàn thành', delta };
+  if (delta > th + 1e-9) return { key: 'fast', icon: '▲', label: `▲ Nhanh ${pointText(delta)} điểm`, text: `Nhanh ${pointText(delta)} điểm`, delta };
+  if (delta < -th - 1e-9) return { key: 'slow', icon: '▼', label: `▼ Chậm ${pointText(Math.abs(delta))} điểm`, text: `Chậm ${pointText(Math.abs(delta))} điểm`, delta };
+  return { key: 'ontime', icon: '●', label: '● Đúng tiến độ', text: 'Đúng tiến độ', delta };
+}
+
+const statusOrder = { slow: 0, none: 1, ontime: 2, fast: 3, done: 4 };
+const planStart = cfg => toIso(cfgGet(cfg || {}, 'Ngày khởi công')) || '';
+const planDeadline = cfg => toIso(cfgGet(cfg || {}, 'Hạn hoàn thành')) || '';
+const stepTotals = list => (list || []).reduce((o, it) => {
+  const total = (it.steps || []).length;
+  const done = Math.max(0, Math.min(total, it.level || 0));
+  o.total += total; o.done += done; o.remaining += total - done;
+  return o;
+}, { total: 0, done: 0, remaining: 0 });
+
+function projectStatus(items, cfg, today, plan, actualPct) {
+  const design = (items || []).filter(it => !isExtra(it));
+  const o = stepTotals(design);
+  const actual = actualPct != null && Number.isFinite(Number(actualPct)) ? Number(actualPct) : (o.total ? o.done / o.total : 0);
+  const start = planStart(cfg), deadline = planDeadline(cfg);
+  const planned = plannedPercent(start, deadline, today, plan);
+  const daysLeft = deadline && today ? daysBetween(today, deadline) : null;
+  return {
+    actual, planned, daysLeft, remaining: o.remaining,
+    required: daysLeft > 0 ? o.remaining / daysLeft : null,
+    ...statusPace(actual, planned, thresholdOf(cfg)),
+  };
+}
+
+function loaiStatus(items, cfg, today, plan) {
+  const design = (items || []).filter(it => !isExtra(it));
+  const byLoai = new Map();
+  design.forEach(it => {
+    const key = it.loai || 'Khác';
+    if (!byLoai.has(key)) byLoai.set(key, []);
+    byLoai.get(key).push(it);
+  });
+  const start = planStart(cfg), deadline = planDeadline(cfg);
+  const daysLeft = deadline && today ? daysBetween(today, deadline) : null;
+  return [...byLoai.entries()].map(([loai, list]) => {
+    const o = stepTotals(list);
+    const actual = o.total ? o.done / o.total : 0;
+    const planned = plannedForLoai(start, deadline, today, plan, loai);
+    return {
+      loai, title: `${loai} thiết kế`, total: o.total, done: o.done, remaining: o.remaining,
+      pct: actual, planned, daysLeft, required: daysLeft > 0 ? o.remaining / daysLeft : null,
+      ...statusPace(actual, planned, thresholdOf(cfg)),
+    };
+  }).sort((a, b) => statusOrder[a.key] - statusOrder[b.key] || a.title.localeCompare(b.title, 'vi'));
+}
+
+function areaStart(cfg, label) {
+  const names = [label];
+  if (label === 'Cầu chính' || label === 'Phân đoạn 2 (Cầu chính)') names.push('Phân đoạn 2');
+  for (const name of names) {
+    const v = toIso(cfgGet(cfg || {}, 'Khởi công ' + name));
+    if (v) return v;
+  }
+  return planStart(cfg);
+}
+
+function areaStatus(items, cfg, today, plan) {
+  const design = (items || []).filter(it => !isExtra(it));
+  const deadline = planDeadline(cfg);
+  const daysLeft = deadline && today ? daysBetween(today, deadline) : null;
+  return areaSummary(design).map(a => {
+    const list = design.filter(it => (it.khuLabel || areaLabel(it.khu)) === a.label);
+    const o = stepTotals(list);
+    const actual = o.total ? o.done / o.total : a.pct;
+    const start = areaStart(cfg, a.label);
+    const planned = plannedPercent(start, deadline, today, plan);
+    const st = statusPace(actual, planned, thresholdOf(cfg));
+    return {
+      ...a, totalSteps: o.total, doneSteps: o.done, remaining: o.remaining, pct: actual,
+      planned, start, daysLeft, required: daysLeft > 0 ? o.remaining / daysLeft : null,
+      key: st.key, icon: st.icon, statusLabel: st.label, delta: st.delta,
+    };
+  }).sort((a, b) => statusOrder[a.key] - statusOrder[b.key] || areaRank(a.label) - areaRank(b.label) || a.label.localeCompare(b.label, 'vi'));
+}
+
+// Đường cong S lũy kế: ngày → tỷ lệ bước thiết kế đã xong, kèm kế hoạch cùng ngày.
+function sCurve(items, log, cfg, today, plan) {
+  const its = Array.isArray(log) ? derive(items, log) : (items || []);
+  const design = its.filter(it => !isExtra(it));
+  const start = planStart(cfg), deadline = planDeadline(cfg);
+  const total = design.reduce((s, it) => s + (it.steps || []).length, 0);
+  const doneBy = new Map();
+  design.forEach(it => it.st.forEach(s => {
+    if (s.done && s.xong) doneBy.set(s.xong, (doneBy.get(s.xong) || 0) + 1);
+  }));
+  let from = start, to = deadline;
+  if (!from || !to) {
+    const dates = [...doneBy.keys()].sort();
+    from = from || dates[0] || today;
+    to = to || today;
+  }
+  if (!from || !to || to < from) return { dates: [], start, deadline, total, done: 0 };
+  let span = daysBetween(from, to);
+  // shortcut: dự án nhiều năm vẫn vẽ được; giới hạn 800 điểm để SVG không quá nặng
+  if (span > 800) { to = addDays(from, 800); span = 800; }
+  let cum = 0;
+  doneBy.forEach((n, d) => { if (d < from) cum += n; });
+  const dates = [];
+  for (let i = 0; i <= span; i++) {
+    const date = addDays(from, i);
+    cum += doneBy.get(date) || 0;
+    dates.push({ date, actual: total ? cum / total : 0, planned: plannedPercent(start, deadline, date, plan) });
+  }
+  return { dates, start, deadline, total, done: cum };
+}
+
+const MANPOWER_ORDER = ['CHT', 'Kỹ thuật', 'Lái xe', 'Bảo vệ', 'Công nhân'];
+function manpowerByDay(reports, today, days) {
+  const n = days || 14;
+  const dates = Array.from({ length: n }, (_, i) => addDays(today, i - n + 1));
+  const labels = [];
+  (reports || []).forEach(r => reportPeople(r).forEach(p => {
+    if (!labels.some(x => norm(x) === norm(p.label))) labels.push(p.label);
+  }));
+  const rank = label => {
+    const i = MANPOWER_ORDER.findIndex(x => norm(x) === norm(label));
+    return i < 0 ? MANPOWER_ORDER.length : i;
+  };
+  labels.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'vi'));
+  const kept = labels.slice(0, 7);
+  const folded = labels.slice(7);
+  const series = kept.map(label => ({ label, counts: dates.map(() => 0) }));
+  if (folded.length) series.push({ label: 'Khác', counts: dates.map(() => 0) });
+  dates.forEach((date, di) => {
+    const report = reportForDate(reports, date);
+    if (!report) return;
+    reportPeople(report).forEach(p => {
+      const i = kept.findIndex(x => norm(x) === norm(p.label));
+      const row = i >= 0 ? series[i] : series[series.length - 1];
+      if (row && row.label === 'Khác' && i < 0) row.counts[di] += p.count;
+      else if (row) row.counts[di] += p.count;
+    });
+  });
+  const present = series.filter(s => s.counts.some(n => n > 0));
+  const max = Math.max(1, ...present.flatMap(s => s.counts));
+  return { dates, series: present, max, totalByDate: dates.map((_, i) => present.reduce((s, x) => s + x.counts[i], 0)) };
+}
+
+// ---------- mặt bằng đúng tỷ lệ ----------
+function matBangPile(matBang, row, axis) {
+  if (!matBang) return null;
+  const r = String(row == null ? '' : row).trim();
+  const a = Number(axis);
+  if (!r || !Number.isFinite(a)) return null;
+  const mainRows = matBang.hang || {};
+  const segs = matBang.phanDoan || [];
+  const seg = segs.find(s => a >= s.a0 && a <= s.a0 + 47);
+  if (Object.prototype.hasOwnProperty.call(mainRows, r.toUpperCase()) && seg) {
+    const m = a - seg.a0, k = Math.floor(m / 3), rem = ((m % 3) + 3) % 3;
+    const xAxis = seg.x + (matBang.cot == null ? 1250 : matBang.cot) + (matBang.buoc == null ? 3500 : matBang.buoc) * k;
+    const x = rem === 1 ? xAxis : rem === 0 ? xAxis - (matBang.lech == null ? 600 : matBang.lech) : xAxis + (matBang.lech == null ? 600 : matBang.lech);
+    return { x, y: mainRows[r.toUpperCase()], row: r.toUpperCase(), axis: a, kind: 'main', segment: seg.ten };
+  }
+  const b = matBang.bunke;
+  if (!b) return null;
+  const lower = r.toLowerCase();
+  const bunkeRows = b.hang || {};
+  if (!Object.prototype.hasOwnProperty.call(bunkeRows, lower)) return null;
+  if (seg) {
+    const m = a - seg.a0, k = Math.floor(m / 3);
+    const x = seg.x + (matBang.cot == null ? 1250 : matBang.cot) + (matBang.buoc == null ? 3500 : matBang.buoc) * k;
+    const chinh = b.chinh;
+    const corner = !!(chinh && chinh.truc && (lower === 'a' || lower === 'e')
+      && (a === chinh.truc[0] || a === chinh.truc[chinh.truc.length - 1]));
+    return { x, y: bunkeRows[lower], row: lower, axis: a, kind: 'bunke', segment: seg.ten, corner };
+  }
+  const blocks = b.khoi || [];
+  let block = blocks.find(x => (x.truc || []).includes(a));
+  let idx = block ? block.truc.indexOf(a) : -1;
+  if (!block && blocks.length) {
+    block = blocks.slice().sort((u, v) =>
+      Math.min(...(u.truc || [a]).map(t => Math.abs(t - a))) - Math.min(...(v.truc || [a]).map(t => Math.abs(t - a))))[0];
+    idx = a - block.truc[0];
+  }
+  if (!block) return null;
+  const x = block.x + (b.leTruc == null ? 350 : b.leTruc) + idx * (b.buocTruc == null ? 3000 : b.buocTruc);
+  const corner = (idx === 0 || idx === block.truc.length - 1) && (lower === 'a' || lower === 'e');
+  return { x, y: bunkeRows[lower], row: lower, axis: a, kind: 'bunke', block: block.truc.join('-'), corner };
+}
+function matBangBeam(matBang, r1, c1, r2, c2) {
+  const a = matBangPile(matBang, r1, c1), b = matBangPile(matBang, r2, c2);
+  return a && b ? { x1: a.x, y1: a.y, x2: b.x, y2: b.y } : null;
+}
+function sitePlanGeometry(matBang, items) {
+  if (!matBang) return null;
+  const list = items || [];
+  const mainRows = matBang.hang || {};
+  const b = matBang.bunke || {};
+  const bunkeRowsAll = b.hang || {};
+  const hasC = list.some(it => {
+    const p = parsePosition(it.vt);
+    return p && p.kind === 'pile' && String(p.row).toUpperCase() === 'C';
+  });
+  const bunkeRows = ['e', 'd', ...(hasC ? ['c'] : []), 'b', 'a'].filter(r => bunkeRowsAll[r] != null);
+  const grid = [];
+  (matBang.phanDoan || []).forEach(seg => {
+    for (let k = 0; k < 16; k++) {
+      const axis = seg.a0 + 1 + 3 * k;
+      const x = seg.x + (matBang.cot == null ? 1250 : matBang.cot) + (matBang.buoc == null ? 3500 : matBang.buoc) * k;
+      ['K', 'H', 'G'].forEach(row => grid.push({ x, y: mainRows[row], row, axis, kind: 'main' }));
+      ['I', 'F'].forEach(row => {
+        grid.push({ x: x - (matBang.lech == null ? 600 : matBang.lech), y: mainRows[row], row, axis, kind: 'main' });
+        grid.push({ x: x + (matBang.lech == null ? 600 : matBang.lech), y: mainRows[row], row, axis, kind: 'main' });
+      });
+    }
+  });
+  const chinh = b.chinh;
+  if (chinh && chinh.truc && chinh.hang) {
+    chinh.truc.forEach(axis => chinh.hang.forEach(row => {
+      const p = matBangPile(matBang, row, axis);
+      if (p) grid.push({ ...p, row, axis, kind: 'bunke', block: 'chinh' });
+    }));
+  }
+  (b.khoi || []).forEach(block => {
+    (block.truc || []).forEach(axis => bunkeRows.forEach(row => {
+      const p = matBangPile(matBang, row, axis);
+      if (p) grid.push({ ...p, row, axis, kind: 'bunke', block: block.truc.join('-') });
+    }));
+  });
+  const piles = [], beams = [], unplaced = [];
+  list.forEach(it => {
+    const p = parsePosition(it.vt);
+    if (!p) { unplaced.push(it); return; }
+    if (p.kind === 'pile') {
+      const xy = matBangPile(matBang, p.row, p.axis);
+      if (xy) piles.push({ item: it, ...xy });
+      else unplaced.push(it);
+    } else {
+      const beam = matBangBeam(matBang, p.r1, p.c1, p.r2, p.c2);
+      if (beam) beams.push({ item: it, ...beam });
+      else unplaced.push(it);
+    }
+  });
+  const last = (matBang.phanDoan || []).slice(-1)[0];
+  const width = Math.max(
+    last ? last.x + last.dai : 0,
+    ...(b.khoi || []).map(k => k.x + (b.rong == null ? 6700 : b.rong)),
+    0,
+  );
+  const height = Math.max(...Object.values(mainRows), ...Object.values(bunkeRowsAll), 14000) + 2500;
+  return {
+    width, height, segments: matBang.phanDoan || [], blocks: b.khoi || [],
+    rows: mainRows, bunkeRows, grid, piles, beams, unplaced,
+  };
+}
+
 // Đọc tab tùy chọn; gviz trả tab đầu khi tab không tồn tại nên phải kiểm tra tiêu đề.
 async function loadOptional(sheetId, tab, valid) {
   try {
@@ -1325,7 +1661,10 @@ async function loadOptional(sheetId, tab, valid) {
     return valid(t) ? t : null;
   } catch (e) { return null; }
 }
-const loadPlan = sheetId => loadOptional(sheetId, 'Kế hoạch', t => planPoints(t).length > 0);
+const loadPlan = sheetId => loadOptional(sheetId, 'Kế hoạch', t => {
+  const p = planData(t);
+  return p.points.length > 0 || p.columns.size > 0;
+});
 const loadReportTable = sheetId => loadOptional(sheetId, 'Báo cáo ngày', t => {
   const c = dailyReportColumns(t);
   return !!(c && c.ngay >= 0 && c.kyThuat >= 0 && c.numeric.length);
@@ -1335,9 +1674,11 @@ const loadManualTable = sheetId => loadOptional(sheetId, 'Hạng mục thủ cô
   return pick(h, ['Hạng mục']) >= 0 && pick(h, ['% đã làm', '%']) >= 0;
 });
 
+if (typeof window !== 'undefined') window.APP_VERSION = APP_VERSION;
+
 if (typeof module !== 'undefined') {
   module.exports = {
-    ALL, norm, toIso, cellStr, gviz, loadAll, buildData, cfgGet,
+    ALL, APP_VERSION, norm, toIso, cellStr, gviz, loadAll, buildData, cfgGet,
     buildPhotos, groupPhotos, photosToday, loadPhotos,
     derive, progressState, summarize, submissions, latestSubmission,
     paceOf, milestoneSummary, stageBars, groupPace, classificationBars,
@@ -1348,7 +1689,10 @@ if (typeof module !== 'undefined') {
     dailyReportColumns, buildDailyReports, latestReport, reportForDate, reportTypes,
     reportPeople, reportTotal, reportForDisplay, dailyWorkSummary, buildZaloText,
     parseLines, zaloDate, nextDay,
-    planPoints, plannedPercent, buildManualProgress, latestManualProgress,
+    planPoints, planColumns, planData, plannedPercent, plannedForLoai,
+    buildManualProgress, latestManualProgress,
     quantityMap, valueProgress, loadOptional, loadPlan, loadReportTable, loadManualTable,
+    thresholdOf, statusPace, projectStatus, loaiStatus, areaStatus, sCurve, manpowerByDay,
+    matBangPile, matBangBeam, sitePlanGeometry,
   };
 }
