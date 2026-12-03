@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-03-4">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-5">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -75,7 +75,7 @@
 </main>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-<script src="common.js?v=2026-12-03-4"></script>
+<script src="common.js?v=2026-12-03-5"></script>
 <script>
 (function () {
   'use strict';
@@ -112,7 +112,10 @@
     try {
       const res = await fetch(api, { method: 'POST', body: JSON.stringify({ action: 'chiPhi', sheet }), redirect: 'follow', signal: ctl.signal });
       const data = JSON.parse(await res.text());
-      if (data && data.ok && data.coDuToan) x.value = data;
+      if (data && data.ok && data.coDuToan) {
+        x.value = data;
+        try { if (Number.isFinite(Number(data.pct))) localStorage.setItem(VKEY(sheet), String(data.pct)); } catch (e) { /* bỏ qua */ }
+      }
     } catch (e) { /* không có số liệu giá trị */ }
     clearTimeout(timer);
   }
@@ -175,9 +178,18 @@
       <p class="spark-caption">${c.start && c.deadline ? `Tiến độ lũy kế, ${esc(fd(c.start))} đến ${esc(fd(c.deadline))}.` : 'Chưa đủ ngày khởi công và hạn để vẽ.'}</p>`;
   }
 
-  function statusOf(s, plan) {
+  // % theo giá trị hợp đồng: lấy từ chiPhi, nhớ lần gần nhất để hai trang luôn cùng một con số.
+  const VKEY = sheet => 'pctValue:' + String(sheet || '').trim();
+  function cachedValuePct(sheet) {
+    try { const n = Number(localStorage.getItem(VKEY(sheet))); return localStorage.getItem(VKEY(sheet)) != null && Number.isFinite(n) ? n : null; } catch (e) { return null; }
+  }
+  function actualPct(x) {
+    const v = x.value && Number.isFinite(Number(x.value.pct)) ? Number(x.value.pct) : cachedValuePct(x.project && x.project.sheet);
+    return v != null ? { pct: v, byValue: true } : { pct: x.s.pct, byValue: false };
+  }
+  function statusOf(s, plan, pct) {
     const planned = plannedPercent(s.start, s.deadline, TODAY, plan);
-    const st = statusPace(s.pct, planned, thresholdOf(s.cfg));
+    const st = statusPace(pct == null ? s.pct : pct, planned, thresholdOf(s.cfg));
     return { ...st, planned };
   }
 
@@ -201,7 +213,7 @@
 
   function shell(x, status, body) {
     const p = x.project;
-    const late = !!(x.s && statusOf(x.s, x.s.plan).key === 'slow');
+    const late = !!(x.s && statusOf(x.s, x.s.plan, actualPct(x).pct).key === 'slow');
     return `<article class="project${late ? ' is-late' : ''}${x.placeholder ? ' is-placeholder' : ''}">
       <div class="project__head">
         <h2 class="project__title"><a href="${esc(dashHref(p, x.s))}">${esc(nameOf(p))}</a></h2>
@@ -225,7 +237,7 @@
       return shell(x, '<span class="tag">Đang tải</span>',
         '<p>Đang đọc sổ tiến độ.</p>');
     }
-    const s = x.s, st = statusOf(s, s.plan), latest = s.latest;
+    const s = x.s, act = actualPct(x), st = statusOf(s, s.plan, act.pct), latest = s.latest;
     const todayLine = !latest
       ? '<p class="project__today is-warn">Chưa có lần nhập nào.</p>'
       : latest.today
@@ -247,8 +259,8 @@
       : st.key === 'none' ? 'Chưa đủ ngày khởi công và hạn.' : `Kế hoạch hôm nay ${st.planned == null ? 'chưa có' : pc(st.planned)}.`;
     const body = `<div class="project__body">
       <div>
-        <div class="project__pct">${pc(s.pct)}<small>hoàn thành</small></div>
-        ${progressBar(s.doneSteps, s.totalSteps, s.pct, st.planned, `${s.doneSteps}/${s.totalSteps} bước, ${pc(s.pct)}, kế hoạch ${st.planned == null ? 'chưa có' : pc(st.planned)}`)}
+        <div class="project__pct">${pc(act.pct)}<small>${act.byValue ? 'hoàn thành theo giá trị hợp đồng' : 'hoàn thành theo số bước'}</small></div>
+        ${progressBar(s.doneSteps, s.totalSteps, act.pct, st.planned, `${s.doneSteps}/${s.totalSteps} bước, ${pc(act.pct)}, kế hoạch ${st.planned == null ? 'chưa có' : pc(st.planned)}`)}
         <p class="small">${esc(note)}</p>
       </div>
       ${meta}
@@ -264,7 +276,7 @@
     if (x.error) return 6;
     if (x.placeholder) return 5;
     if (!x.s) return 7;
-    const key = statusOf(x.s, x.s.plan).key;
+    const key = statusOf(x.s, x.s.plan, actualPct(x).pct).key;
     return { slow: 0, none: 1, ontime: 2, fast: 3, done: 4 }[key] ?? 8;
   };
 

@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-03-4">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-5">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -237,7 +237,7 @@
 
 <div id="chartTip" class="chart-tip" role="status" aria-live="polite"></div>
 
-<script src="common.js?v=2026-12-03-4"></script>
+<script src="common.js?v=2026-12-03-5"></script>
 <script>
 (function () {
   'use strict';
@@ -1227,11 +1227,14 @@
       s.reports = buildDailyReports(reportTable);
       s.plan = planData(planTable);
       s.api = apiUrlFor(project, SHARED, d.cfg);
+      // Dùng % theo giá trị lần gần nhất ngay từ đầu để không nhảy qua lại giữa hai cách tính.
+      try { const c = localStorage.getItem('pctValue:' + sheet); if (c != null && Number.isFinite(Number(c))) s.pctValue = Number(c); } catch (e) { /* bỏ qua */ }
       render(d, s);
       if (API_URL) {
         callApi({ action: 'tienDoGiaTri', sheet }).then(pctRes => {
           if (pctRes.ok && pctRes.coDuToan && Number.isFinite(pctRes.pct)) {
             s.pctValue = pctRes.pct;
+            try { localStorage.setItem('pctValue:' + sheet, String(pctRes.pct)); } catch (e) { /* bỏ qua */ }
             renderTop();
           }
         }).catch(() => { /* quay về % theo số bước */ });
