@@ -2,7 +2,7 @@
 // Chạy được trong browser lẫn Node, không cần thư viện.
 
 const ALL = 'Hoàn thành toàn bộ';
-const APP_VERSION = '2026-12-03-6';
+const APP_VERSION = '2026-12-03-7';
 
 const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -708,12 +708,19 @@ function groupPace(its, today, deadline, cfg, plan) {
   });
 }
 
+// Nhãn phân loại tách theo loại cấu kiện, để dầm Nhóm I không lẫn với cọc Nhóm I.
+function classLabel(it) {
+  const pl = String(it && it.phanloai || '').trim() || 'Chưa phân loại';
+  const loai = String(it && it.loai || '').trim();
+  return loai ? loai + ' ' + pl : pl;
+}
+
 function classificationBars(its) {
   const design = (its || []).filter(it => !isExtra(it));
   if (!design.some(it => String(it.phanloai || '').trim())) return [];
   const groups = new Map();
   design.forEach(it => {
-    const label = String(it.phanloai || '').trim() || 'Chưa phân loại';
+    const label = classLabel(it);
     if (!groups.has(label)) groups.set(label, []);
     groups.get(label).push(it);
   });
@@ -1846,7 +1853,7 @@ if (typeof module !== 'undefined') {
     ALL, APP_VERSION, norm, toIso, cellStr, gviz, loadAll, buildData, cfgGet,
     buildPhotos, groupPhotos, photosToday, loadPhotos,
     derive, progressState, summarize, submissions, latestSubmission,
-    paceOf, milestoneSummary, stageBars, groupPace, classificationBars,
+    paceOf, milestoneSummary, stageBars, groupPace, classificationBars, classLabel,
     doingTasks, waitingAcceptance, dailyByTask, areaSummary,
     parseMessage, matchSteps, resolveHint, tokenize, inferLoai,
     parsePosition, positionPd, positionMui, layoutMap,

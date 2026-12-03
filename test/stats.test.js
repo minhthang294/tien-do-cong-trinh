@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {
   buildData, derive, paceOf, milestoneSummary, stageBars, groupPace,
-  classificationBars, doingTasks, waitingAcceptance, dailyByTask,
+  classificationBars, classLabel, doingTasks, waitingAcceptance, dailyByTask,
 } = require('../common.js');
 
 const TODAY = '2026-12-02';
@@ -125,18 +125,18 @@ test('dầm bong vỡ là nhóm riêng, 3 bước, không gộp vào dầm 9 bư
   assert.equal(bong[0].steps.length, 3);
 });
 
-test('phân loại: mỗi phân loại một thanh theo công tác hiện tại', () => {
+test('phân loại: tách theo loại cấu kiện, mỗi nhóm một thanh theo công tác hiện tại', () => {
   const bars = classificationBars(its);
-  assert.equal(bars.length, 2);
-  const n1 = bars.find(x => x.label === 'Nhóm I');
-  assert.equal(n1.total, 3);
-  assert.equal(n1.segments.find(x => x.name === 'Trám đầu cọc').count, 1);
-  assert.equal(n1.segments.find(x => x.name === 'Đổ vữa').count, 1);
-  assert.equal(n1.segments.find(x => x.name === 'Sơn UV').count, 1);
-  const n2 = bars.find(x => x.label === 'Nhóm II');
-  assert.equal(n2.total, 1);
-  assert.equal(n2.segments.find(x => x.name === 'Chưa làm').count, 1);
+  // C1, C2 là cọc Nhóm I; D1 là dầm Nhóm I; C3 là cọc Nhóm II; X1 phát sinh bị bỏ.
+  assert.deepEqual(bars.map(b => b.label).sort(), ['Cọc Nhóm I', 'Cọc Nhóm II', 'Dầm Nhóm I']);
+  const total = l => bars.find(x => x.label === l).total;
+  assert.equal(total('Cọc Nhóm I'), 2);
+  assert.equal(total('Dầm Nhóm I'), 1);
+  assert.equal(total('Cọc Nhóm II'), 1);
+  bars.forEach(b => assert.equal(b.segments.reduce((n, x) => n + x.count, 0), b.total));
+  assert.equal(bars.find(x => x.label === 'Cọc Nhóm II').segments.find(x => x.name === 'Chưa làm').count, 1);
   assert.deepEqual(classificationBars(its.map(x => ({ ...x, phanloai: '' }))), []);
+  assert.equal(classLabel({ loai: 'Cọc', phanloai: '' }), 'Cọc Chưa phân loại');
 });
 
 test('đang làm dở và xong chưa nghiệm thu theo công tác', () => {
