@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-03-3">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-4">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -226,9 +226,8 @@
       <footer class="footer">
         <dl class="titleblock titleblock--footer" aria-label="Khung tên bản vẽ">
           <div><dt>Công trình</dt><dd id="footProject">chưa có</dd></div>
-          <div><dt>Nguồn số liệu</dt><dd>Sổ tiến độ trên Google Sheet</dd></div>
+          <div><dt>Nguồn số liệu</dt><dd>Sổ tiến độ từ cơ sở dữ liệu</dd></div>
           <div><dt>Thời điểm tải</dt><dd id="footTime">chưa có</dd></div>
-          <div><dt>Sổ tiến độ</dt><dd><a id="src" target="_blank" rel="noopener">Mở Google Sheet</a></dd></div>
         </dl>
         <p class="footer__note">Tải lại trang để lấy số liệu mới. Danh mục cấu kiện cần đối chiếu trước khi dùng để nghiệm thu, thanh toán.</p>
       </footer>
@@ -238,7 +237,7 @@
 
 <div id="chartTip" class="chart-tip" role="status" aria-live="polite"></div>
 
-<script src="common.js?v=2026-12-03-3"></script>
+<script src="common.js?v=2026-12-03-4"></script>
 <script>
 (function () {
   'use strict';
@@ -370,7 +369,7 @@
     $('loadErr').textContent = text;
   }
   async function callApi(payload) {
-    if (!API_URL) throw new Error('Chưa có URL Apps Script.');
+    if (!API_URL) throw new Error('Chưa kết nối được máy chủ lưu dữ liệu. Liên hệ quản trị.');
     const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload), redirect: 'follow' });
     const txt = await res.text();
     let data;
@@ -1183,7 +1182,6 @@
     $('anh').href = pageHref('anh.html', CTX);
     $('reportLink').href = pageHref('bao-cao.html', CTX);
     $('reportPageLink').href = pageHref('bao-cao.html', CTX);
-    $('src').href = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(CTX.sheet)}/edit`;
     $('loadState').hidden = true;
     $('loadErr').hidden = true;
     $('content').hidden = false;
@@ -1240,7 +1238,7 @@
       }
     } catch (e) {
       console.error(e);
-      errorBox('Không đọc được sổ tiến độ. Kiểm tra quyền chia sẻ "Bất kỳ ai có đường liên kết: Người xem". ' + (e.message || e));
+      errorBox('Không đọc được sổ tiến độ từ cơ sở dữ liệu. Thử tải lại trang. ' + (e.message || e));
     }
   }
   start();

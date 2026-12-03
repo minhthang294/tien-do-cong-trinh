@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-03-3">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-4">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -40,7 +40,7 @@
 
 <main class="wrap page" id="main">
   <div id="apiWarn" class="warnbox hidden">
-    Chưa có URL Apps Script. Dán URL web app vào <b>projects.json</b> (khóa <b>script</b>) hoặc vào <b>Link Apps Script</b> trong tab <b>Cấu hình</b>. Xem hướng dẫn trong README.
+    Chưa kết nối được máy chủ lưu dữ liệu. Liên hệ quản trị.
   </div>
   <div id="loadErr" class="err hidden"></div>
 
@@ -216,7 +216,7 @@
           <li>Ảnh lỗi vẫn nằm trong danh sách: bấm <b>Thử lại</b>. Mất mạng thì ảnh nằm trong hàng chờ trên máy và tự gửi lại khi có mạng.</li>
           <li>Bấm <b>Xem ảnh công trình</b> để mở lưới ảnh theo ngày.</li>
         </ol>
-        <p>Ảnh tải lên được lưu trong Drive của chủ tài khoản, thư mục <code>Ảnh tiến độ/&lt;Tên công trình&gt;/&lt;ngày&gt;</code>, và ghi một dòng vào tab <b>Ảnh</b>.</p>
+        <p>Ảnh tải lên được lưu trên máy chủ dự án, xem lại ở trang Ảnh hiện trường.</p>
       </div>
 
       <div class="group">
@@ -308,13 +308,13 @@
 <footer class="wrap footer">
   <dl class="titleblock titleblock--footer" aria-label="Khung tên bản vẽ">
     <div><dt>Công trình</dt><dd id="footProject">chưa có</dd></div>
-    <div><dt>Nguồn số liệu</dt><dd>Sổ tiến độ trên Google Sheet</dd></div>
+    <div><dt>Nguồn số liệu</dt><dd>Sổ tiến độ từ cơ sở dữ liệu</dd></div>
     <div><dt>Thời điểm tải</dt><dd id="footTime">chưa có</dd></div>
     <div><dt>Bảng tiến độ</dt><dd><a id="dashLink2" href="index.html">Mở dashboard</a></dd></div>
   </dl>
 </footer>
 
-<script src="common.js?v=2026-12-03-3"></script>
+<script src="common.js?v=2026-12-03-4"></script>
 <script>
 (function () {
   'use strict';
@@ -469,7 +469,7 @@
     if (saving) return;
     const nguoi = $('nguoi').value.trim();
     if (!nguoi) { $('nguoi').focus(); return sayReport('Nhập tên người nhập trước khi lưu báo cáo.', 'err'); }
-    if (!API) return sayReport('Chưa có URL Apps Script: cần deploy Apps Script trước.', 'err');
+    if (!API) return sayReport('Chưa kết nối được máy chủ lưu dữ liệu. Liên hệ quản trị.', 'err');
     const req = reportRequest();
     saving = true;
     $('reportSave').disabled = true;
@@ -488,7 +488,7 @@
         saving = false; $('reportSave').disabled = false; $('reportSave').textContent = 'Lưu báo cáo ngày';
         return sayReport(data.error || 'Máy chủ không lưu được báo cáo.', 'err');
       }
-      sayReport(data.dup ? 'Báo cáo này đã có trên Sheet.' : 'Đã lưu báo cáo ngày.', 'ok');
+      sayReport(data.dup ? 'Báo cáo này đã được lưu trước đó.' : 'Đã lưu báo cáo ngày.', 'ok');
       await reloadData();
     } catch (e) {
       if (enqueue(req)) sayReport(`Chưa gửi được (${e.message}): báo cáo đã vào hàng chờ.`, 'warn');
@@ -651,7 +651,7 @@
   async function addPhotoFiles(files) {
     const nguoi = $('nguoi').value.trim();
     if (!nguoi) { $('nguoi').focus(); return sayPhoto('Nhập tên người nhập trước khi thêm ảnh.', 'err'); }
-    if (!API) return sayPhoto('Chưa có URL Apps Script: cần deploy Apps Script trước.', 'err');
+    if (!API) return sayPhoto('Chưa kết nối được máy chủ lưu dữ liệu. Liên hệ quản trị.', 'err');
     const ngay = $('photoNgay').value || $('ngay').value || TODAY;
     const ghichu = $('photoNote').value.trim();
     let bad = 0, tooBig = 0;
@@ -764,7 +764,7 @@
 
   async function uploadPhotos() {
     if (uploadingPhotos) return;
-    if (!API) return sayPhoto('Chưa có URL Apps Script: cần deploy Apps Script trước.', 'err');
+    if (!API) return sayPhoto('Chưa kết nối được máy chủ lưu dữ liệu. Liên hệ quản trị.', 'err');
     if (!PHOTOS.length) return sayPhoto('Chưa có ảnh nào để gửi.', 'warn');
     if (!navigator.onLine) return sayPhoto(`Mất mạng: ${PHOTOS.length} ảnh đang chờ trên máy, sẽ tự gửi khi có mạng.`, 'warn');
     uploadingPhotos = true;
@@ -842,7 +842,7 @@
       renderDiagram();
       renderReportForm(first);
     } catch (e) {
-      $('loadErr').textContent = 'Không đọc được Google Sheet. Kiểm tra quyền chia sẻ "Bất kỳ ai có đường liên kết: Người xem". ' + e.message;
+      $('loadErr').textContent = 'Không đọc được sổ tiến độ từ cơ sở dữ liệu. Thử tải lại trang. ' + e.message;
       $('loadErr').classList.remove('hidden');
       if (first) $('msg').disabled = true;
       updateSave();
@@ -1417,7 +1417,7 @@
     if (bad.length) return say(`Công tác "${bad[0].hint}" không thuộc nhóm đã chọn cho ${bad[0].ma}.`, 'err');
     const rows = currentRows();
     if (!rows.length) return;
-    if (!API) return say('Chưa có URL Apps Script trong projects.json hoặc Cấu hình: cần deploy Apps Script trước.', 'err');
+    if (!API) return say('Chưa kết nối được máy chủ lưu dữ liệu. Liên hệ quản trị.', 'err');
     const nguoi = $('nguoi').value.trim();
     if (!nguoi) { $('nguoi').focus(); return say('Nhập tên người nhập trước khi lưu.', 'err'); }
     try { localStorage.setItem('nhap_nguoi', nguoi); } catch (e) {}
@@ -1440,7 +1440,7 @@
         return say(data.error || 'Máy chủ không lưu được.', 'err');
       }
       resetForm(); saving = false; updateSave();
-      say(data.dup ? 'Lần nhập này đã có trên Sheet.' : `Đã lưu ${rows.length} dòng.`, 'ok');
+      say(data.dup ? 'Lần nhập này đã được lưu trước đó.' : `Đã lưu ${rows.length} dòng.`, 'ok');
       reloadData();
     } catch (e) {
       // shortcut: lỗi mạng/máy chủ đều xếp hàng chờ; chỉ bỏ khi máy chủ trả ok:false (xem flushQueue)
@@ -1473,7 +1473,7 @@
   }
 
   async function undo(id, btn, n) {
-    if (!API) return say('Chưa có URL Apps Script: cần deploy Apps Script trước.', 'err');
+    if (!API) return say('Chưa kết nối được máy chủ lưu dữ liệu. Liên hệ quản trị.', 'err');
     const msg = n > 30
       ? `Hủy lần nhập ${n} dòng? Các dòng sẽ được đánh dấu Đã hủy.`
       : 'Hủy lần nhập này? Các dòng sẽ được đánh dấu Đã hủy.';
@@ -1521,7 +1521,7 @@
       await flushQueue();
       await flushPhotoQueue();
     } catch (e) {
-      $('loadErr').textContent = 'Không đọc được projects.json. ' + (e.message || e);
+      $('loadErr').textContent = 'Không đọc được danh sách công trình. ' + (e.message || e);
       $('loadErr').classList.remove('hidden');
       $('msg').disabled = true;
     }

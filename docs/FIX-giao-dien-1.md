@@ -1,6 +1,0 @@
-# Sửa sau redesign, vòng 1
-
-1. **Lỗi nghiêm trọng:** `du-an.html?p=dap` không mở được với dữ liệu thật: `TypeError: Cannot read properties of undefined (reading 'map') at groupHtml … renderQueue`. Nguyên nhân: `doingTasks()` và `waitingAcceptance()` trong `common.js` không trả về `items`, nhưng `renderQueue` lại dùng `g.items`. Sửa một chỗ duy nhất, ở phần code dùng chung. Thêm test trong `test/stats.test.js`: dữ liệu kiểu DAP có công tác đang làm và công tác đã xong chưa nghiệm thu, rồi gọi đúng đường mà `renderQueue` dùng. Sau đó mở `du-an.html?p=dap` và `?p=ptsc` thật qua http-server bằng Chrome headless, xác nhận console không có lỗi và mọi phần đều hiện ra (ô mốc, hạng mục, phân loại, mặt bằng, heat 14 ngày, đang làm dở, xong chưa nghiệm thu, bảng chi tiết).
-2. **Tiêu đề viết hoa toàn bộ** (BÁO CÁO TIẾN ĐỘ…, TỔNG HỢP…, LỌC ẢNH…): đổi sang viết hoa bình thường (sentence case). Chữ hoa có dấu tiếng Việt khó đọc trên điện thoại. Không dùng `text-transform: uppercase` cho tiêu đề và nhãn.
-3. **Giá trị chữ đặt bằng font mono, giãn chữ** (vd "Chưa có hạn", "chưa có hạn" trên trang Tổng hợp): chữ thì dùng font thân bài. Font mono và số dạng bảng chỉ dùng cho con số.
-4. Giữ mọi điều kiện của Hallmark: chạy lại sloplint `--scope app --render --kept` trên cả 4 trang, sửa hết FAIL. Tất cả test trong `test/` phải qua. Không git commit, không ghi vào Sheet thật.

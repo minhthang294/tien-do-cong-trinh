@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="description" content="Ảnh hiện trường theo ngày và công trình, tải từ Google Drive; lọc theo khoảng ngày và người tải.">
+<meta name="description" content="Ảnh hiện trường theo ngày và công trình; lọc theo khoảng ngày và người tải.">
 <title>Ảnh hiện trường</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-03-3">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-4">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -65,7 +65,7 @@
     <footer class="footer">
       <dl class="titleblock titleblock--footer" aria-label="Khung tên bản vẽ">
         <div><dt>Công trình</dt><dd id="footProject">chưa có</dd></div>
-        <div><dt>Nguồn số liệu</dt><dd>Ảnh trên Google Drive</dd></div>
+        <div><dt>Nguồn số liệu</dt><dd>Ảnh hiện trường từ cơ sở dữ liệu</dd></div>
         <div><dt>Thời điểm tải</dt><dd id="footTime">chưa có</dd></div>
         <div><dt>Bảng tiến độ</dt><dd><a id="dash2" href="index.html">Về Tổng hợp</a></dd></div>
       </dl>
@@ -84,7 +84,7 @@
   <button type="button" class="lb-nav next" id="lbNext" aria-label="Ảnh sau">Sau</button>
 </div>
 
-<script src="common.js?v=2026-12-03-3"></script>
+<script src="common.js?v=2026-12-03-4"></script>
 <script>
 (function () {
   'use strict';
@@ -211,7 +211,7 @@
       $('main').hidden = false;
       if (!String(project.sheet || '').trim()) {
         setBadge('Đang chuyển dữ liệu');
-        $('count').textContent = 'Công trình này chưa có Sheet.';
+        $('count').textContent = 'Công trình này chưa được kết nối cơ sở dữ liệu.';
         $('groups').innerHTML = '<div class="empty">Đang chuyển dữ liệu.</div>';
         return;
       }
@@ -225,7 +225,7 @@
       setBadge('Không tải được ảnh', true);
       $('main').hidden = false;
       $('count').textContent = 'Lỗi: ' + (e.message || e);
-      $('groups').innerHTML = '<div class="empty">Không đọc được projects.json hoặc Google Sheet.</div>';
+      $('groups').innerHTML = '<div class="empty">Không đọc được dữ liệu ảnh. Thử tải lại trang.</div>';
     }
   }
   start();

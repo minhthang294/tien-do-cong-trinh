@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-03-3">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-4">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -68,7 +68,7 @@
       <footer class="footer">
         <dl class="titleblock titleblock--footer" aria-label="Khung tên bản vẽ">
           <div><dt>Công trình</dt><dd id="footProject">chưa có</dd></div>
-          <div><dt>Nguồn số liệu</dt><dd>Sổ tiến độ trên Google Sheet</dd></div>
+          <div><dt>Nguồn số liệu</dt><dd>Sổ tiến độ từ cơ sở dữ liệu</dd></div>
           <div><dt>Thời điểm tải</dt><dd id="footTime">chưa có</dd></div>
           <div><dt>Ghi chú</dt><dd>Báo cáo ngày chỉ đọc</dd></div>
         </dl>
@@ -78,7 +78,7 @@
   </div>
 </main>
 
-<script src="common.js?v=2026-12-03-3"></script>
+<script src="common.js?v=2026-12-03-4"></script>
 <script>
 (function () {
   'use strict';
@@ -208,7 +208,7 @@
     };
     $('undo').onclick = async () => {
       if (!REPORT || !REPORT.id || !API) return;
-      if (!confirm('Hủy báo cáo ngày ' + fd(ngay) + '? Dòng trên Sheet được đánh dấu Đã hủy.')) return;
+      if (!confirm('Hủy báo cáo ngày ' + fd(ngay) + '? Báo cáo sẽ được đánh dấu Đã hủy.')) return;
       $('undo').disabled = true;
       try {
         const data = await postReq({ action: 'undo', sheet: SHEET, id: REPORT.id, ngay });
@@ -262,7 +262,7 @@
       $('loadState').hidden = true;
       $('loadErr').hidden = false;
       $('loadErr').textContent = 'Không đọc được sổ tiến độ. ' + (e.message || e);
-      $('badge').textContent = 'Lỗi đọc Sheet';
+      $('badge').textContent = 'Lỗi đọc dữ liệu';
       $('badge').className = 'tag tag--late';
     }
   }

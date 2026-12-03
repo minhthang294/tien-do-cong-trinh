@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="description" content="Tổng hợp tiến độ các công trình đọc trực tiếp từ Google Sheet: hạn hoàn thành, tốc độ 7 ngày, sản lượng 14 ngày và lần nhập mới nhất.">
+<meta name="description" content="Tổng hợp tiến độ các công trình đọc trực tiếp từ cơ sở dữ liệu tiến độ: hạn hoàn thành, tốc độ 7 ngày, sản lượng 14 ngày và lần nhập mới nhất.">
 <title>Tổng hợp tiến độ công trình</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-03-3">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-4">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -29,7 +29,7 @@
     <div class="pagehead">
       <div>
         <h1>Tổng hợp tiến&nbsp;độ công trình</h1>
-        <p>Mỗi công trình đọc trực tiếp từ một Google Sheet. Một công trình lỗi không làm hỏng các công trình khác.</p>
+        <p>Mỗi công trình đọc trực tiếp từ sổ tiến độ trong cơ sở dữ liệu. Một công trình lỗi không làm hỏng các công trình khác.</p>
         <div class="pagehead__meta">
           <span class="tag" id="badge">Đang tải danh sách công trình…</span>
         </div>
@@ -66,17 +66,16 @@
     <footer class="footer">
       <dl class="titleblock titleblock--footer" aria-label="Khung tên bản vẽ">
         <div><dt>Công trình</dt><dd>Tổng hợp nhiều công trình</dd></div>
-        <div><dt>Nguồn số liệu</dt><dd>Các sổ tiến độ trên Google Sheet</dd></div>
+        <div><dt>Nguồn số liệu</dt><dd>Sổ tiến độ từ cơ sở dữ liệu</dd></div>
         <div><dt>Thời điểm tải</dt><dd id="footTime">chưa có</dd></div>
-        <div><dt>Tệp nguồn</dt><dd><a href="projects.json">projects.json</a></dd></div>
       </dl>
-      <p class="footer__note">Tải lại trang để lấy số liệu mới. Nút Excel cần mạng để tải SheetJS.</p>
+      <p class="footer__note">Tải lại trang để lấy số liệu mới. Nút Excel cần có mạng.</p>
     </footer>
   </div>
 </main>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-<script src="common.js?v=2026-12-03-3"></script>
+<script src="common.js?v=2026-12-03-4"></script>
 <script>
 (function () {
   'use strict';
@@ -145,7 +144,7 @@
 
   function renderToday() {
     const list = $('todayList');
-    if (!state.length) { list.innerHTML = '<li><b>Chưa có công trình.</b><span class="muted">projects.json chưa có mục nào.</span></li>'; return; }
+    if (!state.length) { list.innerHTML = '<li><b>Chưa có công trình.</b><span class="muted">Danh sách công trình đang trống.</span></li>'; return; }
     list.innerHTML = state.map(x => {
       const name = esc(nameOf(x.project));
       if (x.placeholder) return `<li><b>${name}</b><span class="muted">Đang chuyển dữ liệu.</span></li>`;
@@ -216,10 +215,10 @@
   function card(x) {
     if (x.placeholder) {
       return shell(x, '<span class="tag">Đang chuyển dữ liệu</span>',
-        '<p>Công trình này chưa có Sheet trong projects.json.</p>');
+        '<p>Công trình này chưa được kết nối cơ sở dữ liệu.</p>');
     }
     if (x.error) {
-      return shell(x, '<span class="tag tag--late">Lỗi đọc Sheet</span>',
+      return shell(x, '<span class="tag tag--late">Lỗi đọc dữ liệu</span>',
         `<p>${esc(x.error)}</p>`);
     }
     if (!x.s) {
@@ -305,7 +304,7 @@
   }
 
   $('btnXls').onclick = () => {
-    if (!window.XLSX) return alert('Chưa tải được SheetJS. Kiểm tra mạng rồi thử lại.');
+    if (!window.XLSX) return alert('Chưa tải được công cụ xuất Excel. Kiểm tra mạng rồi thử lại.');
     const good = state.filter(x => x.s);
     if (!good.length) return alert('Chưa có công trình nào đọc được.');
     const wb = XLSX.utils.book_new();
@@ -326,7 +325,7 @@
     if (commonGuard()) return;
     try {
       const pj = await loadProjects();
-      if (!pj.projects.length) throw new Error('projects.json chưa có công trình.');
+      if (!pj.projects.length) throw new Error('Danh sách công trình đang trống.');
       state = pj.projects.map(p => ({ project: p, s: null, photos: [], reports: [], error: '', placeholder: !String(p.sheet || '').trim() }));
       render();
       await Promise.all(state.map(async x => {
@@ -348,7 +347,7 @@
     } catch (e) {
       $('error').hidden = false;
       $('error').textContent = 'Không tải được danh sách công trình: ' + (e.message || e);
-      setBadge('Không tải được projects.json', true);
+      setBadge('Không tải được danh sách công trình', true);
     }
   }
   start();
