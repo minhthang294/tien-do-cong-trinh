@@ -63,26 +63,31 @@ test('kế hoạch toàn dự án; bỏ khóa Khởi công từng khu vực', ()
   });
 });
 
-test('phân đoạn: gom theo khu vực và ánh xạ Bunke sang PĐ2, chỉ toàn dự án có kế hoạch', () => {
+test('phân đoạn: bunke theo tọa độ X, mặc định lấy Phân đoạn đang theo dõi', () => {
+  const dap = require('../projects.json').projects.find(x => x.slug === 'dap');
   const segItems = [
-    { ma: 'A1', loai: 'Cọc', khu: 'Phân đoạn 1', khuLabel: 'Phân đoạn 1', nguon: 'Thiết kế', steps: ['a', 'b'], level: 2, pct: 1, last: '2026-11-01' },
-    { ma: 'B1', loai: 'Cọc', khu: 'Phân đoạn 2', khuLabel: 'Phân đoạn 2', nguon: 'Thiết kế', steps: ['a', 'b'], level: 1, pct: 0.5, last: '2026-11-30' },
-    { ma: 'C1', loai: 'Cọc', khu: 'Phân đoạn 3', khuLabel: 'Phân đoạn 3', nguon: 'Thiết kế', steps: ['a', 'b'], level: 0, pct: 0, last: '' },
-    { ma: 'D1', loai: 'Cọc', khu: 'Bunke', khuLabel: 'Bunke', nguon: 'Thiết kế', steps: ['a', 'b'], level: 1, pct: 0.5, last: '2026-11-20' },
+    { ma: 'A1', loai: 'Cọc', khu: 'Phân đoạn 1', khuLabel: 'Phân đoạn 1', vt: 'A-2', nguon: 'Thiết kế', steps: ['a', 'b'], level: 2, pct: 1, last: '2026-11-01' },
+    { ma: 'B1', loai: 'Cọc', khu: 'Phân đoạn 2', khuLabel: 'Phân đoạn 2', vt: 'K-50', nguon: 'Thiết kế', steps: ['a', 'b'], level: 1, pct: 0.5, last: '2026-11-30' },
+    { ma: 'C1', loai: 'Cọc', khu: 'Phân đoạn 3', khuLabel: 'Phân đoạn 3', vt: 'K-100', nguon: 'Thiết kế', steps: ['a', 'b'], level: 0, pct: 0, last: '' },
+    { ma: 'D1', loai: 'Cọc', khu: 'Bunke', khuLabel: 'Bunke', vt: 'A-152', nguon: 'Thiết kế', steps: ['a', 'b'], level: 1, pct: 0.5, last: '2026-11-20' },
   ];
-  const groups = segmentGroups(segItems, { khuVucThuoc: { Bunke: 'Phân đoạn 2' } });
+  const cfg = new Map([[norm('Khu vực đã nghiệm thu'), 'Phân đoạn 1']]);
+  const groups = segmentGroups(segItems, dap, cfg);
   assert.deepEqual(groups.map(g => g.title), ['PĐ1', 'PĐ2', 'PĐ3']);
   assert.deepEqual(groups.map(g => g.key), ['1', '2', '3']);
   assert.deepEqual(groups[1].design.map(x => x.ma).sort(), ['B1', 'D1']);
   assert.deepEqual(groups[1].bunke.map(x => x.ma), ['D1']);
   assert.equal(groups[0].complete, true);
+  assert.equal(groups[0].accepted, true);
+  assert.equal(groups[1].accepted, false);
   assert.equal('planned' in groups[0], false);
   assert.equal('status' in groups[0], false);
   assert.equal(pickSegment(groups, '2').key, '2');
-  assert.equal(pickSegment(groups, '').key, '2');
-  assert.equal(pickSegment(groups, '9').key, '2');
-  const noPd2 = segmentGroups(segItems.filter(x => x.ma !== 'B1'), { khuVucThuoc: { Bunke: 'Phân đoạn 1' } });
-  assert.equal(pickSegment(noPd2, '').key, '1');
+  assert.equal(pickSegment(groups, '', '').key, '2');
+  assert.equal(pickSegment(groups, '9', 'Phân đoạn 3').key, '3');
+  assert.equal(pickSegment(groups, '1', 'Phân đoạn 3').key, '1');
+  const noPd2 = segmentGroups(segItems.filter(x => x.ma !== 'B1' && x.ma !== 'D1'), dap, cfg);
+  assert.equal(pickSegment(noPd2, '', 'Phân đoạn 1').key, '1');
 });
 
 test('trạng thái dự án và hạng mục dùng chung ngưỡng', () => {

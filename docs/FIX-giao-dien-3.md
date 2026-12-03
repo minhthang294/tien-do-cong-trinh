@@ -117,3 +117,19 @@ Mục tiêu là trông như một bản vẽ kỹ thuật / bảng tin công tr�
 - Hover có gạch chân hoặc đổi màu nhẹ. Có `:focus-visible`.
 - Các link phụ (Nhập tiến độ, Ảnh, Báo cáo ngày) vẫn giữ.
 - Không bọc cả thẻ trong một link, vì trong thẻ còn các link khác.
+
+## 10. Biểu đồ tiến độ lũy kế (đường cong S)
+
+- **Bỏ chữ "Đường cong S".** Khối này gắn vào phần tiến độ chung, không cần tiêu đề riêng. Nếu cần nhãn để truy cập thì dùng `aria-label` "Tiến độ lũy kế thực tế và kế hoạch".
+- **Đường thực tế dừng ở hôm nay.** Không vẽ tiếp đường ngang phẳng cho các ngày tương lai.
+- **Từ hôm nay đến hạn, vẽ đường dự kiến bằng nét đứt**, cùng màu với đường thực tế:
+  - xuất phát từ điểm hôm nay
+  - tốc độ là tốc độ trung bình 7 ngày gần nhất, tính theo % toàn dự án/ngày, bỏ các dòng `CHUYEN-`
+  - kéo đến khi chạm 100% hoặc đến ngày hạn, cái nào tới trước
+- **Nhãn cuối đường dự kiến:**
+  - Chạm 100% trước hạn: "Dự kiến xong dd/mm".
+  - Không kịp: "Đến hạn dự kiến đạt X%", màu trạng thái chậm kèm ký hiệu ▼.
+- **Đường kế hoạch** giữ nét liền màu khác, kèm chú giải 3 mục: Thực tế · Dự kiến · Kế hoạch.
+- **Tooltip:** ngày quá khứ hiện cả thực tế và kế hoạch; ngày tương lai hiện dự kiến và kế hoạch.
+- **Animation:** đường thực tế vẽ dần trước, sau đó đường dự kiến hiện mờ dần.
+- **Test** cho hàm tính đường dự kiến: tốc độ 7 ngày, chạm 100% trước hạn, không kịp hạn, tốc độ bằng 0 (khi đó vẽ phẳng và ghi "Chưa có sản lượng 7 ngày gần nhất").

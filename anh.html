@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-03-1">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-2">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -34,6 +34,12 @@
       <span id="badge" class="tag">Đang tải…</span>
     </div>
   </div>
+  <dl class="titleblock" aria-label="Khung tên bản vẽ">
+    <div><dt>Công trình</dt><dd id="tbProject">chưa có</dd></div>
+    <div><dt>Chủ đầu tư</dt><dd id="tbInvestor">chưa có</dd></div>
+    <div><dt>Ngày báo cáo</dt><dd id="tbDate">chưa có</dd></div>
+    <div><dt>Hạn</dt><dd id="tbDeadline">chưa có</dd></div>
+  </dl>
 </header>
 
 <main id="main" class="page" hidden>
@@ -41,7 +47,7 @@
     <section class="sheet sheet--first" aria-labelledby="filterTitle">
       <div class="sheet__head">
         <div>
-          <h2 id="filterTitle">Lọc ảnh</h2>
+          <h2 id="filterTitle"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Lọc ảnh</h2>
           <p>Chọn khoảng ngày hoặc người tải. Ảnh mới nhất ở trên.</p>
         </div>
       </div>
@@ -57,7 +63,12 @@
     <div id="groups"></div>
 
     <footer class="footer">
-      <div class="footer__in"><a id="dash2" href="index.html">Về Tổng hợp</a></div>
+      <dl class="titleblock titleblock--footer" aria-label="Khung tên bản vẽ">
+        <div><dt>Công trình</dt><dd id="footProject">chưa có</dd></div>
+        <div><dt>Nguồn số liệu</dt><dd>Ảnh trên Google Drive</dd></div>
+        <div><dt>Thời điểm tải</dt><dd id="footTime">chưa có</dd></div>
+        <div><dt>Bảng tiến độ</dt><dd><a id="dash2" href="index.html">Về Tổng hợp</a></dd></div>
+      </dl>
     </footer>
   </div>
 </main>
@@ -73,7 +84,7 @@
   <button type="button" class="lb-nav next" id="lbNext" aria-label="Ảnh sau">Sau</button>
 </div>
 
-<script src="common.js?v=2026-12-03-1"></script>
+<script src="common.js?v=2026-12-03-2"></script>
 <script>
 (function () {
   'use strict';
@@ -191,6 +202,12 @@
       $('title').textContent = 'Ảnh hiện trường, ' + ten;
       document.title = 'Ảnh hiện trường, ' + ten;
       $('desc').textContent = 'Ảnh tải chung theo ngày và công trình.';
+      const loaded = new Date();
+      const today = `${loaded.getFullYear()}-${String(loaded.getMonth() + 1).padStart(2, '0')}-${String(loaded.getDate()).padStart(2, '0')}`;
+      $('tbProject').textContent = ten;
+      $('tbDate').textContent = fd(today);
+      $('footProject').textContent = ten;
+      $('footTime').textContent = `${loaded.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${loaded.toLocaleDateString('vi-VN')}`;
       $('main').hidden = false;
       if (!String(project.sheet || '').trim()) {
         setBadge('Đang chuyển dữ liệu');

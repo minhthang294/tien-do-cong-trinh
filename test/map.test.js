@@ -1,8 +1,10 @@
 // Test vị trí sơ đồ và bố cục theo khu vực. Chạy: node test/map.test.js
 const assert = require('node:assert/strict');
-const { parsePosition, positionPd, positionMui, layoutMap, matBangPile, matBangBeam, sitePlanGeometry } = require('../common.js');
+const { parsePosition, positionPd, positionMui, layoutMap, matBangPile, matBangBeam, sitePlanGeometry, segmentLabel } = require('../common.js');
 const projects = require('../projects.json');
-const DAP_MAT_BANG = projects.projects.find(x => x.slug === 'dap').matBang;
+const DAP_PROJECT = projects.projects.find(x => x.slug === 'dap');
+const DAP_MAT_BANG = DAP_PROJECT.matBang;
+const DAP_ITEM = (ma, vt) => ({ ma, loai: 'Cọc', khu: 'Bunke', khuLabel: 'Bunke', nguon: 'Thiết kế', steps: ['a'], vt });
 
 let passed = 0;
 function test(name, fn) {
@@ -125,6 +127,19 @@ test('mặt bằng: bunke A153/E155, khối 150–152 vắt ranh PĐ1/PĐ2', () 
   assert.ok(a.x > 55000 - 6700);
   const block = DAP_MAT_BANG.bunke.khoi.find(x => x.truc[0] === 150);
   assert.ok(block.x < 55000 && block.x + DAP_MAT_BANG.bunke.rong > 55000);
+  assert.ok(matBangPile(DAP_MAT_BANG, 'A', 150).x < 55000);
+  assert.ok(matBangPile(DAP_MAT_BANG, 'A', 152).x > 55000);
+});
+
+test('bunke thuộc phân đoạn chứa tọa độ X của nó', () => {
+  const expect = {
+    A150: 'Phân đoạn 1', B151: 'Phân đoạn 1', A152: 'Phân đoạn 2',
+    E155: 'Phân đoạn 2', A158: 'Phân đoạn 2', A2: 'Phân đoạn 1', E14: 'Phân đoạn 1',
+  };
+  Object.entries(expect).forEach(([ma, pd]) => {
+    assert.equal(segmentLabel(DAP_ITEM(ma, ma[0] + '-' + ma.slice(1)), DAP_PROJECT), pd, ma);
+  });
+  assert.equal(segmentLabel({ ...DAP_ITEM('A-B-153', 'A-B-153'), loai: 'Dầm' }, DAP_PROJECT), 'Phân đoạn 2');
   assert.ok(matBangPile(DAP_MAT_BANG, 'A', 150).x < 55000);
   assert.ok(matBangPile(DAP_MAT_BANG, 'A', 152).x > 55000);
 });

@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-03-1">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-2">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -34,15 +34,23 @@
           <span class="tag" id="badge">Đang tải danh sách công trình…</span>
         </div>
       </div>
-      <div class="pagehead__actions">
-        <button class="btn" id="btnXls" disabled>Tải Excel tổng hợp</button>
+      <div class="pagehead__side">
+        <dl class="titleblock" aria-label="Khung tên bản vẽ">
+          <div><dt>Công trình</dt><dd>Tổng hợp</dd></div>
+          <div><dt>Chủ đầu tư</dt><dd>Nhiều công trình</dd></div>
+          <div><dt>Ngày báo cáo</dt><dd id="tbDate">chưa có</dd></div>
+          <div><dt>Hạn</dt><dd>Theo từng sổ</dd></div>
+        </dl>
+        <div class="pagehead__actions">
+          <button class="btn" id="btnXls" disabled>Tải Excel tổng hợp</button>
+        </div>
       </div>
     </div>
 
     <section class="sheet sheet--first" aria-labelledby="todayTitle">
       <div class="sheet__head">
         <div>
-          <h2 id="todayTitle">Hôm nay ai nhập gì</h2>
+          <h2 id="todayTitle"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V3M6 3h11l-2 4 2 4H6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Hôm nay ai nhập gì</h2>
           <p>Lần nhập mới nhất của từng công trình. Công trình chưa có lần nhập nào hôm nay được nêu rõ.</p>
         </div>
       </div>
@@ -56,15 +64,19 @@
     </div>
 
     <footer class="footer">
-      <div class="footer__in">
-        <p>Nguồn: các sổ tiến độ trên Google Sheet. Tải lại trang để lấy số liệu mới. Nút Excel cần mạng để tải SheetJS.</p>
-      </div>
+      <dl class="titleblock titleblock--footer" aria-label="Khung tên bản vẽ">
+        <div><dt>Công trình</dt><dd>Tổng hợp nhiều công trình</dd></div>
+        <div><dt>Nguồn số liệu</dt><dd>Các sổ tiến độ trên Google Sheet</dd></div>
+        <div><dt>Thời điểm tải</dt><dd id="footTime">chưa có</dd></div>
+        <div><dt>Tệp nguồn</dt><dd><a href="projects.json">projects.json</a></dd></div>
+      </dl>
+      <p class="footer__note">Tải lại trang để lấy số liệu mới. Nút Excel cần mạng để tải SheetJS.</p>
     </footer>
   </div>
 </main>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-<script src="common.js?v=2026-12-03-1"></script>
+<script src="common.js?v=2026-12-03-2"></script>
 <script>
 (function () {
   'use strict';
@@ -77,6 +89,12 @@
   const num = n => n == null ? 'chưa có' : String(n);
   const timeOf = latest => latest && latest.at ? String(latest.at).slice(11, 16) : '';
   const nameOf = p => p.ten || p.slug || 'Công trình';
+  function dashHref(p, s) {
+    const href = pageHref('du-an.html', p) || 'du-an.html';
+    const pd = s && s.cfg ? segmentKey(cfgGet(s.cfg, 'Phân đoạn đang theo dõi')) : '';
+    if (!pd) return href;
+    return href + (href.includes('?') ? '&' : '?') + 'pd=' + encodeURIComponent(pd);
+  }
   let state = [];
   const REQUIRED_COMMON = ['loadProjects', 'pageHref', 'loadAll', 'loadPhotos', 'summarize', 'buildDailyReports', 'planData', 'plannedPercent', 'sCurve', 'statusPace', 'thresholdOf', 'latestReport', 'apiUrlFor', 'moneyShort'];
   const valLine = x => {
@@ -144,17 +162,18 @@
 
   function miniCurve(s, plan) {
     const c = sCurve(s.items, null, s.cfg, TODAY, plan);
-    if (!c.dates.length) return '<p class="small">Chưa có đường cong S.</p>';
+    if (!c.dates.length) return '<p class="small">Chưa có tiến độ lũy kế.</p>';
     const W = 240, H = 48, n = c.dates.length;
     const x = i => n <= 1 ? 0 : i / (n - 1) * W;
     const y = v => H - 2 - v * (H - 4);
-    const actual = c.dates.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(d.actual).toFixed(1)}`).join(' ');
+    const actual = c.dates.map((d, i) => ({ d, i })).filter(p => p.d.actual != null)
+      .map((p, k) => `${k ? 'L' : 'M'}${x(p.i).toFixed(1)},${y(p.d.actual).toFixed(1)}`).join(' ');
     const planPath = c.dates.filter(d => d.planned != null).length > 1
       ? c.dates.map((d, i) => d.planned == null ? '' : `${i && c.dates[i - 1].planned != null ? 'L' : 'M'}${x(i).toFixed(1)},${y(d.planned).toFixed(1)}`).filter(Boolean).join(' ') : '';
-    return `<svg class="spark-curve" viewBox="0 0 ${W} ${H}" role="img" aria-label="Đường cong S: thực tế ${pc(s.pct)}${c.dates[c.dates.length - 1].planned == null ? '' : `, kế hoạch ${pc(c.dates[c.dates.length - 1].planned)}`}">
+    return `<svg class="spark-curve" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tiến độ lũy kế: thực tế ${pc(s.pct)}${c.dates[c.dates.length - 1].planned == null ? '' : `, kế hoạch ${pc(c.dates[c.dates.length - 1].planned)}`}">
       ${planPath ? `<path d="${planPath}" fill="none" stroke="var(--color-plan)" stroke-width="1.5"/>` : ''}
       <path d="${actual}" fill="none" stroke="var(--color-actual)" stroke-width="2"/></svg>
-      <p class="spark-caption">${c.start && c.deadline ? `Đường cong S, ${esc(fd(c.start))} đến ${esc(fd(c.deadline))}.` : 'Chưa đủ ngày khởi công và hạn để vẽ đường cong S.'}</p>`;
+      <p class="spark-caption">${c.start && c.deadline ? `Tiến độ lũy kế, ${esc(fd(c.start))} đến ${esc(fd(c.deadline))}.` : 'Chưa đủ ngày khởi công và hạn để vẽ.'}</p>`;
   }
 
   function statusOf(s, plan) {
@@ -186,7 +205,7 @@
     const late = !!(x.s && statusOf(x.s, x.s.plan).key === 'slow');
     return `<article class="project${late ? ' is-late' : ''}${x.placeholder ? ' is-placeholder' : ''}">
       <div class="project__head">
-        <h2>${esc(nameOf(p))}</h2>
+        <h2 class="project__title"><a href="${esc(dashHref(p, x.s))}">${esc(nameOf(p))}</a></h2>
         <div class="project__status">${status}</div>
       </div>
       ${body}
@@ -226,7 +245,7 @@
     </dl>`;
     const note = st.key === 'slow' && s.daysLeft > 0
       ? `Cần ${rate(Math.max(0, s.totalSteps - s.doneSteps) / s.daysLeft)} bước/ngày để kịp hạn.`
-      : st.key === 'none' ? 'Chưa đủ ngày khởi công và hạn.' : `Kế hoạch hôm nay ${st.planned == null ? '—' : pc(st.planned)}.`;
+      : st.key === 'none' ? 'Chưa đủ ngày khởi công và hạn.' : `Kế hoạch hôm nay ${st.planned == null ? 'chưa có' : pc(st.planned)}.`;
     const body = `<div class="project__body">
       <div>
         <div class="project__pct">${pc(s.pct)}<small>hoàn thành</small></div>
@@ -258,6 +277,8 @@
     $('btnXls').disabled = !ok;
     const warn = state.some(x => x.error);
     const now = new Date();
+    $('tbDate').textContent = fd(TODAY);
+    $('footTime').textContent = `${now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${now.toLocaleDateString('vi-VN')}`;
     setBadge(`Số liệu từ ${ok}/${state.length} sổ tiến độ, tải lúc ${now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${now.toLocaleDateString('vi-VN')}`, warn);
   }
 
@@ -313,7 +334,7 @@
         try {
           const sheet = String(x.project.sheet).trim();
           const [d, photos, reportTable, planTable] = await Promise.all([loadAll(sheet), loadPhotos(sheet), loadReportTable(sheet), loadPlan(sheet)]);
-          x.s = summarize(d.items, d.log, d.cfg, TODAY);
+          x.s = summarize(d.items, d.log, d.cfg, TODAY, x.project);
           x.s.plan = planData(planTable);
           x.s.warnings = d.warnings;
           x.photos = photos;

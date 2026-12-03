@@ -58,6 +58,45 @@ test('đường cong S: thiếu mốc thì không đoán kế hoạch', () => {
   assert.ok(c.dates.every(x => x.planned === null));
 });
 
+test('đường cong S: thực tế dừng hôm nay, dự kiến theo tốc độ 7 ngày', () => {
+  const c = sCurve(d.items, d.log, d.cfg, TODAY, null);
+  assert.equal(c.dates.find(x => x.date === '2026-01-10').actual, 3 / 5);
+  assert.equal(c.dates.find(x => x.date === '2026-01-11').actual, null);
+  assert.equal(c.projection.speedSteps, 3);
+  assert.ok(Math.abs(c.projection.speed - (3 / 7) / 5) < 1e-9);
+  assert.equal(c.projection.endDate, '2026-01-11');
+  assert.equal(c.projection.reaches100, false);
+  assert.ok(Math.abs(c.projection.endValue - (3 / 5 + (3 / 7) / 5)) < 1e-9);
+});
+
+test('đường cong S: dự kiến chạm 100% trước hạn', () => {
+  const cfg = new Map(d.cfg);
+  cfg.set('han hoan thanh', '2026-01-20');
+  const c = sCurve(d.items, d.log, cfg, TODAY, null);
+  assert.equal(c.projection.reaches100, true);
+  assert.equal(c.projection.endDate, '2026-01-15');
+  assert.equal(c.projection.endValue, 1);
+});
+
+test('đường cong S: tốc độ 7 ngày bằng 0 thì vẽ phẳng và ghi chú', () => {
+  const cfg = new Map(d.cfg);
+  cfg.set('han hoan thanh', '2026-03-20');
+  const c = sCurve(d.items, d.log, cfg, '2026-03-01', null);
+  assert.equal(c.projection.speedSteps, 0);
+  assert.equal(c.projection.note, 'Chưa có sản lượng 7 ngày gần nhất.');
+  assert.equal(c.projection.endDate, '2026-03-20');
+  assert.equal(c.projection.endValue, 3 / 5);
+  assert.equal(c.projection.reaches100, false);
+});
+
+test('đường cong S: bỏ dòng CHUYEN- khỏi tốc độ 7 ngày', () => {
+  const t = { ...tables, nk: { ...tables.nk, rows: [...tables.nk.rows, ['2026-01-09', 'C2', 'Đổ vữa', 'Xong', 'CHUYEN-9']] } };
+  const x = buildData(t);
+  const c = sCurve(x.items, x.log, x.cfg, TODAY, null);
+  assert.equal(c.projection.speedSteps, 3);
+  assert.equal(c.dates.find(d => d.date === '2026-01-10').actual, 4 / 5);
+});
+
 test('sản lượng ngày × công tác: gom đúng mã theo từng ngày', () => {
   const heat = dailyByTask(its, TODAY, 7);
   assert.equal(heat.dates.length, 7);
@@ -66,6 +105,23 @@ test('sản lượng ngày × công tác: gom đúng mã theo từng ngày', () 
   assert.deepEqual(duc.cells.find(x => x.date === '2026-01-06').codes, ['C1']);
   assert.deepEqual(duc.cells.find(x => x.date === '2026-01-08').codes, ['C2']);
   assert.equal(heat.max, 1);
+});
+
+test('bảng nhiệt: đánh dấu phát sinh, tổng hàng và tổng ngày', () => {
+  const extra = {
+    ma: 'X9', loai: 'Cọc', phatSinh: true, steps: ['Đục'], level: 1,
+    st: [{ ten: 'Đục', done: true, xong: '2026-01-08', chuyen: false }],
+  };
+  const heat = dailyByTask([...its, extra], TODAY, 7);
+  const duc = heat.rows.find(x => x.ten === 'Đục');
+  const cell = duc.cells.find(x => x.date === '2026-01-08');
+  assert.deepEqual(cell.codes, ['C2', 'X9']);
+  assert.equal(cell.extra, 1);
+  assert.equal(duc.total, 3);
+  assert.equal(heat.dayTotals[4], 2);
+  assert.equal(heat.dayTotals[2], 1);
+  assert.equal(heat.dayTotals[3], 1);
+  assert.equal(heat.grandTotal, 4);
 });
 
 test('nhân lực theo ngày: đủ ngày, đúng thứ tự loại cố định', () => {

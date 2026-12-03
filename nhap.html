@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-03-1">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-2">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -30,6 +30,12 @@
     <h1>Nhập tiến độ</h1>
     <p id="projectName">Đang tải…</p>
   </div>
+  <dl class="titleblock" aria-label="Khung tên bản vẽ">
+    <div><dt>Công trình</dt><dd id="tbProject">chưa có</dd></div>
+    <div><dt>Chủ đầu tư</dt><dd id="tbInvestor">chưa có</dd></div>
+    <div><dt>Ngày báo cáo</dt><dd id="tbDate">chưa có</dd></div>
+    <div><dt>Hạn</dt><dd id="tbDeadline">chưa có</dd></div>
+  </dl>
 </header>
 
 <main class="wrap page" id="main">
@@ -272,7 +278,7 @@
   </div>
 
   <section class="card" id="photoCard">
-    <h2>Ảnh hiện trường</h2>
+    <h2><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Ảnh hiện trường</h2>
     <p class="small">Chọn hoặc chụp nhiều ảnh. Ảnh tự thu nhỏ còn cạnh dài 1600px trước khi gửi. Tải ảnh không cần nhập tiến độ.</p>
     <label class="field"><span>Ảnh</span>
       <input id="photoFiles" type="file" accept="image/*" multiple>
@@ -299,9 +305,16 @@
   </section>
 </main>
 
-<footer class="wrap footer"><div class="footer__in"><a id="dashLink2" href="index.html">Mở bảng tiến độ đầy đủ</a></div></footer>
+<footer class="wrap footer">
+  <dl class="titleblock titleblock--footer" aria-label="Khung tên bản vẽ">
+    <div><dt>Công trình</dt><dd id="footProject">chưa có</dd></div>
+    <div><dt>Nguồn số liệu</dt><dd>Sổ tiến độ trên Google Sheet</dd></div>
+    <div><dt>Thời điểm tải</dt><dd id="footTime">chưa có</dd></div>
+    <div><dt>Bảng tiến độ</dt><dd><a id="dashLink2" href="index.html">Mở dashboard</a></dd></div>
+  </dl>
+</footer>
 
-<script src="common.js?v=2026-12-03-1"></script>
+<script src="common.js?v=2026-12-03-2"></script>
 <script>
 (function () {
   'use strict';
@@ -316,7 +329,7 @@
   let PHOTOS = [], photoState = new Map(), uploadingPhotos = false, photoMem = [];
   let REPORT_TABLE = null, REPORTS = [], REPORT_TYPES = [], MANUAL_NAMES = [], REPORT_WORK = [], GALLERY = null;
   let MANUAL_TABLE = null, MANUAL_LATEST = new Map();
-  const REQUIRED_COMMON = ['loadProjects', 'resolveProject', 'pageHref', 'loadAll', 'progressState', 'buildDailyReports', 'latestReport', 'reportTypes', 'dailyWorkSummary', 'buildZaloText', 'parseMessage', 'parsePosition', 'sitePlanGeometry', 'matBangPile', 'matBangBeam', 'layoutMap', 'latestManualProgress', 'buildManualProgress', 'apiUrlFor', 'segmentGroups', 'segmentShort', 'derive'];
+  const REQUIRED_COMMON = ['loadProjects', 'resolveProject', 'pageHref', 'loadAll', 'progressState', 'buildDailyReports', 'latestReport', 'reportTypes', 'dailyWorkSummary', 'buildZaloText', 'parseMessage', 'parsePosition', 'sitePlanGeometry', 'matBangPile', 'matBangBeam', 'layoutMap', 'latestManualProgress', 'buildManualProgress', 'apiUrlFor', 'segmentGroups', 'segmentShort', 'segmentLabel', 'derive'];
   function commonGuard() {
     if (!REQUIRED_COMMON.some(n => typeof window[n] !== 'function')) return false;
     let seen = false, canStore = true;
@@ -356,7 +369,7 @@
   const taskIdx = (it, name) => it.steps.findIndex(n => norm(n) === norm(name));
   const stOf = ma => STATE.get(norm(ma)) || { level: 0, doing: new Set(), done: new Set(), last: '', accepted: new Set() };
   const itemOf = ma => ITEMS.find(x => norm(x.ma) === norm(ma));
-  const isPd1 = it => norm(it.khuLabel) === norm('Phân đoạn 1') || norm(it.khu) === '1';
+  const isPd1 = it => norm(segmentLabel(it, CTX)) === norm('Phân đoạn 1');
   const lockedPd1 = it => isPd1(it) && stOf(it.ma).level >= it.steps.length;
   const newId = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10));
 
@@ -812,6 +825,13 @@
       API = apiUrlFor(CTX, CTX.sharedScript, CFG);
       const ten = cfgGet(CFG, 'Tên công trình') || CTX.ten || 'Công trình';
       $('projectName').textContent = ten + (cfgGet(CFG, 'Mô tả') ? ', ' + cfgGet(CFG, 'Mô tả') : '');
+      $('tbProject').textContent = ten;
+      $('tbInvestor').textContent = investorOf(CFG) || 'chưa có';
+      $('tbDate').textContent = fd($('ngay').value || TODAY);
+      $('tbDeadline').textContent = toIso(cfgGet(CFG, 'Hạn hoàn thành')) ? fd(toIso(cfgGet(CFG, 'Hạn hoàn thành'))) : 'chưa có';
+      $('footProject').textContent = ten;
+      const loadNow = new Date();
+      $('footTime').textContent = `${loadNow.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${loadNow.toLocaleDateString('vi-VN')}`;
       document.title = 'Nhập tiến độ, ' + ten;
       $('apiWarn').classList.toggle('hidden', !!API);
       $('loadErr').classList.add('hidden');
@@ -867,7 +887,10 @@
     if (CTX && CTX.matBang) {
       const segs = CTX.matBang.phanDoan || [];
       const valid = segs.map((_, i) => String(i));
-      if (!valid.includes(mapSeg)) mapSeg = segs.length > 1 ? '1' : '0';
+      const want = new URLSearchParams(location.search).get('pd') || cfgGet(CFG, 'Phân đoạn đang theo dõi');
+      const wanted = want ? segs.findIndex(s => segmentKey(s.ten) === segmentKey(want)) : -1;
+      if (wanted >= 0) mapSeg = String(wanted);
+      else if (!valid.includes(mapSeg)) mapSeg = segs.length > 1 ? '1' : '0';
     } else if (!mapSeg || !mapBlocks().some(b => b.khu === mapSeg)) mapSeg = (mapBlocks()[0] || {}).khu || '';
     renderLoaiBtns(); renderStageBtns(); renderSegTabs();
   }
@@ -888,16 +911,23 @@
   function renderSegTabs() {
     if (CTX && CTX.matBang) {
       const segs = CTX.matBang.phanDoan || [];
-      const groups = segmentGroups(derive(ITEMS, LOG), CTX);
+      const groups = segmentGroups(derive(ITEMS, LOG), CTX, CFG);
       $('segTabs').classList.add('site-tabs');
       $('segTabs').innerHTML = segs.map((s, i) => {
         const g = groups.find(x => norm(x.label) === norm(s.ten));
         const done = !!(g && g.complete);
-        return `<button type="button" data-khu="${i}" class="${mapSeg === String(i) ? 'on' : ''}${done ? ' is-complete' : ''}"${done ? ` aria-label="${esc(segmentShort(s.ten))}, đã hoàn thành"` : ''}><span>${esc(segmentShort(s.ten))}</span>${done ? '<small class="tab-sub">Hoàn thành</small>' : ''}</button>`;
+        const label = done ? (g.accepted ? 'Hoàn thành · Đã nghiệm thu' : 'Hoàn thành') : '';
+        return `<button type="button" data-khu="${i}" class="${mapSeg === String(i) ? 'on' : ''}${done ? ' is-complete' : ''}"${done ? ` aria-label="${esc(segmentShort(s.ten))}, ${esc(label)}"` : ''}><span>${esc(segmentShort(s.ten))}</span>${label ? `<small class="tab-sub">${esc(label)}</small>` : ''}</button>`;
       }).join('');
       $('segTabs').querySelectorAll('button').forEach(b => {
         b.onclick = () => {
           mapSeg = b.dataset.khu;
+          const seg = segs[+b.dataset.khu];
+          if (seg) {
+            const url = new URL(location.href);
+            url.searchParams.set('pd', segmentKey(seg.ten));
+            history.replaceState(null, '', url);
+          }
           $('segTabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
           renderDiagram();
         };
@@ -955,10 +985,11 @@
   }
   function fillOf(it) {
     const s = stOf(it.ma);
-    if (s.level >= it.steps.length) return ['var(--step-7)', 'var(--color-paper)'];
-    if (s.doing.size) return ['var(--step-5)', 'var(--color-paper)'];
-    if (s.level) return ['var(--step-3)', 'var(--color-ink)'];
-    return ['var(--color-none)', 'var(--color-ink)'];
+    if (!s.level && !s.doing.size) return ['var(--color-none)', 'var(--color-ink)'];
+    const idx = s.level >= it.steps.length ? it.steps.length - 1
+      : s.doing.size ? Math.min(...s.doing) : Math.max(0, s.level - 1);
+    const name = it.steps[idx] || '';
+    return [stepColor(name, it.steps), stepInk(name, it.steps)];
   }
   function infoText(it) {
     const s = stOf(it.ma);
@@ -986,6 +1017,7 @@
     const view = { x: segs[segIndex].x - 1500, y: -1800, w: segs[segIndex].dai + 1200, h: plan.height + 3600 };
     const parts = [];
     const mainRows = plan.rows;
+    const axisMarks = [];
     segs.forEach(s => {
       parts.push(`<line class="m-rule" x1="${s.x}" x2="${s.x + s.dai}" y1="0" y2="0" stroke="var(--color-ink)" stroke-width="160"/>`);
       parts.push(`<line class="m-rule" x1="${s.x}" x2="${s.x + s.dai}" y1="14000" y2="14000" stroke="var(--color-ink)" stroke-width="160"/>`);
@@ -994,7 +1026,7 @@
         const axis = s.a0 + 1 + 3 * k;
         const x = s.x + (CTX.matBang.cot == null ? 1250 : CTX.matBang.cot) + (CTX.matBang.buoc == null ? 3500 : CTX.matBang.buoc) * k;
         parts.push(`<line class="m-grid" x1="${x}" x2="${x}" y1="0" y2="14000"/>`);
-        parts.push(`<text x="${x}" y="14700" text-anchor="middle" class="site-axis">${axis}</text>`);
+        axisMarks.push({ x, axis });
       }
     });
     Object.entries(mainRows).forEach(([row, y]) => {
@@ -1005,6 +1037,9 @@
       const x1 = block.x, x2 = block.x + (b.rong == null ? 6700 : b.rong);
       parts.push(`<rect x="${x1}" y="14300" width="${x2 - x1}" height="${24000 - 14300}" fill="none" stroke="var(--color-rule)" stroke-width="100"/>`);
       parts.push(`<text x="${(x1 + x2) / 2}" y="25700" text-anchor="middle" class="site-axis">${block.truc[0]}–${block.truc[block.truc.length - 1]}</text>`);
+    });
+    axisMarks.forEach(m => {
+      parts.push(`<circle cx="${m.x}" cy="15100" r="700" fill="var(--color-paper)" stroke="var(--color-rule)" stroke-width="80"/><text x="${m.x}" y="15360" text-anchor="middle" class="site-axis">(${m.axis})</text>`);
     });
     plan.grid.forEach(g => parts.push(`<rect x="${g.x - 300}" y="${g.y - 300}" width="600" height="600" fill="var(--color-paper-3)" stroke="var(--color-rule)" stroke-width="80"/>`));
     plan.beams.forEach(beam => {
@@ -1048,6 +1083,10 @@
       parts.push(`<g data-ma="${esc(it.ma)}" opacity="${op}"><title>${esc(infoText(it))}${idx < 0 ? ', công tác không thuộc nhóm' : ''}${locked ? ', đã hoàn thành (Phân đoạn 1), không nhập lại' : ''}</title>${shape}
         <text x="${p.x}" y="${ly}" text-anchor="middle" class="site-code" style="fill:${tc}">${esc(it.ma)}</text></g>`);
     });
+    const nx = view.x + view.w - 2600, ny = view.y + 2500;
+    parts.push(`<g aria-hidden="true"><line x1="${nx}" y1="${ny + 1800}" x2="${nx}" y2="${ny - 600}" stroke="var(--color-ink)" stroke-width="120"/><path d="M${nx - 500},${ny - 200} L${nx},${ny - 1100} L${nx + 500},${ny - 200} Z" fill="var(--color-ink)"/><text x="${nx}" y="${ny - 1500}" text-anchor="middle" class="site-title">B</text></g>`);
+    const sx = view.x + view.w - 14500, sy = view.y + view.h - 900;
+    parts.push(`<g aria-hidden="true"><line x1="${sx}" y1="${sy}" x2="${sx + 10000}" y2="${sy}" stroke="var(--color-ink)" stroke-width="100"/><line x1="${sx}" y1="${sy - 450}" x2="${sx}" y2="${sy + 450}" stroke="var(--color-ink)" stroke-width="100"/><line x1="${sx + 5000}" y1="${sy - 450}" x2="${sx + 5000}" y2="${sy + 450}" stroke="var(--color-ink)" stroke-width="100"/><line x1="${sx + 10000}" y1="${sy - 450}" x2="${sx + 10000}" y2="${sy + 450}" stroke="var(--color-ink)" stroke-width="100"/><text x="${sx}" y="${sy + 1400}" text-anchor="middle" class="site-axis">0</text><text x="${sx + 5000}" y="${sy + 1400}" text-anchor="middle" class="site-axis">5</text><text x="${sx + 10000}" y="${sy + 1400}" text-anchor="middle" class="site-axis">10 m</text></g>`);
     $('diagram').innerHTML = `<svg viewBox="${view.x} ${view.y} ${view.w} ${view.h}" role="img" aria-label="Mặt bằng đúng tỷ lệ">${parts.join('')}</svg>`;
     const unplaced = plan.unplaced.filter(x => x.loai === mapLoai);
     if (unplaced.length) {
@@ -1464,6 +1503,8 @@
       $('reportLink').href = pageHref('bao-cao.html', CTX);
       $('photoView').href = $('anhLink').href;
       $('projectName').textContent = CTX.ten || 'Đang tải…';
+      $('tbProject').textContent = CTX.ten || 'chưa có';
+      $('footProject').textContent = CTX.ten || 'chưa có';
       document.title = 'Nhập tiến độ' + (CTX.ten ? ', ' + CTX.ten : '');
       if (!String(CTX.sheet || '').trim()) {
         $('projectName').textContent = (CTX.ten || 'Công trình') + ', Đang chuyển dữ liệu';
@@ -1505,6 +1546,7 @@
   });
   $('ngay').addEventListener('change', () => {
     $('photoNgay').value = $('ngay').value;
+    $('tbDate').textContent = fd($('ngay').value || TODAY);
     if (mode === 'report') renderReportWork();
     else refreshParsed();
   });

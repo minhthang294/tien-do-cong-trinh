@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-03-1">
+<link rel="stylesheet" href="styles.css?v=2026-12-03-2">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -38,6 +38,12 @@
           <span class="tag" id="paceTag" hidden></span>
         </div>
       </div>
+      <dl class="titleblock" aria-label="Khung tên bản vẽ">
+        <div><dt>Công trình</dt><dd id="tbProject">chưa có</dd></div>
+        <div><dt>Chủ đầu tư</dt><dd id="tbInvestor">chưa có</dd></div>
+        <div><dt>Ngày báo cáo</dt><dd id="tbDate">chưa có</dd></div>
+        <div><dt>Hạn</dt><dd id="tbDeadline">chưa có</dd></div>
+      </dl>
     </div>
 
     <div id="loadState" class="notice">Đang đọc sổ tiến độ và tính tiến độ từng công tác…</div>
@@ -47,46 +53,42 @@
       <section class="sheet sheet--first trend" id="topProgress" aria-labelledby="topProgressTitle">
         <div class="sheet__head">
           <div>
-            <h2 id="topProgressTitle">Tiến độ hôm nay</h2>
+            <h2 id="topProgressTitle"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h16M7 21V3h2v18M9 3h10M9 6l7-3M16 3v6M14 9h4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Tiến độ chung</h2>
             <p id="topProgressNote">Thực tế so với kế hoạch toàn dự án.</p>
           </div>
           <span id="topProgressTag" hidden></span>
         </div>
         <div class="trend__figures" id="topFigures"></div>
-        <div class="trend__bar" id="topBar" role="img" aria-label="Tiến độ thực tế và kế hoạch"><i></i><b></b></div>
+        <div class="trend__bar anim" id="topBar" role="img" aria-label="Tiến độ thực tế và kế hoạch"><i class="bar-fill"></i><b></b></div>
         <p class="trend__note" id="topGap"></p>
         <div class="top-cats" id="topCategories"></div>
       </section>
 
-      <section class="sheet" aria-labelledby="scurveTitle">
-        <div class="sheet__head">
-          <div>
-            <h2 id="scurveTitle">Đường cong S</h2>
-            <p>% lũy kế thực tế và kế hoạch toàn dự án theo ngày.</p>
-          </div>
-        </div>
-        <div id="sCurveChart" class="chart"></div>
-        <details class="chart__table" id="sCurveTableWrap">
-          <summary>Xem dạng bảng</summary>
-          <div id="sCurveTable"></div>
-        </details>
-      </section>
+      <div class="sheet-pair">
+        <section class="sheet sheet--continued" id="sCurveCard" aria-label="Tiến độ lũy kế thực tế và kế hoạch">
+          <div id="sCurveChart" class="chart"></div>
+          <details class="chart__table" id="sCurveTableWrap">
+            <summary>Xem dạng bảng</summary>
+            <div id="sCurveTable"></div>
+          </details>
+        </section>
 
-      <section class="sheet" aria-labelledby="peopleTitle">
-        <div class="sheet__head">
-          <div>
-            <h2 id="peopleTitle">Nhân lực hôm nay</h2>
-            <p id="peopleNote">Đọc từ báo cáo ngày mới nhất.</p>
+        <section class="sheet" aria-labelledby="peopleTitle">
+          <div class="sheet__head">
+            <div>
+              <h2 id="peopleTitle"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M5 17v-2a7 7 0 0 1 14 0v2M10 8V5h4v3M9 9h6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Nhân lực hôm nay</h2>
+              <p id="peopleNote">Đọc từ báo cáo ngày mới nhất.</p>
+            </div>
+            <a id="reportPageLink" href="bao-cao.html">Xem báo cáo ngày</a>
           </div>
-          <a id="reportPageLink" href="bao-cao.html">Xem báo cáo ngày</a>
-        </div>
-        <div id="peopleBody"></div>
-        <div id="peopleChart" class="chart"></div>
-        <details class="chart__table" id="peopleTableWrap">
-          <summary>Xem dạng bảng</summary>
-          <div id="peopleTable"></div>
-        </details>
-      </section>
+          <div id="peopleBody"></div>
+          <div id="peopleChart" class="chart"></div>
+          <details class="chart__table" id="peopleTableWrap">
+            <summary>Xem dạng bảng</summary>
+            <div id="peopleTable"></div>
+          </details>
+        </section>
+      </div>
 
       <section class="sheet" aria-labelledby="valueTitle">
         <div class="sheet__head">
@@ -99,38 +101,117 @@
         <details class="map-details"><summary>Cách tính</summary><p>Giá trị khối lượng đã thi công (công tác đã Xong × đơn giá dự toán), nhân với Hệ số hợp đồng. Cấu kiện phát sinh chưa có đơn giá không cộng vào. Đơn giá và từng dòng dự toán không hiện ở đây.</p></details>
       </section>
 
-      <section class="sheet" aria-labelledby="kpiTitle">
+      <section class="sheet segment-picker" id="segmentCard" aria-labelledby="segmentTitle">
         <div class="sheet__head">
           <div>
-            <h2 id="kpiTitle">Mốc thống kê</h2>
-            <p>Chỉ tính cấu kiện thiết kế, toàn dự án.</p>
-          </div>
-        </div>
-        <div class="kpis" id="kpis"></div>
-        <p class="visually-hidden" id="kpiLead"></p>
-      </section>
-
-      <section class="sheet" id="classCard" hidden aria-labelledby="classTitle">
-        <div class="sheet__head">
-          <div>
-            <h2 id="classTitle">Cấu kiện thiết kế theo Phân loại</h2>
-            <p>Một thanh mỗi phân loại, màu theo bước hiện tại.</p>
-          </div>
-        </div>
-        <div class="legend" id="classLegend"></div>
-        <div id="classBars"></div>
-      </section>
-
-      <section class="sheet" id="segmentCard" aria-labelledby="segmentTitle">
-        <div class="sheet__head">
-          <div>
-            <h2 id="segmentTitle">Theo phân đoạn</h2>
-            <p>PĐ1, PĐ2, PĐ3. Kế hoạch và nhãn nhanh/chậm chỉ tính cho toàn dự án; phân đoạn chỉ hiện khối lượng đã làm.</p>
+            <h2 id="segmentTitle">Phân đoạn</h2>
+            <p>Chọn phân đoạn để xem mốc, phân loại, công tác, mặt bằng, sản lượng, nghiệm thu và chi tiết. Kế hoạch và nhãn nhanh/chậm chỉ tính cho toàn dự án.</p>
           </div>
         </div>
         <div class="tabs" id="segmentTabs" role="tablist" aria-label="Phân đoạn"></div>
-        <div id="segmentBody"></div>
+        <div class="segment-head" id="segmentHead"></div>
       </section>
+
+      <div id="segmentPane">
+        <section class="sheet" aria-labelledby="kpiTitle">
+          <div class="sheet__head">
+            <div>
+              <h2 id="kpiTitle"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V3M6 3h11l-2 4 2 4H6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Mốc thống kê</h2>
+              <p id="kpiNote">Chỉ tính cấu kiện thiết kế của phân đoạn đang chọn.</p>
+            </div>
+          </div>
+          <div class="kpis" id="kpis"></div>
+          <p class="visually-hidden" id="kpiLead"></p>
+        </section>
+
+        <section class="sheet" id="classCard" hidden aria-labelledby="classTitle">
+          <div class="sheet__head">
+            <div>
+              <h2 id="classTitle">Cấu kiện thiết kế theo Phân loại</h2>
+              <p>Một thanh mỗi phân loại, màu theo bước hiện tại của công tác.</p>
+            </div>
+          </div>
+          <div class="legend" id="classLegend"></div>
+          <div id="classBars"></div>
+        </section>
+
+        <section class="sheet" id="taskCard" aria-labelledby="taskTitle">
+          <div class="sheet__head">
+            <div>
+              <h2 id="taskTitle">Tiến độ từng công tác</h2>
+              <p>Đã qua bước, đang làm và chưa tới; một màu cho mỗi bước.</p>
+            </div>
+          </div>
+          <div id="segStages"></div>
+        </section>
+
+        <section class="sheet" id="mapCard" aria-labelledby="mapTitle">
+          <div class="sheet__head">
+            <div>
+              <h2 id="mapTitle">Mặt bằng</h2>
+              <p id="mapNote">Một phân đoạn mỗi lần, đúng tỷ lệ bản vẽ.</p>
+            </div>
+          </div>
+          <div class="legend map-legend"><span><i class="sw sw--none"></i>Chưa thi công</span><span><i class="sw sw--ps"></i>Phát sinh, viền đứt</span><span class="seq" aria-label="Thang màu theo thứ tự công tác"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Bước đầu đến bước cuối</span></div>
+          <div class="map-scroll" id="segMap"></div><div class="map-note" id="segMapNote"></div>
+        </section>
+
+        <section class="sheet" id="queuesCard" aria-labelledby="queuesTitle">
+          <div class="sheet__head">
+            <div>
+              <h2 id="queuesTitle">Đang làm dở và chờ nghiệm thu</h2>
+              <p>Mỗi công tác một dòng; bấm dòng để xem mã cấu kiện.</p>
+            </div>
+          </div>
+          <div class="queue-cols">
+            <div class="queue-col"><h3>Đang làm dở</h3><div class="scroll-frame" id="segDoing"></div></div>
+            <div class="queue-col"><h3>Xong, chưa nghiệm thu</h3><div class="scroll-frame" id="segWait"></div></div>
+          </div>
+        </section>
+
+        <section class="sheet" id="outputCard" aria-labelledby="outputTitle">
+          <div class="sheet__head">
+            <div>
+              <h2 id="outputTitle">Sản lượng 14 ngày</h2>
+              <p>Số mã ghi Xong mỗi công tác; dấu * là cọc phát sinh.</p>
+            </div>
+          </div>
+          <div id="segOutput"></div>
+        </section>
+
+        <section class="sheet" id="acceptCard" aria-labelledby="acceptTitle">
+          <div class="sheet__head">
+            <div>
+              <h2 id="acceptTitle">Nghiệm thu</h2>
+              <p id="acceptNote">Công tác đã nghiệm thu của phân đoạn đang chọn.</p>
+            </div>
+          </div>
+          <div id="acceptBox"></div>
+        </section>
+
+        <section class="sheet" id="extra" hidden aria-labelledby="extraTitle">
+          <div class="sheet__head">
+            <div>
+              <h2 id="extraTitle">Phát sinh ngoài thiết kế</h2>
+              <p id="extraNote">Không tính vào tiến độ chính.</p>
+            </div>
+          </div>
+          <div class="scroll-frame" id="extraBox"></div>
+        </section>
+
+        <section class="sheet" id="detailCard" aria-labelledby="detailTitle">
+          <div class="sheet__head">
+            <div>
+              <h2 id="detailTitle">Chi tiết cấu kiện</h2>
+              <p class="small" id="segDetailCount"></p>
+            </div>
+            <div class="seg detail-filter" id="detailFilter" role="group" aria-label="Lọc chi tiết"></div>
+          </div>
+          <div class="table-scroll table-scroll--pin table-frame" id="detailFrame">
+            <table class="data-table data-table--register"><thead id="segThead"></thead><tbody id="segTb"></tbody></table>
+          </div>
+        </section>
+      </div>
 
       <section class="sheet" id="warn" hidden>
         <div class="sheet__head">
@@ -142,30 +223,14 @@
         <div id="warnlist"></div>
       </section>
 
-      <section class="sheet" id="accept" aria-labelledby="acceptTitle">
-        <div class="sheet__head">
-          <div>
-            <h2 id="acceptTitle">Nghiệm thu</h2>
-            <p>Công tác đã nghiệm thu và BBNT, toàn dự án.</p>
-          </div>
-        </div>
-        <div id="acceptBox"></div>
-      </section>
-
-      <section class="sheet" id="extra" hidden aria-labelledby="extraTitle">
-        <div class="sheet__head">
-          <div>
-            <h2 id="extraTitle">Phát sinh ngoài thiết kế</h2>
-            <p id="extraNote">Không tính vào tiến độ chính.</p>
-          </div>
-        </div>
-        <div id="extraBox"></div>
-      </section>
-
       <footer class="footer">
-        <div class="footer__in">
-          <p>Nguồn: <a id="src" target="_blank" rel="noopener">sổ tiến độ (Google Sheet)</a>. Tải lại trang để lấy số liệu mới. Danh mục cấu kiện cần đối chiếu trước khi dùng để nghiệm thu, thanh toán.</p>
-        </div>
+        <dl class="titleblock titleblock--footer" aria-label="Khung tên bản vẽ">
+          <div><dt>Công trình</dt><dd id="footProject">chưa có</dd></div>
+          <div><dt>Nguồn số liệu</dt><dd>Sổ tiến độ trên Google Sheet</dd></div>
+          <div><dt>Thời điểm tải</dt><dd id="footTime">chưa có</dd></div>
+          <div><dt>Sổ tiến độ</dt><dd><a id="src" target="_blank" rel="noopener">Mở Google Sheet</a></dd></div>
+        </dl>
+        <p class="footer__note">Tải lại trang để lấy số liệu mới. Danh mục cấu kiện cần đối chiếu trước khi dùng để nghiệm thu, thanh toán.</p>
       </footer>
     </div>
   </div>
@@ -173,7 +238,7 @@
 
 <div id="chartTip" class="chart-tip" role="status" aria-live="polite"></div>
 
-<script src="common.js?v=2026-12-03-1"></script>
+<script src="common.js?v=2026-12-03-2"></script>
 <script>
 (function () {
   'use strict';
@@ -181,15 +246,15 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TODAY = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
   const fd = s => s ? String(s).split('-').reverse().join('/') : '';
-  const pc = p => p == null || !Number.isFinite(Number(p)) ? '—' : p > 0 && p < .01 ? '<1%' : Math.floor(Number(p) * 100 + 1e-9) + '%';
+  const pc = p => p == null || !Number.isFinite(Number(p)) ? 'chưa có' : p > 0 && p < .01 ? '<1%' : Math.floor(Number(p) * 100 + 1e-9) + '%';
   const rate = n => n == null || !Number.isFinite(n) ? 'chưa có' : n.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const nat = (a, b) => String(a.ma).localeCompare(String(b.ma), 'vi', { numeric: true });
   const money = n => moneyShort(n);
   const full = n => moneyFull(n);
   let CTX = null, DATA = null, SUM = null, REPORTS = [], PLAN = planData(null), API_URL = '', SHEET_ID = '', SHARED = '';
-  let SEGMENTS = [], SEG = null;
+  let SEGMENTS = [], SEG = null, LAST_MILESTONE = null, DETAIL_FILTER = 'all';
 
-  const REQUIRED_COMMON = ['loadProjects', 'resolveProject', 'pageHref', 'loadAll', 'summarize', 'buildDailyReports', 'planData', 'plannedPercent', 'groupPace', 'classificationBars', 'dailyByTask', 'manpowerByDay', 'sCurve', 'statusPace', 'thresholdOf', 'loaiStatus', 'sitePlanGeometry', 'stageBars', 'doingTasks', 'waitingAcceptance', 'milestoneSummary', 'segmentGroups', 'pickSegment', 'segmentShort', 'segmentLabel', 'moneyShort', 'moneyFull', 'apiUrlFor'];
+  const REQUIRED_COMMON = ['loadProjects', 'resolveProject', 'pageHref', 'loadAll', 'summarize', 'buildDailyReports', 'planData', 'plannedPercent', 'groupPace', 'classificationBars', 'dailyByTask', 'manpowerByDay', 'sCurve', 'statusPace', 'thresholdOf', 'loaiStatus', 'sitePlanGeometry', 'stageBars', 'doingTasks', 'waitingAcceptance', 'milestoneSummary', 'segmentGroups', 'pickSegment', 'segmentShort', 'segmentLabel', 'investorOf', 'moneyShort', 'moneyFull', 'apiUrlFor'];
   function commonGuard() {
     const missing = REQUIRED_COMMON.filter(n => typeof window[n] !== 'function');
     if (!missing.length) return false;
@@ -207,6 +272,90 @@
     $('loadErr').textContent = 'Trang vừa được cập nhật. Hãy tải lại trang.';
     return true;
   }
+
+  // ---------- animation, counters, tooltip ----------
+  const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  document.documentElement.classList.add('js');
+  const animIO = !reducedMotion && 'IntersectionObserver' in window
+    ? new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-in');
+          startCounters(entry.target);
+          animIO.unobserve(entry.target);
+        });
+      }, { threshold: 0.12 })
+    : null;
+
+  function countup(value, suffix) {
+    const n = Number(value) || 0;
+    return `<b class="countup" data-count="${n}" data-suffix="${esc(suffix || '')}">${Math.round(n).toLocaleString('vi-VN')}${esc(suffix || '')}</b>`;
+  }
+  function startCounters(root) {
+    if (reducedMotion) return;
+    const list = [];
+    if (root && root.matches && root.matches('.countup')) list.push(root);
+    if (root && root.querySelectorAll) list.push(...root.querySelectorAll('.countup:not(.is-counted)'));
+    list.forEach(el => {
+      if (el.classList.contains('is-counted')) return;
+      el.classList.add('is-counted');
+      const target = Number(el.dataset.count) || 0;
+      const suffix = el.dataset.suffix || '';
+      const t0 = performance.now(), dur = 600;
+      const tick = now => {
+        const k = Math.min(1, (now - t0) / dur);
+        const eased = 1 - Math.pow(1 - k, 3);
+        el.textContent = Math.round(target * eased).toLocaleString('vi-VN') + suffix;
+        if (k < 1) requestAnimationFrame(tick);
+        else el.textContent = Math.round(target).toLocaleString('vi-VN') + suffix;
+      };
+      el.textContent = '0' + suffix;
+      requestAnimationFrame(tick);
+    });
+  }
+  function watchAnim(root) {
+    const scope = root || document;
+    const list = [];
+    if (scope.matches && scope.matches('.anim')) list.push(scope);
+    if (scope.querySelectorAll) list.push(...scope.querySelectorAll('.anim'));
+    list.forEach(el => {
+      if (el.dataset.animWatched) return;
+      el.dataset.animWatched = '1';
+      if (!animIO) ElFinish(el);
+      else animIO.observe(el);
+    });
+    startCounters(scope);
+  }
+  function ElFinish(el) { el.classList.add('is-in'); startCounters(el); }
+
+  const chartTip = $('chartTip');
+  function showTip(text, x, y) {
+    chartTip.textContent = String(text || '');
+    chartTip.classList.add('is-on');
+    chartTip.style.left = Math.min(window.innerWidth - 190, Math.max(8, x + 12)) + 'px';
+    chartTip.style.top = Math.max(8, y - 48) + 'px';
+  }
+  function hideTip() { chartTip.classList.remove('is-on'); }
+  document.addEventListener('pointerover', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (el) showTip(el.dataset.tip, e.clientX, e.clientY);
+  });
+  document.addEventListener('pointermove', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (el && chartTip.classList.contains('is-on')) showTip(el.dataset.tip, e.clientX, e.clientY);
+  });
+  document.addEventListener('pointerout', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (el && (!e.relatedTarget || !el.contains(e.relatedTarget))) hideTip();
+  });
+  let tipTimer = null;
+  document.addEventListener('click', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) return;
+    showTip(el.dataset.tip, e.clientX, e.clientY);
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(hideTip, 2600);
+  });
 
   function setBadge(text, warn) {
     $('badge').textContent = text;
@@ -240,65 +389,12 @@
     const doing = Math.max(0, Math.min(total - done, Number(o.doing) || 0));
     const pct = o.pct != null ? Number(o.pct) : (total ? done / total : 0);
     const tip = o.tip || `${o.label || ''}: ${done}/${total}, ${pc(pct)}`;
-    return `<div class="pbar${o.tall ? ' pbar--tall' : ''}" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}">
+    return `<div class="pbar anim" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}">
       <span class="pbar__label">${esc(o.label || '')}</span>
       <span class="pbar__num">${done}/${total} · ${pc(pct)}</span>
-      <span class="pbar__track" style="--pbar-done:${o.color || 'var(--color-ink)'}"><i class="pbar__done" style="width:${total ? done / total * 100 : 0}%"></i><i class="pbar__doing" style="width:${total ? doing / total * 100 : 0}%"></i></span>
+      <span class="pbar__track" style="--pbar-done:${o.color || 'var(--color-ink)'}"><i class="pbar__done bar-fill" style="width:${total ? done / total * 100 : 0}%"></i><i class="pbar__doing" style="width:${total ? doing / total * 100 : 0}%"></i></span>
       ${o.hint ? `<span class="pbar__hint">${esc(o.hint)}</span>` : ''}
     </div>`;
-  }
-  function scaleFor(v) {
-    const raw = Math.max(1, Number(v) || 1) / 4;
-    const p = Math.pow(10, Math.floor(Math.log10(raw)));
-    const n = raw / p;
-    const step = Math.max(1, (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p);
-    return { max: step * 4, ticks: [0, step, step * 2, step * 3, step * 4] };
-  }
-  function stackedColumns(data, opts) {
-    const o = opts || {};
-    const n = data.dates.length;
-    if (!n || !data.series.length) return '<p class="chart__empty">Chưa có dữ liệu.</p>';
-    const W = 720, H = 230, pad = { l: 40, r: 10, t: 14, b: 34 };
-    const scale = scaleFor(data.max);
-    const max = scale.max;
-    const band = (W - pad.l - pad.r) / n;
-    const barW = Math.min(24, Math.max(6, band * 0.62));
-    const x = i => pad.l + band * i + band / 2;
-    const y = v => pad.t + (1 - v / max) * (H - pad.t - pad.b);
-    const colors = o.colors || data.series.map((_, i) => `var(--cat-${i % 8 + 1})`);
-    const ticks = scale.ticks;
-    const totals = data.dates.map((_, i) => data.series.reduce((s, z) => s + z.counts[i], 0));
-    const parts = [];
-    ticks.forEach((t, i) => {
-      if (i && t === ticks[i - 1]) return;
-      const yy = y(t);
-      parts.push(`<line class="viz-grid" x1="${pad.l}" x2="${W - pad.r}" y1="${yy}" y2="${yy}"/>`);
-      parts.push(`<text class="viz-axis" x="${pad.l - 6}" y="${yy + 4}" text-anchor="end">${t}</text>`);
-    });
-    data.dates.forEach((d, i) => {
-      if (n > 10 && i % 2) return;
-      parts.push(`<text class="viz-axis" x="${x(i)}" y="${H - pad.b + 16}" text-anchor="middle">${esc(fd(d).slice(0, 5))}</text>`);
-    });
-    const seriesTitle = data.series.map(z => z.label).join(', ');
-    data.dates.forEach((d, i) => {
-      let acc = 0;
-      const title = `${fd(d)}: ${data.series.map(z => `${z.label} ${z.counts[i]}`).join(', ')}`;
-      parts.push(`<g><title>${esc(title)}</title>`);
-      data.series.forEach((z, si) => {
-        const v = z.counts[i];
-        if (!v) return;
-        const y0 = y(acc), y1 = y(acc + v);
-        const h = Math.max(0, y0 - y1);
-        parts.push(`<rect class="viz-seg" x="${x(i) - barW / 2}" y="${y1}" width="${barW}" height="${h}" fill="${colors[si] || colors[0]}"/>`);
-        acc += v;
-      });
-      parts.push(`<rect class="viz-hit" x="${x(i) - band / 2}" y="${pad.t}" width="${band}" height="${H - pad.t - pad.b}"/></g>`);
-      if (totals[i] && n <= 10) parts.push(`<text class="viz-value" x="${x(i)}" y="${y(totals[i]) - 5}" text-anchor="middle">${totals[i]}</text>`);
-    });
-    const legend = o.legend === false ? '' : `<div class="chart__legend">${data.series.map((z, i) =>
-      `<span><i style="background:${colors[i] || colors[0]}"></i>${esc(z.label)}</span>`).join('')}</div>`;
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.title || seriesTitle)}">${parts.join('')}</svg>${legend}
-      <p class="chart__caption">${esc(o.caption || '')}</p>`;
   }
 
   function renderTop() {
@@ -309,9 +405,9 @@
     const card = $('topProgress');
     card.classList.toggle('is-late', st.key === 'slow');
     card.classList.toggle('is-ahead', st.key === 'fast');
-    $('topFigures').innerHTML = `<div class="trend__fig"><span>Thực tế</span><b>${pc(actual)}</b><small>${s.pctValue != null ? 'theo giá trị hợp đồng' : 'theo số bước'}</small></div>
-      <div class="trend__fig"><span>Kế hoạch hôm nay</span><b>${planPct == null ? '—' : pc(planPct)}</b><small>${(PLAN.points.length || PLAN.columns.size) ? 'theo tab Kế hoạch' : 'nội suy toàn dự án'}</small></div>
-      <div class="trend__fig"><span>Còn lại</span><b>${s.daysLeft == null ? '—' : (s.daysLeft >= 0 ? s.daysLeft : 'Quá ' + Math.abs(s.daysLeft))}</b><small>${s.daysLeft == null ? 'chưa có hạn' : 'ngày'}</small></div>`;
+    $('topFigures').innerHTML = `<div class="trend__fig"><span>Thực tế</span>${countup(Math.floor(actual * 100), '%')}<small>${s.pctValue != null ? 'theo giá trị hợp đồng' : 'theo số bước'}</small></div>
+      <div class="trend__fig"><span>Kế hoạch hôm nay</span>${planPct == null ? '<b>chưa có</b>' : countup(Math.floor(planPct * 100), '%')}<small>${(PLAN.points.length || PLAN.columns.size) ? 'theo tab Kế hoạch' : 'nội suy toàn dự án'}</small></div>
+      <div class="trend__fig"><span>Còn lại</span>${s.daysLeft == null ? '<b>chưa có</b>' : countup(s.daysLeft >= 0 ? s.daysLeft : Math.abs(s.daysLeft), '')}<small>${s.daysLeft == null ? 'chưa có hạn' : (s.daysLeft >= 0 ? 'ngày' : 'ngày quá hạn')}</small></div>`;
     const bar = $('topBar');
     bar.querySelector('i').style.width = Math.max(0, Math.min(100, actual * 100)) + '%';
     const marker = bar.querySelector('b');
@@ -328,6 +424,7 @@
     $('topProgressNote').textContent = 'Thực tế so với kế hoạch toàn dự án.';
     $('topCategories').innerHTML = loaiStatus(SUM.items, DATA.cfg, TODAY, PLAN).map(l =>
       `<span class="top-cat"><span>${esc(l.title)}</span><b class="mono">${pc(l.pct)}</b>${statusHtml(l)}</span>`).join('');
+    watchAnim($('topProgress'));
   }
 
   function renderSCurve() {
@@ -338,13 +435,27 @@
       $('sCurveTable').innerHTML = '';
       return;
     }
-    const W = 760, H = 250, pad = { l: 44, r: 16, t: 16, b: 30 };
+    const W = 760, H = 190, pad = { l: 44, r: 36, t: 12, b: 24 };
     const n = data.dates.length;
     const x = i => pad.l + (n <= 1 ? 0 : i / (n - 1)) * (W - pad.l - pad.r);
     const y = v => pad.t + (1 - v) * (H - pad.t - pad.b);
-    const actualPath = data.dates.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(d.actual).toFixed(1)}`).join(' ');
+    const actualPoints = data.dates.map((d, i) => ({ d, i })).filter(p => p.d.actual != null);
+    const actualPath = actualPoints.map((p, k) => `${k ? 'L' : 'M'}${x(p.i).toFixed(1)},${y(p.d.actual).toFixed(1)}`).join(' ');
     const planDates = data.dates.filter(d => d.planned != null);
     const planPath = planDates.length > 1 ? data.dates.map((d, i) => d.planned == null ? '' : `${i && data.dates[i - 1].planned != null ? 'L' : 'M'}${x(i).toFixed(1)},${y(d.planned).toFixed(1)}`).filter(Boolean).join(' ') : '';
+    const proj = data.projection;
+    const projPoints = [];
+    if (proj && proj.startIndex >= 0 && proj.endIndex > proj.startIndex) {
+      projPoints.push([proj.startIndex, data.dates[proj.startIndex].actual]);
+      for (let i = proj.startIndex + 1; i <= proj.endIndex; i++) {
+        const v = data.dates[i].projected;
+        if (v != null) projPoints.push([i, v]);
+      }
+    }
+    const projPath = projPoints.length > 1 ? projPoints.map((p, k) => `${k ? 'L' : 'M'}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ') : '';
+    const projLabel = projPath ? (proj.reaches100
+      ? `Dự kiến xong ${esc(fd(proj.endDate).slice(0, 5))}`
+      : `▼ Đến hạn dự kiến đạt ${Math.min(99, Math.round(proj.endValue * 100))}%`) : '';
     const parts = [];
     [0, 0.25, 0.5, 0.75, 1].forEach(v => {
       parts.push(`<line class="viz-grid" x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}"/>`);
@@ -352,8 +463,14 @@
     });
     const ticks = n <= 10 ? data.dates.map((_, i) => i) : [0, Math.round((n - 1) / 3), Math.round((n - 1) * 2 / 3), n - 1];
     [...new Set(ticks)].forEach(i => parts.push(`<text class="viz-axis" x="${x(i)}" y="${H - pad.b + 18}" text-anchor="middle">${esc(fd(data.dates[i].date).slice(0, 5))}</text>`));
-    parts.push(`<path d="${planPath}" fill="none" stroke="var(--color-plan)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`);
-    parts.push(`<path d="${actualPath}" fill="none" stroke="var(--color-actual)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`);
+    parts.push(`<path class="s-curve__plan" d="${planPath}" fill="none" stroke="var(--color-plan)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`);
+    parts.push(`<path class="s-curve__actual" pathLength="1" d="${actualPath}" fill="none" stroke="var(--color-actual)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`);
+    if (projPath) parts.push(`<path class="s-curve__projected" d="${projPath}" fill="none" stroke="var(--color-actual)" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round" stroke-linecap="round"/>`);
+    if (projLabel) {
+      const lx = x(proj.endIndex), ly = y(proj.endValue);
+      const anchor = lx > W - pad.r - 120 ? 'end' : 'start';
+      parts.push(`<text class="s-curve__proj-label${proj.slow ? ' is-slow' : ''}" x="${(anchor === 'end' ? lx - 6 : lx + 6).toFixed(1)}" y="${Math.max(pad.t + 10, ly - 8).toFixed(1)}" text-anchor="${anchor}">${projLabel}</text>`);
+    }
     const todayIndex = data.dates.findIndex(d => d.date === TODAY);
     if (todayIndex >= 0) {
       parts.push(`<line class="viz-today" x1="${x(todayIndex)}" x2="${x(todayIndex)}" y1="${pad.t}" y2="${H - pad.b}"/>`);
@@ -362,57 +479,133 @@
     parts.push(`<line class="scurve-cross" x1="0" x2="0" y1="${pad.t}" y2="${H - pad.b}"/>`);
     parts.push(`<circle class="scurve-dot" r="4" fill="var(--color-actual)" cx="0" cy="0"/>`);
     parts.push(`<circle class="scurve-dot" r="4" fill="var(--color-plan)" cx="0" cy="0"/>`);
+    parts.push(`<circle class="scurve-dot" r="4" fill="var(--color-actual)" opacity=".65" cx="0" cy="0"/>`);
     parts.push(`<rect class="scurve-hit" x="${pad.l}" y="${pad.t}" width="${W - pad.l - pad.r}" height="${H - pad.t - pad.b}"/>`);
-    box.innerHTML = `<div class="scurve-wrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Đường cong S toàn dự án, thực tế và kế hoạch">${parts.join('')}</svg></div>
-      <div class="chart__legend"><span><i class="line" style="background:var(--color-actual)"></i>Thực tế</span><span><i class="line" style="background:var(--color-plan)"></i>Kế hoạch</span></div>
-      <p class="chart__caption">${data.start && data.deadline ? `Từ ${esc(fd(data.start))} đến ${esc(fd(data.deadline))}.` : 'Chưa đủ ngày khởi công và hạn để vẽ đường cong S.'}</p>`;
-    $('sCurveTable').innerHTML = `<div class="table-scroll"><table class="data-table"><thead><tr><th>Ngày</th><th>Thực tế</th><th>Kế hoạch</th></tr></thead><tbody>${
-      data.dates.map(d => `<tr><td class="num">${esc(fd(d.date))}</td><td class="num">${pc(d.actual)}</td><td class="num">${d.planned == null ? '—' : pc(d.planned)}</td></tr>`).join('')
+    const cap = [];
+    if (data.start && data.deadline) cap.push(`Từ ${esc(fd(data.start))} đến ${esc(fd(data.deadline))}.`);
+    if (projPath) cap.push('Dự kiến theo tốc độ 7 ngày gần nhất.');
+    if (proj && proj.note) cap.push(proj.note);
+    box.innerHTML = `<div class="scurve-wrap anim"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tiến độ lũy kế toàn dự án: thực tế, dự kiến và kế hoạch">${parts.join('')}</svg></div>
+      <div class="chart__legend"><span><i class="line" style="background:var(--color-actual)"></i>Thực tế</span><span><i class="line" style="background:repeating-linear-gradient(90deg,var(--color-actual) 0 4px,transparent 4px 7px)"></i>Dự kiến</span><span><i class="line" style="background:var(--color-plan)"></i>Kế hoạch</span></div>
+      <p class="chart__caption">${cap.length ? cap.join(' ') : 'Chưa đủ ngày khởi công và hạn để vẽ.'}</p>`;
+    $('sCurveTable').innerHTML = `<div class="table-scroll"><table class="data-table"><thead><tr><th>Ngày</th><th>Thực tế</th><th>Dự kiến</th><th>Kế hoạch</th></tr></thead><tbody>${
+      data.dates.map(d => `<tr><td class="num">${esc(fd(d.date))}</td><td class="num">${d.actual == null ? '—' : pc(d.actual)}</td><td class="num">${d.projected == null ? '—' : pc(d.projected)}</td><td class="num">${d.planned == null ? 'chưa có' : pc(d.planned)}</td></tr>`).join('')
     }</tbody></table></div>`;
+    watchAnim(box);
     const svg = box.querySelector('svg');
     const cross = svg.querySelector('.scurve-cross');
     const dots = svg.querySelectorAll('.scurve-dot');
-    const tip = $('chartTip');
-    const hide = () => { cross.style.display = 'none'; dots.forEach(d => { d.style.display = 'none'; }); tip.classList.remove('is-on'); };
+    const hide = () => { cross.style.display = 'none'; dots.forEach(d => { d.style.display = 'none'; }); hideTip(); };
     const move = e => {
       const r = svg.getBoundingClientRect();
       const px = (e.clientX - r.left) / r.width * W;
       let best = 0, dist = Infinity;
       data.dates.forEach((d, i) => { const dd = Math.abs(x(i) - px); if (dd < dist) { dist = dd; best = i; } });
       const d = data.dates[best];
+      const setDot = (dot, v) => {
+        if (v == null) { dot.style.display = 'none'; return; }
+        dot.setAttribute('cx', x(best)); dot.setAttribute('cy', y(v)); dot.style.display = 'inline';
+      };
       cross.setAttribute('x1', x(best)); cross.setAttribute('x2', x(best)); cross.style.display = '';
-      dots[0].setAttribute('cx', x(best)); dots[0].setAttribute('cy', y(d.actual)); dots[0].style.display = 'inline';
-      dots[1].setAttribute('cx', x(best)); dots[1].setAttribute('cy', y(d.planned == null ? d.actual : d.planned)); dots[1].style.display = d.planned == null ? 'none' : 'inline';
-      tip.innerHTML = `<b>${esc(fd(d.date))}</b><br>Thực tế ${pc(d.actual)}${d.planned == null ? '' : `<br>Kế hoạch ${pc(d.planned)}`}`;
-      tip.classList.add('is-on');
-      tip.style.left = Math.min(window.innerWidth - 180, e.clientX + 12) + 'px';
-      tip.style.top = Math.max(8, e.clientY - 48) + 'px';
+      setDot(dots[0], d.actual);
+      setDot(dots[1], d.planned);
+      setDot(dots[2], d.projected);
+      const lines = [fd(d.date)];
+      if (d.actual != null) lines.push(`Thực tế ${pc(d.actual)}`);
+      if (d.projected != null) lines.push(`Dự kiến ${pc(d.projected)}`);
+      if (d.planned != null) lines.push(`Kế hoạch ${pc(d.planned)}`);
+      showTip(lines.join('\n'), e.clientX, e.clientY);
     };
     svg.addEventListener('pointermove', move);
     svg.addEventListener('pointerleave', hide);
   }
 
-  function renderPeopleChart() {
-    const mp = manpowerByDay(REPORTS, TODAY, 14);
+  function renderPeopleChart(mp) {
+    const box = $('peopleChart');
     if (!mp.series.length) {
-      $('peopleChart').innerHTML = '<p class="chart__empty">Chưa có báo cáo ngày trong 14 ngày.</p>';
+      box.innerHTML = '<p class="chart__empty">Chưa có báo cáo ngày trong 14 ngày.</p>';
       $('peopleTable').innerHTML = '';
       return;
     }
-    const colors = mp.series.map((_, i) => `var(--cat-${i % 8 + 1})`);
-    $('peopleChart').innerHTML = stackedColumns(mp, {
-      colors, title: 'Nhân lực 14 ngày',
-      caption: `Số người theo báo cáo ngày, ${fd(mp.dates[0])} đến ${fd(mp.dates[mp.dates.length - 1])}.`,
+    const W = 720, H = 90, pad = { l: 34, r: 14, t: 10, b: 24 };
+    const n = mp.dates.length;
+    const max = Math.max(1, ...mp.totalByDate);
+    const x = i => pad.l + (n <= 1 ? 0 : i / (n - 1)) * (W - pad.l - pad.r);
+    const y = v => pad.t + (1 - v / max) * (H - pad.t - pad.b);
+    const parts = [];
+    parts.push(`<line class="viz-grid" x1="${pad.l}" x2="${W - pad.r}" y1="${y(0)}" y2="${y(0)}"/>`);
+    parts.push(`<text class="viz-axis" x="${pad.l - 6}" y="${y(max) + 4}" text-anchor="end">${max}</text>`);
+    parts.push(`<text class="viz-axis" x="${pad.l - 6}" y="${y(0) + 4}" text-anchor="end">0</text>`);
+    const chunks = [];
+    let cur = [];
+    mp.dates.forEach((d, i) => {
+      if (!mp.has[i]) { if (cur.length) chunks.push(cur); cur = []; return; }
+      cur.push([x(i), y(mp.totalByDate[i]), i]);
     });
+    if (cur.length) chunks.push(cur);
+    chunks.forEach(chunk => {
+      if (chunk.length > 1) {
+        const line = chunk.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+        const area = `${line} L${chunk[chunk.length - 1][0].toFixed(1)},${y(0).toFixed(1)} L${chunk[0][0].toFixed(1)},${y(0).toFixed(1)} Z`;
+        parts.push(`<path d="${area}" fill="var(--color-actual)" opacity=".12"/>`);
+        parts.push(`<path class="spark-line" d="${line}" fill="none" stroke="var(--color-actual)" stroke-width="2" stroke-linejoin="round"/>`);
+      }
+      chunk.forEach(p => parts.push(`<circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="var(--color-actual)"/>`));
+    });
+    const hasIdx = mp.has.map((v, i) => v ? i : -1).filter(i => i >= 0);
+    const lastIdx = hasIdx[hasIdx.length - 1];
+    if (lastIdx != null) parts.push(`<circle cx="${x(lastIdx)}" cy="${y(mp.totalByDate[lastIdx])}" r="4" fill="var(--color-actual)"/>`);
+    const todayIdx = mp.dates.indexOf(TODAY);
+    if (todayIdx >= 0) {
+      parts.push(`<line class="viz-today" x1="${x(todayIdx)}" x2="${x(todayIdx)}" y1="${pad.t}" y2="${H - pad.b}"/>`);
+      parts.push(`<text class="viz-today-label" x="${x(todayIdx) + 4}" y="${pad.t + 10}">Hôm nay</text>`);
+    }
+    const tickIdx = n <= 8 ? mp.dates.map((_, i) => i) : [0, Math.round((n - 1) / 2), n - 1];
+    [...new Set(tickIdx)].forEach(i => parts.push(`<text class="viz-axis" x="${x(i)}" y="${H - pad.b + 16}" text-anchor="middle">${esc(fd(mp.dates[i]).slice(0, 5))}</text>`));
+    parts.push(`<rect class="spark-hit" x="${pad.l}" y="${pad.t}" width="${W - pad.l - pad.r}" height="${H - pad.t - pad.b}"/>`);
+    box.innerHTML = `<div class="spark-wrap anim"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Nhân lực 14 ngày, tổng theo ngày">${parts.join('')}</svg></div>`;
     $('peopleTable').innerHTML = `<div class="table-scroll"><table class="data-table"><thead><tr><th>Ngày</th>${mp.series.map(s => `<th>${esc(s.label)}</th>`).join('')}<th>Tổng</th></tr></thead><tbody>${
-      mp.dates.map((d, i) => `<tr><td class="num">${esc(fd(d))}</td>${mp.series.map(s => `<td class="num">${s.counts[i]}</td>`).join('')}<td class="num">${mp.totalByDate[i]}</td></tr>`).join('')
+      mp.dates.map((d, i) => `<tr><td class="num">${esc(fd(d))}</td>${mp.series.map(s => `<td class="num">${s.counts[i]}</td>`).join('')}<td class="num">${mp.has[i] ? mp.totalByDate[i] : 'chưa có'}</td></tr>`).join('')
     }</tbody></table></div>`;
+    watchAnim(box);
+    const svg = box.querySelector('svg');
+    svg.addEventListener('pointermove', e => {
+      const r = svg.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width * W;
+      let best = 0, dist = Infinity;
+      mp.dates.forEach((d, i) => { const dd = Math.abs(x(i) - px); if (dd < dist) { dist = dd; best = i; } });
+      const lines = [`${fd(mp.dates[best])}`];
+      if (!mp.has[best]) lines.push('Không có báo cáo ngày');
+      else {
+        lines.push(`Tổng ${mp.totalByDate[best]} người`);
+        mp.series.forEach(s => { if (s.counts[best]) lines.push(`${s.label} ${s.counts[best]}`); });
+      }
+      showTip(lines.join('\n'), e.clientX, e.clientY);
+    });
+    svg.addEventListener('pointerleave', hideTip);
+  }
+
+  function compositionBar(report) {
+    const order = ['CHT', 'Kỹ thuật', 'Công nhân', 'Lái xe', 'Bảo vệ'];
+    const people = reportPeople(report);
+    const counts = order.map(label => {
+      const p = people.find(x => norm(x.label) === norm(label));
+      return { label, count: p ? p.count : 0 };
+    });
+    const total = counts.reduce((s, x) => s + x.count, 0);
+    const segs = counts.map((x, i) => ({ ...x, color: `var(--cat-${i + 1})`, ink: i === 0 ? 'is-paper' : 'is-ink' })).filter(x => x.count > 0).map(x => {
+      const w = total ? x.count / total * 100 : 0;
+      return `<span class="manpower-seg ${x.ink}" style="width:${w}%;background:${x.color}" title="${esc(x.label)} ${x.count}"><span>${w >= 12 ? esc(x.label) + ' ' + x.count : ''}</span></span>`;
+    }).join('');
+    const legend = counts.map((x, i) => `<span class="${x.count ? '' : 'is-zero'}"><i class="sw" style="background:var(--cat-${i + 1})"></i>${esc(x.label)} <b>${x.count}</b></span>`).join('');
+    return { total, html: `<div class="manpower-bar" role="img" aria-label="${counts.filter(x => x.count).map(x => `${x.label} ${x.count}`).join(', ')}">${segs || '<span class="manpower-seg is-empty"></span>'}</div><div class="legend manpower-legend">${legend}</div>` };
   }
 
   function renderPeople() {
     const today = reportForDate(REPORTS, TODAY);
     const report = today || latestReport(REPORTS);
-    renderPeopleChart();
+    const mp = manpowerByDay(REPORTS, TODAY, 14);
+    renderPeopleChart(mp);
     if (!report) {
       $('peopleNote').textContent = 'Chưa có báo cáo ngày.';
       $('peopleBody').innerHTML = '<p class="empty">Chưa có báo cáo ngày cho công trình này.</p>';
@@ -421,9 +614,22 @@
     $('peopleNote').textContent = today
       ? `Báo cáo ngày ${fd(report.ngay)}.`
       : `Hôm nay chưa có báo cáo; gần nhất ${fd(report.ngay)}.`;
-    const list = reportPeople(report).map(p => `<span class="people__item"><span>${esc(p.label)}</span><b>${esc(p.value)}</b></span>`).join('');
-    $('peopleBody').innerHTML = `<div class="people__list">${list}</div>
-      <p class="people__total">Tổng <b>${reportTotal(report)}</b> người${report.nguoi ? `, người nhập ${esc(report.nguoi)}` : ''}.</p>`;
+    const comp = compositionBar(report);
+    const people = reportPeople(report);
+    const names = ['CHT', 'Kỹ thuật'].flatMap(label => {
+      const p = people.find(x => norm(x.label) === norm(label));
+      if (!p || !p.count) return [];
+      return String(p.value).split(/[,;]+/).map(x => x.trim()).filter(Boolean)
+        .map(name => `<span class="chip chip--static">${esc(label)} · ${esc(name)}</span>`);
+    }).join('');
+    $('peopleBody').innerHTML = `<div class="manpower-hero">
+      <div><span class="manpower-hero__label">Tổng hôm nay</span>
+        <div class="manpower-hero__num">${countup(comp.total, ' người')}</div>
+        <p class="small">${report.nguoi ? `Người nhập ${esc(report.nguoi)}, ` : ''}báo cáo ${esc(fd(report.ngay))}.</p></div>
+      <div class="manpower-detail"><p class="small">Thành phần hôm nay</p>${comp.html}
+        ${names ? `<div class="chips manpower-names">${names}</div>` : ''}</div>
+    </div>`;
+    watchAnim($('peopleBody'));
   }
 
   function valueBars(rows) {
@@ -500,21 +706,42 @@
     }
   }
 
-  function kpi(label, done, total, note) {
+  function kpi(label, done, total, note, color) {
     const pct = total ? done / total : 0;
-    return `<div class="kpi"><div class="kpi__label">${esc(label)}</div>
-      <div class="kpi__value">${done}<small> / ${total}</small></div>
-      <div class="kpi__bar" role="img" aria-label="${done} trên ${total}, ${pc(pct)}"><i style="width:${Math.max(0, Math.min(100, pct * 100))}%"></i></div>
+    return `<div class="kpi kpi--hue" style="--kpi-hue:${color || 'var(--color-ink)'}"><div class="kpi__label">${esc(label)}</div>
+      <div class="kpi__value">${countup(done, '')}<small> / ${total}</small></div>
+      <div class="kpi__bar anim" role="img" aria-label="${done} trên ${total}, ${pc(pct)}"><i class="bar-fill" style="width:${Math.max(0, Math.min(100, pct * 100))}%"></i></div>
       <div class="kpi__note"><span class="kpi__num">${pc(pct)}</span> · ${esc(note)}</div></div>`;
   }
 
+  function stepsOfNhom(nhom) {
+    return uniqueSteps(SEG.design.filter(it => norm(it.nhom || it.loai) === norm(nhom)));
+  }
+  function stepsOfStep(name) {
+    return uniqueSteps(SEG.design.filter(it => (it.steps || []).some(s => norm(s) === norm(name))));
+  }
+
   function renderKpis() {
-    const milestone = milestoneSummary(SUM.items, DATA.cfg);
-    const cells = [kpi('Bước thiết kế đã xong', SUM.doneSteps, SUM.totalSteps,
-      `còn ${Math.max(0, SUM.totalSteps - SUM.doneSteps)} bước`)];
-    milestone.milestones.forEach(x => cells.push(kpi(`${x.loai} qua bước ${x.step}`, x.done, x.total, `còn ${x.remaining}`)));
+    const milestone = milestoneSummary(SEG.items, DATA.cfg);
+    LAST_MILESTONE = milestone;
+    const stepsOf = stepsOfStep;
+    const doneNote = (done, total, remaining) => done >= total
+      ? (SEG.accepted ? 'Hoàn thành · Đã nghiệm thu' : 'Hoàn thành')
+      : `còn ${remaining}`;
+    const cells = [kpi('Bước thiết kế đã xong', SEG.done, SEG.total,
+      doneNote(SEG.done, SEG.total, Math.max(0, SEG.total - SEG.done)), 'var(--color-ink)')];
+    milestone.milestones.forEach(x => {
+      cells.push(kpi(`${x.loai} qua bước ${x.step}`, x.done, x.total,
+        doneNote(x.done, x.total, x.remaining), stepColor(x.step, stepsOf(x.loai))));
+    });
+    if (milestone.extra.total) {
+      cells.push(kpi('Phát sinh đã thi công', milestone.extra.done, milestone.extra.total,
+        doneNote(milestone.extra.done, milestone.extra.total, milestone.extra.remaining), 'var(--color-extra)'));
+    }
     $('kpis').innerHTML = cells.join('');
     $('kpiLead').textContent = milestone.sentence;
+    $('kpiNote').textContent = `Chỉ tính cấu kiện thiết kế của ${SEG.title}${SEG.accepted ? ', đã nghiệm thu theo khu vực' : ''}.`;
+    watchAnim($('kpis'));
     return milestone;
   }
 
@@ -541,51 +768,63 @@
     return (it.level >= it.steps.length ? 'Hoàn thành' : it.level || it.doing.size ? 'Đang thi công' : 'Chưa bắt đầu')
       + (it.accepted.size ? ', đã nghiệm thu' : '');
   }
-  function toneAt(idx, n) {
-    if (idx < 0) return 'var(--color-none)';
-    if (!n || n <= 1) return 'var(--step-7)';
-    const slot = Math.max(1, Math.min(7, Math.round(((idx + 1) / n) * 7)));
-    return `var(--step-${slot})`;
-  }
   function fillOf(it) {
-    if (it.level >= it.steps.length) return { fill: 'var(--step-7)', ink: 'var(--color-paper)' };
-    if (it.doing.size) return { fill: 'var(--step-5)', ink: 'var(--color-paper)' };
-    if (it.level) return { fill: 'var(--step-3)', ink: 'var(--color-ink)' };
-    return { fill: 'var(--color-none)', ink: 'var(--color-ink)' };
+    if (!it.level && !it.doing.size) return { fill: 'var(--color-none)', ink: 'var(--color-ink)' };
+    const idx = it.level >= it.steps.length ? it.steps.length - 1
+      : it.doing.size ? Math.min(...it.doing) : Math.max(0, it.level - 1);
+    const name = it.steps[idx] || '';
+    return { fill: stepColor(name, it.steps), ink: stepInk(name, it.steps) };
+  }
+
+  function renderSegmentHead() {
+    const extras = SEG.items.filter(it => !SEG.design.includes(it)).length;
+    const title = SEG.complete ? (SEG.accepted ? 'Hoàn thành · Đã nghiệm thu' : 'Hoàn thành') : null;
+    $('segmentHead').innerHTML = `<div><div class="segment-pct">${title || countup(Math.floor(SEG.pct * 100), '%')}</div>
+      <p class="small">${SEG.done}/${SEG.total} bước thiết kế của ${esc(SEG.title)}${SEG.complete ? '' : `, còn ${Math.max(0, SEG.total - SEG.done)} bước`}. Không tính kế hoạch riêng.</p></div>
+      <p class="small segment-count">${SEG.design.length} cấu kiện thiết kế${extras ? `, ${extras} phát sinh` : ''}.</p>`;
+    watchAnim($('segmentHead'));
   }
 
   function renderClass() {
-    const bars = classificationBars(SUM.items);
+    const bars = classificationBars(SEG.design);
     if (!bars.length) { $('classCard').hidden = true; return; }
     $('classCard').hidden = false;
-    const allSegs = new Map();
-    bars.forEach(b => b.segments.forEach(s => allSegs.set(s.name + '|' + s.idx, s)));
-    const segs = [...allSegs.values()].sort((a, b) => a.idx - b.idx);
-    const maxIdx = Math.max(1, ...segs.map(s => s.idx));
-    $('classLegend').innerHTML = segs.map(s => `<span><i class="sw" style="background:${toneAt(s.idx, maxIdx)}"></i>${esc(s.name)}</span>`).join('');
+    const nhoms = [...new Set(SEG.design.map(it => it.nhom || it.loai))].filter(Boolean);
+    const legend = nhoms.map(nhom => {
+      const steps = stepsOfNhom(nhom);
+      const items = steps.map(s => `<span><i class="sw" style="background:${stepColor(s, steps)}"></i>${esc(s)}</span>`).join('');
+      const last = steps.length ? `<span><i class="sw" style="background:${stepColor(steps[steps.length - 1], steps)}"></i>Hoàn thành ✓</span>` : '';
+      return `<div class="legend-group"><span class="legend-group__title">${esc(nhom)}</span>${items}<span><i class="sw" style="background:var(--color-none)"></i>Chưa làm</span>${last}</div>`;
+    }).join('');
+    $('classLegend').innerHTML = legend;
     $('classBars').innerHTML = bars.map(b => {
-      const list = SUM.design.filter(it => (String(it.phanloai || '').trim() || 'Chưa phân loại') === b.label);
-      const totalSteps = list.reduce((s, it) => s + it.steps.length, 0);
-      const doneSteps = list.reduce((s, it) => s + it.level, 0);
+      const totalSteps = SEG.design.filter(it => (String(it.phanloai || '').trim() || 'Chưa phân loại') === b.label)
+        .reduce((s, it) => s + it.steps.length, 0);
+      const doneSteps = SEG.design.filter(it => (String(it.phanloai || '').trim() || 'Chưa phân loại') === b.label)
+        .reduce((s, it) => s + it.level, 0);
       const track = b.segments.map(s => {
+        const steps = stepsOfNhom(s.nhom);
+        const slot = s.name === 'Chưa làm' ? -1 : s.name === 'Hoàn thành' ? steps.length - 1 : stepSlot(s.name, steps);
         const w = b.total ? s.count / b.total * 100 : 0;
-        return `<i class="cls-seg" style="width:${w}%;background:${toneAt(s.idx, maxIdx)}" title="${esc(s.name)}: ${s.count} cấu kiện"></i>`;
+        const bg = slot < 0 ? 'var(--color-none)' : stepColorAt(slot);
+        const ink = slot < 0 ? 'var(--color-ink)' : stepInkAt(slot);
+        const label = w >= 8 ? `<span>${s.count}</span>` : '';
+        return `<i class="cls-seg" style="width:${w}%;background:${bg};color:${ink}" title="${esc(b.label)} · ${esc(s.name)}: ${s.count} ${esc(unitOf(s.loai))}">${label}</i>`;
       }).join('');
-      return `<div class="cls-row"><span class="cls-name">${esc(b.label)}</span><div class="cls-track" role="img" aria-label="${esc(b.label)}, ${b.total} cấu kiện, chia theo công tác hiện tại">${track}</div><span class="cls-num">${b.total}</span></div>
+      return `<div class="cls-row"><span class="cls-name">${esc(b.label)}</span><div class="cls-track anim" role="img" aria-label="${esc(b.label)}, ${b.total} cấu kiện, chia theo công tác hiện tại">${track}</div><span class="cls-num">${b.total}</span></div>
         ${pbarHtml({ label: 'Bước đã xong', done: doneSteps, total: totalSteps, pct: totalSteps ? doneSteps / totalSteps : 0, tip: `${b.label}: ${doneSteps}/${totalSteps} bước đã xong, ${b.total} cấu kiện` })}`;
     }).join('');
+    watchAnim($('classBars'));
   }
 
-  function isBunke(it) {
-    return norm(it.khu) === norm('Bunke') || norm(it.khuLabel) === norm('Bunke');
-  }
   function stageSection(sec) {
     const totalSteps = sec.total * sec.steps.length;
     const doneSteps = sec.steps.reduce((s, x) => s + x.done, 0);
     const doingSteps = sec.steps.reduce((s, x) => s + x.doing, 0);
+    const names = sec.steps.map(s => s.name);
     const rows = sec.steps.map((st, i) => pbarHtml({
       label: `${String(i + 1).padStart(2, '0')} ${st.name}`,
-      done: st.done, doing: st.doing, total: sec.total, color: toneAt(i, sec.steps.length),
+      done: st.done, doing: st.doing, total: sec.total, color: stepColor(st.name, names),
       tip: `${st.name}: ${st.done}/${sec.total} đã qua, ${st.doing} đang làm, ${st.remaining} chưa tới`,
     })).join('');
     return `<section class="stage-group">
@@ -595,10 +834,17 @@
     </section>`;
   }
 
+  function renderTask() {
+    $('segStages').innerHTML = stageBars(SEG.design).filter(sec => sec.source === 'Thiết kế').map(stageSection).join('')
+      || '<p class="empty">Chưa có cấu kiện thiết kế.</p>';
+    watchAnim($('segStages'));
+  }
+
   function renderSegmentTabs() {
     $('segmentTabs').innerHTML = SEGMENTS.map(g => {
       const on = SEG && g.key === SEG.key;
-      return `<button type="button" role="tab" aria-selected="${on}" aria-controls="segmentBody" data-key="${esc(g.key)}" class="${on ? 'on' : ''}"><span>${esc(g.title)}</span>${g.complete ? '<small class="tab-sub">Hoàn thành</small>' : ''}</button>`;
+      const sub = g.complete ? (g.accepted ? 'Hoàn thành · Đã nghiệm thu' : 'Hoàn thành') : '';
+      return `<button type="button" role="tab" aria-selected="${on}" aria-controls="segmentPane" data-key="${esc(g.key)}" class="${on ? 'on' : ''}"><span>${esc(g.title)}</span>${sub ? `<small class="tab-sub">${esc(sub)}</small>` : ''}</button>`;
     }).join('');
     $('segmentTabs').querySelectorAll('button').forEach(b => {
       b.onclick = () => setSegment(b.dataset.key, true);
@@ -608,45 +854,28 @@
   function setSegment(key, writeUrl) {
     const next = SEGMENTS.find(g => g.key === String(key));
     if (!next) return;
+    const had = !!SEG;
     SEG = next;
+    DETAIL_FILTER = 'all';
     if (writeUrl) {
       const url = new URL(location.href);
       url.searchParams.set('pd', SEG.key);
       history.replaceState(null, '', url);
     }
+    $('segmentPane').classList.toggle('is-switch', had);
     renderSegmentTabs();
-    renderSegment();
-    renderExtra();
-  }
-
-  function renderSegment() {
-    const design = SEG.design;
-    const bunke = SEG.design.filter(isBunke);
-    const main = SEG.design.filter(it => !isBunke(it));
-    const extras = SEG.items.filter(it => !design.includes(it));
-    $('segmentBody').innerHTML = `<div class="segment-head">
-      <div><div class="segment-pct">${SEG.complete ? 'Hoàn thành' : pc(SEG.pct)}</div>
-        <p class="small">${SEG.done}/${SEG.total} bước thiết kế của ${esc(SEG.title)}${SEG.complete ? '' : `, còn ${Math.max(0, SEG.total - SEG.done)} bước`}. Không tính kế hoạch riêng.</p></div>
-      <p class="small segment-count">${design.length} cấu kiện thiết kế${extras.length ? `, ${extras.length} phát sinh` : ''}.</p>
-    </div>
-    <div class="segment-block"><h3>Tiến độ từng công tác</h3>
-      <div id="segStages">${stageBars(main).filter(sec => sec.source === 'Thiết kế').map(stageSection).join('') || '<p class="empty">Chưa có cấu kiện thiết kế.</p>'}
-      ${bunke.length ? `<h4 class="segment-sub">Bunke</h4>${stageBars(bunke).filter(sec => sec.source === 'Thiết kế').map(stageSection).join('')}` : ''}</div></div>
-    <div class="segment-block"><h3>Mặt bằng ${esc(SEG.title)}</h3>
-      <div class="legend map-legend"><span><i class="sw sw--none"></i>Vị trí lưới không sửa</span><span><i class="sw sw--ps"></i>Phát sinh, viền đứt</span><span class="seq" aria-label="Thang màu theo thứ tự công tác"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Bước đầu nhạt, bước cuối đậm</span></div>
-      <div class="map-scroll" id="segMap"></div><div class="map-note" id="segMapNote"></div></div>
-    <div class="segment-block dash-cols">
-      <div><h3>Đang làm dở</h3><div id="segDoing"></div></div>
-      <div><h3>Xong, chưa nghiệm thu</h3><div id="segWait"></div></div>
-    </div>
-    <div class="segment-block"><h3>Sản lượng 14 ngày</h3><div id="segOutput" class="chart"></div>
-      <details class="chart__table"><summary>Xem dạng bảng</summary><div id="segOutputTable"></div></details></div>
-    <div class="segment-block"><h3>Chi tiết cấu kiện</h3><p class="small" id="segDetailCount"></p>
-      <div class="table-scroll table-scroll--pin"><table class="data-table data-table--register"><thead id="segThead"></thead><tbody id="segTb"></tbody></table></div></div>`;
+    renderSegmentHead();
+    renderKpis();
+    renderClass();
+    renderTask();
     renderSegmentMap();
     renderSegmentQueue();
     renderSegmentOutput();
+    renderAccept();
+    renderExtra();
     renderSegmentDetail();
+    renderWarnings(LAST_MILESTONE);
+    watchAnim($('segmentPane'));
   }
 
   function renderSegmentMap() {
@@ -737,6 +966,7 @@
     const parts = [];
     const mainRows = plan.rows;
     const yBottom = 14000;
+    const axisMarks = [];
     segs.forEach(s => {
       parts.push(`<line class="site-edge" x1="${s.x}" x2="${s.x + s.dai}" y1="0" y2="0"/>`);
       parts.push(`<line class="site-edge" x1="${s.x}" x2="${s.x + s.dai}" y1="${yBottom}" y2="${yBottom}"/>`);
@@ -756,7 +986,7 @@
         const axis = s.a0 + 1 + 3 * k;
         const x = s.x + (CTX.matBang.cot == null ? 1250 : CTX.matBang.cot) + (CTX.matBang.buoc == null ? 3500 : CTX.matBang.buoc) * k;
         parts.push(`<line class="site-seg" x1="${x}" x2="${x}" y1="0" y2="${yBottom}"/>`);
-        if (dense || k % 2 === 0) parts.push(`<text class="site-axis" x="${x}" y="${yBottom + 900}" text-anchor="middle">${axis}</text>`);
+        if (dense || k % 2 === 0) axisMarks.push({ x, axis });
       }
     });
     const b = CTX.matBang.bunke || {};
@@ -772,6 +1002,9 @@
       const x1 = block.x, x2 = block.x + (b.rong == null ? 6700 : b.rong);
       parts.push(`<rect class="site-bunke" x="${x1}" y="${yBottom + 300}" width="${x2 - x1}" height="${24000 - yBottom - 600}"/>`);
       parts.push(`<text class="site-axis" x="${(x1 + x2) / 2}" y="25700" text-anchor="middle">${block.truc[0]}–${block.truc[block.truc.length - 1]}</text>`);
+    });
+    axisMarks.forEach(m => {
+      parts.push(`<circle class="site-axis-ring" cx="${m.x}" cy="${yBottom + 1100}" r="700"/><text class="site-axis" x="${m.x}" y="${yBottom + 1360}" text-anchor="middle">(${m.axis})</text>`);
     });
     plan.grid.forEach(g => {
       parts.push(`<rect class="site-grid" x="${g.x - 300}" y="${g.y - 300}" width="600" height="600"/>`);
@@ -811,6 +1044,11 @@
       const ly = side === 'far-above' ? p.y - 2100 : side === 'above' ? p.y - 720 : p.y + 1550;
       parts.push(`<g data-ma="${esc(it.ma)}"><title>${esc(it.ma)} | ${esc(it.nhom)} | ${esc(it.vt)} | ${esc(statusText(it))} ${it.level}/${it.steps.length}</title>${shape}${showLabel ? `<text class="site-code" x="${p.x}" y="${ly}" text-anchor="middle" fill="var(--color-ink)">${esc(it.ma)}</text>` : ''}</g>`);
     });
+    // North arrow and scale bar, in drawing units (mm).
+    const nx = view.x + view.w - 2600, ny = view.y + 2500;
+    parts.push(`<g class="site-north" aria-hidden="true"><line x1="${nx}" y1="${ny + 1800}" x2="${nx}" y2="${ny - 600}"/><path d="M${nx - 500},${ny - 200} L${nx},${ny - 1100} L${nx + 500},${ny - 200} Z"/><text x="${nx}" y="${ny - 1500}" text-anchor="middle">B</text></g>`);
+    const sx = view.x + view.w - 14500, sy = view.y + view.h - 900;
+    parts.push(`<g class="site-scale" aria-hidden="true"><line x1="${sx}" y1="${sy}" x2="${sx + 10000}" y2="${sy}"/><line x1="${sx}" y1="${sy - 450}" x2="${sx}" y2="${sy + 450}"/><line x1="${sx + 5000}" y1="${sy - 450}" x2="${sx + 5000}" y2="${sy + 450}"/><line x1="${sx + 10000}" y1="${sy - 450}" x2="${sx + 10000}" y2="${sy + 450}"/><text x="${sx}" y="${sy + 1400}" text-anchor="middle">0</text><text x="${sx + 5000}" y="${sy + 1400}" text-anchor="middle">5</text><text x="${sx + 10000}" y="${sy + 1400}" text-anchor="middle">10 m</text></g>`);
     target.innerHTML = `<svg class="map-svg map-svg--site" viewBox="${view.x} ${view.y} ${view.w} ${view.h}" role="img" aria-label="Mặt bằng ${esc(SEG.title)} đúng tỷ lệ, màu theo công tác hiện tại">${parts.join('')}</svg>`;
     note.innerHTML = plan.unplaced.length
       ? `<details class="map-details"><summary>${plan.unplaced.length} cấu kiện chưa vẽ được do thiếu hoặc sai Vị trí</summary><p>${esc(plan.unplaced.map(x => x.ma).join(', '))}.</p></details>`
@@ -823,43 +1061,82 @@
       return { ...g, items, count: items.length, codes: items.map(it => it.ma) };
     }).filter(g => g.items.length);
   }
-  function queueHtml(box, list, empty) {
-    const groupHtml = g => `<div class="codegroup"><div class="codegroup__head"><h3>${esc(g.ten)}</h3><span class="codegroup__count">${g.count}</span></div>
-      <div class="chips">${g.items.map(it => `<span class="chip chip--static" title="${esc(it.ma)}, ${esc(it.nhom)}, ${esc(statusText(it))}">${esc(it.ma)}</span>`).join('')}</div></div>`;
-    box.innerHTML = list.length ? list.map(groupHtml).join('') : `<p class="empty">${empty}</p>`;
+  function queueAccordion(box, list, empty) {
+    if (!list.length) { box.innerHTML = `<p class="empty">${esc(empty)}</p>`; return; }
+    const max = Math.max(1, ...list.map(g => g.count));
+    box.innerHTML = list.map(g => `<details class="queue-row" name="${esc(box.id)}">
+      <summary><span class="queue-row__name">${esc(g.ten)}</span><span class="queue-row__count">${g.count}</span>
+        <span class="queue-mini" aria-hidden="true"><i class="bar-fill" style="width:${g.count / max * 100}%"></i></span></summary>
+      <div class="chips">${g.items.map(it => `<span class="chip chip--static" title="${esc(it.ma)}, ${esc(it.nhom)}, ${esc(statusText(it))}">${esc(it.ma)}</span>`).join('')}</div>
+    </details>`).join('');
+    watchAnim(box);
   }
   function renderSegmentQueue() {
-    queueHtml($('segDoing'), designOnly(doingTasks(SEG.items)), 'Không có công tác đang làm dở.');
-    queueHtml($('segWait'), designOnly(waitingAcceptance(SEG.items)), 'Không có công tác nào chờ nghiệm thu.');
+    queueAccordion($('segDoing'), designOnly(doingTasks(SEG.items)), 'Không có công tác đang làm dở.');
+    queueAccordion($('segWait'), designOnly(waitingAcceptance(SEG.items)), 'Không có công tác nào chờ nghiệm thu.');
   }
 
   function renderSegmentOutput() {
     const heat = dailyByTask(SEG.items, TODAY, 14);
     if (!heat.rows.length) {
       $('segOutput').innerHTML = '<p class="chart__empty">Chưa có công tác nào ghi Xong trong 14 ngày gần nhất.</p>';
-      $('segOutputTable').innerHTML = '';
       return;
     }
-    const colors = heat.rows.map((r, i) => `var(--step-${Math.max(1, 7 - Math.floor(i * 7 / heat.rows.length))})`);
-    const data = {
-      dates: heat.dates,
-      series: heat.rows.map(r => ({ label: r.ten, counts: r.cells.map(c => c.codes.length) })),
-      max: heat.max,
+    const cls = n => n === 0 ? '' : n >= heat.max * 0.75 ? 'h4' : n >= heat.max * 0.5 ? 'h3' : n >= heat.max * 0.25 ? 'h2' : 'h1';
+    const heatNhom = name => {
+      const it = SEG.design.find(x => (x.steps || []).some(s => norm(s) === norm(name)));
+      return it ? (it.nhom || it.loai) : '';
     };
-    $('segOutput').innerHTML = stackedColumns(data, {
-      colors, title: `Sản lượng 14 ngày, ${SEG.title}`,
-      caption: 'Số mã ghi Xong mỗi công tác, mới nhất bên phải.',
-    });
     const head = heat.dates.map(d => `<th scope="col">${esc(fd(d).slice(0, 5))}</th>`).join('');
-    const rows = heat.rows.map(r => `<tr><th scope="row">${esc(r.ten)}</th>${r.cells.map(c => {
-      const codes = c.codes.join(', ');
-      return `<td class="num" title="${esc(fd(c.date))}, ${esc(r.ten)}: ${esc(codes || 'không có mã')}">${c.codes.length || ''}</td>`;
-    }).join('')}</tr>`).join('');
-    $('segOutputTable').innerHTML = `<div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Công tác</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    const rows = heat.rows.map(r => `<tr><th scope="row"><i class="sw" style="background:${stepColor(r.ten, stepsOfNhom(heatNhom(r.ten)))}"></i>${esc(r.ten)}</th>${r.cells.map((c, i) => {
+      const tip = c.codes.length ? `${fd(c.date)} · ${r.ten}: ${c.codes.length} mã\n${c.codes.join(', ')}` : '';
+      return `<td class="heat-cell ${cls(c.codes.length)}" style="--col:${i}"${tip ? ` data-tip="${esc(tip)}" tabindex="0"` : ''}>${c.codes.length ? `${c.codes.length}${c.extra ? '*' : ''}` : ''}</td>`;
+    }).join('')}<td class="heat-total">${r.total}</td></tr>`).join('');
+    $('segOutput').innerHTML = `<div class="scroll-frame heat-frame anim"><table class="heat">
+      <thead><tr><th scope="col">Công tác</th>${head}<th scope="col">Tổng</th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot><tr><th scope="row">Tổng ngày</th>${heat.dayTotals.map(n => `<td>${n || ''}</td>`).join('')}<td class="heat-total">${heat.grandTotal}</td></tr></tfoot>
+    </table></div>`;
+    watchAnim($('segOutput'));
+  }
+
+  function renderAccept() {
+    const accepted = [];
+    SEG.design.forEach(it => it.st.forEach((st, idx) => {
+      if (!it.accepted.has(idx)) return;
+      accepted.push({ it, ten: st.ten, bbnt: [...st.bbnt].join(', ') });
+    }));
+    const bbnt = [...new Set(SEG.design.flatMap(it => [...it.bbnt]))];
+    $('acceptNote').textContent = `${accepted.length} lượt công tác đã nghiệm thu của ${SEG.title}${SEG.accepted ? ', gồm khu vực đã nghiệm thu' : ''}.`;
+    $('acceptBox').innerHTML = accepted.length
+      ? `<p class="small"><b>${accepted.length}</b> lượt công tác thiết kế đã nghiệm thu${bbnt.length ? `, <b>${bbnt.length}</b> BBNT` : ', theo khu vực đã nghiệm thu'}.</p>
+        <div class="scroll-frame"><div class="chips">${accepted.slice(0, 400).map(x => `<span class="chip chip--static">${esc(x.it.ma)}, ${esc(x.ten)}${x.bbnt ? ', ' + esc(x.bbnt) : ''}</span>`).join('')}</div></div>`
+      : '<p class="empty">Chưa có công tác thiết kế nào được nghiệm thu.</p>';
+  }
+
+  function renderExtra() {
+    const list = SEG.items.filter(it => !SEG.design.includes(it));
+    if (!list.length) { $('extra').hidden = true; return; }
+    $('extra').hidden = false;
+    $('extraNote').textContent = `Phát sinh của ${SEG.title}, không tính vào tiến độ chính.`;
+    const done = list.filter(x => x.level >= x.steps.length).length;
+    const doing = list.filter(x => x.level < x.steps.length && (x.level || x.doing.size)).length;
+    const bars = stageBars(list).map(stageSection).join('');
+    $('extraBox').innerHTML = `<div class="value-compare">${pbarHtml({ label: 'Phát sinh đã hoàn thành', done, doing, total: list.length, pct: list.length ? done / list.length : 0, tall: true })}</div>
+      ${bars}
+      <div class="chips">${list.slice().sort(nat).map(it => `<span class="chip chip--static chip--extra" title="${esc(statusText(it))}">${esc(it.ma)}, ${esc(it.nhom)}</span>`).join('')}</div>`;
+    watchAnim($('extraBox'));
   }
 
   function renderSegmentDetail() {
     const all = SEG.items.slice().sort((a, b) => (a.loai === b.loai ? nat(a, b) : a.loai.localeCompare(b.loai, 'vi')));
+    const bunke = new Set(SEG.bunke.map(it => norm(it.ma)));
+    const rowsAll = DETAIL_FILTER === 'bunke' ? all.filter(it => bunke.has(norm(it.ma))) : all;
+    $('detailFilter').innerHTML = `<button type="button" data-f="all" class="${DETAIL_FILTER === 'all' ? 'on' : ''}">Tất cả ${all.length}</button>`
+      + (bunke.size ? `<button type="button" data-f="bunke" class="${DETAIL_FILTER === 'bunke' ? 'on' : ''}">Bunke ${bunke.size}</button>` : '');
+    $('detailFilter').querySelectorAll('button').forEach(b => {
+      b.onclick = () => { DETAIL_FILTER = b.dataset.f; renderSegmentDetail(); };
+    });
     const cols = [
       { label: 'Mã', get: x => x.ma },
       { label: 'Loại', get: x => x.loai },
@@ -877,33 +1154,10 @@
       { label: 'Cập nhật', get: x => fd(x.last), cls: 'num' },
       { label: 'Số biên bản', get: x => [...new Set(x.st.flatMap(t => [...t.bbnt]))].join(', ') },
     ];
-    $('segDetailCount').textContent = `${all.length} cấu kiện · ${SEG.title}`;
+    $('segDetailCount').textContent = `${rowsAll.length}/${all.length} cấu kiện · ${SEG.title}`;
     $('segThead').innerHTML = `<tr>${cols.map(c => `<th>${esc(c.label)}</th>`).join('')}</tr>`;
-    $('segTb').innerHTML = all.map(x => `<tr>${cols.map(c => `<td${c.cls ? ' class="' + c.cls + '"' : ''}>${esc(c.get(x))}</td>`).join('')}</tr>`).join('');
-  }
-
-  function renderAccept() {
-    const accepted = [];
-    SUM.items.filter(it => !it.phatSinh).forEach(it => it.st.forEach(st => {
-      if (st.bbnt.size) accepted.push({ it, ten: st.ten, bbnt: [...st.bbnt].join(', ') });
-    }));
-    $('acceptBox').innerHTML = accepted.length
-      ? `<p><b>${accepted.length}</b> lượt công tác thiết kế đã nghiệm thu, <b>${SUM.bbnt.length}</b> BBNT: ${SUM.bbnt.map(b => `<span class="chip chip--static">${esc(b)}</span>`).join(' ')}</p>
-        <div class="chips">${accepted.slice(0, 300).map(x => `<span class="chip chip--static">${esc(x.it.ma)}, ${esc(x.ten)}, ${esc(x.bbnt)}</span>`).join('')}</div>`
-      : '<p class="empty">Chưa có công tác thiết kế nào được nghiệm thu.</p>';
-  }
-
-  function renderExtra() {
-    const list = (SUM.extra || []).filter(it => segmentLabel(it, CTX) === SEG.label);
-    if (!list.length) { $('extra').hidden = true; return; }
-    $('extra').hidden = false;
-    $('extraNote').textContent = `Phát sinh của ${SEG.title}, không tính vào tiến độ chính.`;
-    const done = list.filter(x => x.level >= x.steps.length).length;
-    const doing = list.filter(x => x.level < x.steps.length && (x.level || x.doing.size)).length;
-    const bars = stageBars(list).map(stageSection).join('');
-    $('extraBox').innerHTML = `<div class="value-compare">${pbarHtml({ label: 'Phát sinh đã hoàn thành', done, doing, total: list.length, pct: list.length ? done / list.length : 0, tall: true })}</div>
-      ${bars}
-      <div class="chips">${list.slice().sort(nat).map(it => `<span class="chip chip--static chip--extra" title="${esc(statusText(it))}">${esc(it.ma)}, ${esc(it.nhom)}</span>`).join('')}</div>`;
+    $('segTb').innerHTML = rowsAll.map(x => `<tr>${cols.map(c => `<td${c.cls ? ' class="' + c.cls + '"' : ''}>${esc(c.get(x))}</td>`).join('')}</tr>`).join('')
+      || `<tr><td colspan="${cols.length}">Không có cấu kiện trong nhóm này.</td></tr>`;
   }
 
   function render(d, s) {
@@ -916,6 +1170,13 @@
     $('title').textContent = ten;
     $('desc').textContent = cfgGet(d.cfg, 'Mô tả') || '';
     document.title = 'Tiến độ, ' + ten;
+    $('tbProject').textContent = ten;
+    $('tbInvestor').textContent = investorOf(d.cfg) || 'chưa có';
+    $('tbDate').textContent = fd(TODAY);
+    $('tbDeadline').textContent = s.deadline ? fd(s.deadline) : 'chưa có';
+    $('footProject').textContent = ten;
+    const now = new Date();
+    $('footTime').textContent = `${now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${now.toLocaleDateString('vi-VN')}`;
     $('entry').href = pageHref('nhap.html', CTX);
     $('anh').href = pageHref('anh.html', CTX);
     $('reportLink').href = pageHref('bao-cao.html', CTX);
@@ -924,15 +1185,18 @@
     $('loadState').hidden = true;
     $('loadErr').hidden = true;
     $('content').hidden = false;
-    renderTop(); renderSCurve(); renderPeople(); renderClass();
-    const milestone = renderKpis();
-    renderWarnings(milestone);    SEGMENTS = segmentGroups(s.items, CTX);
-    SEG = pickSegment(SEGMENTS, new URLSearchParams(location.search).get('pd'));
-    if (SEG) setSegment(SEG.key, true);
-    else $('segmentCard').hidden = true;
+    renderTop(); renderSCurve(); renderPeople();
+    SEGMENTS = segmentGroups(s.items, CTX, d.cfg);
+    SEG = pickSegment(SEGMENTS, new URLSearchParams(location.search).get('pd'), trackedSegment(d.cfg));
+    if (SEG) {
+      $('segmentCard').hidden = false;
+      $('segmentPane').hidden = false;
+      setSegment(SEG.key, true);
+    } else {
+      $('segmentCard').hidden = true;
+      $('segmentPane').hidden = true;
+    }
     loadValue();
-    renderAccept();
-    const now = new Date();
     setBadge(`Số liệu từ sổ tiến độ, tải lúc ${now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${now.toLocaleDateString('vi-VN')}`, s.behind);
   }
 
@@ -959,7 +1223,7 @@
       const [d, reportTable, planTable] = await Promise.all([
         loadAll(sheet), loadReportTable(sheet), loadPlan(sheet),
       ]);
-      const s = summarize(d.items, d.log, d.cfg, TODAY);
+      const s = summarize(d.items, d.log, d.cfg, TODAY, project);
       s.reports = buildDailyReports(reportTable);
       s.plan = planData(planTable);
       s.api = apiUrlFor(project, SHARED, d.cfg);

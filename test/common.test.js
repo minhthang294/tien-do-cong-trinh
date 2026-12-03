@@ -1,7 +1,8 @@
 // Test đọc Sheet theo tên cột, tính tiến độ và tổng hợp. Chạy: node test/common.test.js
 const assert = require('node:assert/strict');
 const { buildData, derive, progressState, summarize, submissions, normalizeProjects, resolveProject, pageHref,
-  buildPhotos, groupPhotos, photosToday, groupPace, areaSummary, apiUrlFor } = require('../common.js');
+  buildPhotos, groupPhotos, photosToday, groupPace, areaSummary, apiUrlFor,
+  markAcceptedAreas, waitingAcceptance, acceptedAreaNames, trackedSegment } = require('../common.js');
 
 const TODAY = '2026-11-30';
 
@@ -190,6 +191,22 @@ test('tổng hợp DAP: phát sinh không vào % thiết kế', () => {
   assert.ok(Math.abs(s.pct - 1 / 3) < 1e-9, String(s.pct));
   assert.equal(s.accepted, 1);
   assert.deepEqual(s.bbnt, ['NT-9']);
+});
+
+test('khu vực đã nghiệm thu: bước đã Xong coi như đã nghiệm thu, không còn chờ', () => {
+  const d = buildData(ptTables);
+  const cfg = new Map([
+    [ 'khu vuc da nghiem thu', 'Phân đoạn 1; Phân đoạn 9' ],
+    [ 'phan doan dang theo doi', 'Phân đoạn 2' ],
+  ]);
+  assert.deepEqual(acceptedAreaNames(cfg), ['Phân đoạn 1', 'Phân đoạn 9']);
+  assert.equal(trackedSegment(cfg), 'Phân đoạn 2');
+  const its = markAcceptedAreas(derive(d.items, d.log), cfg);
+  const c65 = its.find(x => x.ma === 'C65');
+  assert.deepEqual([...c65.accepted].sort(), [0, 1]);
+  assert.equal(waitingAcceptance(its).length, 0);
+  const s = summarize(d.items, d.log, cfg, TODAY);
+  assert.equal(s.accepted, 6); // C64 bước 0, C65 hai bước, H1 hai bước, C99 phát sinh một bước
 });
 
 test('lần nhập: gom theo ID, lấy mới nhất, đánh dấu hôm nay', () => {

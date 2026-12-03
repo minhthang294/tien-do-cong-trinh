@@ -101,7 +101,7 @@ test('mốc thống kê cảnh báo khi bước không có trong Công tác', ()
 
 test('tiến độ công tác: đã qua bước sau tính cho bước trước, tách thiết kế và phát sinh', () => {
   const bars = stageBars(its);
-  const coc = bars.find(x => x.title === 'Cọc thiết kế');
+  const coc = bars.find(x => x.title === 'Cọc I thiết kế');
   assert.equal(coc.total, 3);
   assert.equal(coc.steps.find(x => x.name === 'Đục BT').done, 2);
   assert.equal(coc.steps.find(x => x.name === 'Đổ vữa').done, 1);
@@ -109,11 +109,20 @@ test('tiến độ công tác: đã qua bước sau tính cho bước trước, 
   assert.equal(tram.done, 0);
   assert.equal(tram.doing, 1);
   assert.equal(tram.remaining, 2);
-  const dam = bars.find(x => x.title === 'Dầm thiết kế');
+  const dam = bars.find(x => x.title === 'Dầm I thiết kế');
   assert.equal(dam.steps.find(x => x.name === 'Đục BT').done, 1);
-  const extra = bars.find(x => x.title === 'Cọc phát sinh');
+  const extra = bars.find(x => x.title === 'Cọc I phát sinh');
   assert.equal(extra.total, 1);
   assert.equal(extra.steps.find(x => x.name === 'Đục BT').done, 1);
+});
+
+test('dầm bong vỡ là nhóm riêng, 3 bước, không gộp vào dầm 9 bước', () => {
+  const bong = stageBars([
+    { ma: 'G-F-89', loai: 'Dầm', nhom: 'Dầm bong vỡ', steps: ['Đục BT om vỡ', 'Quét dính bám', 'Trám vá vữa'], level: 1, pct: 1 / 3, nguon: 'Thiết kế', doing: new Set(), done: new Set([0]), st: [] },
+  ]);
+  assert.equal(bong.length, 1);
+  assert.equal(bong[0].title, 'Dầm bong vỡ thiết kế');
+  assert.equal(bong[0].steps.length, 3);
 });
 
 test('phân loại: mỗi phân loại một thanh theo công tác hiện tại', () => {
@@ -185,9 +194,9 @@ test('tốc độ: chậm khi sản lượng 7 ngày dưới tốc độ cần',
 test('hạng mục chậm được xếp trước, hạn đọc từ Cấu hình', () => {
   const sections = groupPace(its, TODAY, '2026-12-31');
   assert.equal(sections[0].pace.status, 'late');
-  assert.equal(sections[0].title, 'Cọc thiết kế');
+  assert.equal(sections[0].title, 'Cọc I thiết kế');
   assert.ok(sections[0].pace.required > sections[0].pace.actual);
-  const dam = sections.find(x => x.title === 'Dầm thiết kế');
+  const dam = sections.find(x => x.title === 'Dầm I thiết kế');
   assert.equal(dam.pace.status, 'on-track');
   assert.equal(groupPace(its, TODAY, '').every(x => x.pace.status === 'no-deadline' || x.pace.status === 'done'), true);
 });

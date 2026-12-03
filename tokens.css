@@ -13,6 +13,8 @@
   --color-ink: oklch(32% 0.08 256); --color-ink-2: oklch(43% 0.07 255); --color-muted: oklch(46% 0.055 254);
   --color-rule: oklch(36% 0.08 256 / 0.28); --color-rule-2: oklch(36% 0.08 256 / 0.14);
   --color-grid: oklch(36% 0.08 256 / 0.08); --color-grid-2: oklch(36% 0.08 256 / 0.18);
+  --color-grid-faint: oklch(36% 0.08 256 / 0.055);
+  --color-extra: oklch(48% 0.028 75);
   --color-accent: oklch(32% 0.08 256); --color-accent-ink: oklch(97.5% 0.008 240); --color-focus: oklch(55% 0.18 256);
   --color-alert: oklch(45% 0.19 28); --color-alert-soft: oklch(94% 0.035 30); --color-alert-ink: oklch(97.5% 0.008 240);
   --color-warn: oklch(42% 0.10 75); --color-warn-soft: oklch(94% 0.04 85);
@@ -24,6 +26,10 @@
   /* Categorical identity: manpower types, areas, actual/plan. Validated adjacent on the paper surface. */
   --cat-1: #257de0; --cat-2: #f47230; --cat-3: #00b894; --cat-4: #f2a600;
   --cat-5: #ee7fac; --cat-6: #008a17; --cat-7: #6a4ce2; --cat-8: #ec4647;
+  /* Work-step identity, fixed order, 9 slots. Validated adjacent on --color-paper: CVD 8.3, normal 20.5. */
+  --stepcat-1: #257de0; --stepcat-2: #f47230; --stepcat-3: #00b894; --stepcat-4: #f2a600;
+  --stepcat-5: #ee7fac; --stepcat-6: #008a17; --stepcat-7: #ec4647; --stepcat-8: #6a4ce2;
+  --stepcat-9: #00897b;
   --color-actual: var(--cat-1); --color-plan: var(--cat-2);
   --color-area-1: var(--cat-1); --color-area-2: var(--cat-2); --color-area-3: var(--cat-3); --color-area-4: var(--cat-4);
   /* Status is fixed and always paired with a text symbol or label. */
