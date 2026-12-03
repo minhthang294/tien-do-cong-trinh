@@ -2,7 +2,7 @@
 // Chạy được trong browser lẫn Node, không cần thư viện.
 
 const ALL = 'Hoàn thành toàn bộ';
-const APP_VERSION = '2026-12-03-5';
+const APP_VERSION = '2026-12-03-6';
 
 const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
