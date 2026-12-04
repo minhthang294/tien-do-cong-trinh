@@ -273,14 +273,18 @@ test('chọn công trình theo p hoặc sheet; thiếu/sai p thì không có', (
   assert.equal(pageHref('nhap.html', { slug: '', sheet: 's9', direct: true }), 'nhap.html?sheet=s9');
 });
 
-test('projects.json: CSB chưa có Sheet vẫn chọn được, không báo lỗi', () => {
-  const { projects } = normalizeProjects(require('../projects.json'));
-  ['hd21', 'hd301'].forEach(slug => {
-    const p = resolveProject(projects, '?p=' + slug);
-    assert.ok(p, slug);
-    assert.equal(p.sheet, '');
-    assert.match(p.ten, /^CSB/);
-  });
+test('công trình chưa có Sheet vẫn chọn được, không báo lỗi', () => {
+  const { projects } = normalizeProjects({ projects: [
+    { slug: 'moi', ten: 'CSB – Công trình mới', sheet: '' },
+    { slug: 'co', ten: 'Có Sheet', sheet: 'abc' },
+  ] });
+  const p = resolveProject(projects, '?p=moi');
+  assert.ok(p);
+  assert.equal(p.sheet, '');
+  assert.match(p.ten, /^CSB/);
+  // projects.json thật: CSB có mặt, tên đúng.
+  const real = normalizeProjects(require('../projects.json')).projects;
+  ['hd21', 'hd301'].forEach(slug => assert.match(resolveProject(real, '?p=' + slug).ten, /^CSB/));
 });
 
 test('URL Apps Script: project.script → projects.json script → Link Apps Script', () => {
