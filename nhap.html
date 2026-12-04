@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-03-8">
+<link rel="stylesheet" href="styles.css?v=2026-12-04-1">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -60,6 +60,21 @@
     </div>
 
     <div id="mapPanel">
+      <label class="field map-search" for="maSearch"><span>Tìm mã cấu kiện</span>
+        <input id="maSearch" type="search" placeholder="Gõ CC23, BD1, DDD16…" autocomplete="off">
+      </label>
+      <div class="filters map-search-filters">
+        <label class="field" for="maLoai"><span>Loại</span><select id="maLoai"><option value="">Tất cả</option></select></label>
+        <label class="field" for="maNhom"><span>Nhóm</span><select id="maNhom"><option value="">Tất cả</option></select></label>
+        <label class="field" for="maKhu"><span>Khu vực</span><select id="maKhu"><option value="">Tất cả</option></select></label>
+      </div>
+      <div class="map-search-box">
+        <div class="map-search-head">
+          <span id="maCount" class="small" role="status" aria-live="polite"></span>
+          <button type="button" id="maAll" class="restore" disabled>Chọn tất cả kết quả lọc</button>
+        </div>
+        <div id="maResults" class="scroll-frame search-results"></div>
+      </div>
       <div class="field"><span>Loại cấu kiện</span>
         <div class="seg" id="loaiSeg"></div>
       </div>
@@ -77,6 +92,12 @@
         <input id="bbnt" placeholder="Ví dụ NT-31" autocomplete="off">
       </label>
       <div class="seg" id="segTabs"></div>
+      <div class="map-toolbar" id="mapTools" hidden>
+        <div class="seg map-zoom" id="mapZoom" role="group" aria-label="Phóng to sơ đồ">
+          <button type="button" data-z="out" aria-label="Thu nhỏ">−</button>
+          <button type="button" data-z="in" aria-label="Phóng to">+</button>
+        </div>
+      </div>
       <p class="small diagram-hint">Kéo ngang để xem hết mặt bằng.</p>
       <div id="diagram" class="diagram"></div>
       <div id="mapInfo" class="small mapinfo"></div>
@@ -314,7 +335,7 @@
   </dl>
 </footer>
 
-<script src="common.js?v=2026-12-03-8"></script>
+<script src="common.js?v=2026-12-04-1"></script>
 <script>
 (function () {
   'use strict';
@@ -325,11 +346,11 @@
 
   let ITEMS = [], GROUPS = new Map(), LOG = [], ALLLOG = [], CFG = new Map(), STATE = new Map(), CTX = null, SHEET = '';
   let API = '', parsed = null, flushing = false, saving = false;
-  let mode = 'map', mapLoai = '', mapCt = '', mapStatus = 'Xong', mapSeg = '';
+  let mode = 'map', mapLoai = '', mapCt = '', mapStatus = 'Xong', mapSeg = '', mapZoom = 1;
   let PHOTOS = [], photoState = new Map(), uploadingPhotos = false, photoMem = [];
   let REPORT_TABLE = null, REPORTS = [], REPORT_TYPES = [], MANUAL_NAMES = [], REPORT_WORK = [], GALLERY = null;
   let MANUAL_TABLE = null, MANUAL_LATEST = new Map();
-  const REQUIRED_COMMON = ['loadProjects', 'resolveProject', 'pageHref', 'loadAll', 'progressState', 'buildDailyReports', 'latestReport', 'reportTypes', 'dailyWorkSummary', 'buildZaloText', 'parseMessage', 'parsePosition', 'sitePlanGeometry', 'matBangPile', 'matBangBeam', 'layoutMap', 'latestManualProgress', 'buildManualProgress', 'apiUrlFor', 'segmentGroups', 'segmentShort', 'segmentLabel', 'derive'];
+  const REQUIRED_COMMON = ['loadProjects', 'resolveProject', 'pageHref', 'loadAll', 'progressState', 'buildDailyReports', 'latestReport', 'reportTypes', 'dailyWorkSummary', 'buildZaloText', 'parseMessage', 'parsePosition', 'sitePlanGeometry', 'isKhoiMatBang', 'matBangKhoiGeometry', 'matBangKhoiAreas', 'filterCatalog', 'matBangPile', 'matBangBeam', 'layoutMap', 'latestManualProgress', 'buildManualProgress', 'apiUrlFor', 'segmentGroups', 'segmentShort', 'segmentLabel', 'derive'];
   function commonGuard() {
     if (!REQUIRED_COMMON.some(n => typeof window[n] !== 'function')) return false;
     let seen = false, canStore = true;
@@ -879,12 +900,57 @@
   // ---------- sơ đồ ----------
   function mapBlocks() { return layoutMap(ITEMS); }
 
+  function fillFilterSelect(id, values) {
+    const el = $(id), old = el.value;
+    el.innerHTML = '<option value="">Tất cả</option>' + values.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+    if (values.includes(old)) el.value = old;
+  }
+  function renderSearchFilters() {
+    const sort = list => [...new Set(list.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
+    fillFilterSelect('maLoai', sort(ITEMS.map(x => x.loai)));
+    fillFilterSelect('maNhom', sort(ITEMS.map(x => x.nhom)));
+    fillFilterSelect('maKhu', sort(ITEMS.map(x => x.khuLabel || x.khu)));
+  }
+  const searchFilters = () => ({ loai: $('maLoai').value, nhom: $('maNhom').value, khu: $('maKhu').value });
+  const searchItems = () => filterCatalog(ITEMS, $('maSearch').value, searchFilters());
+  const searchUsable = list => (list || []).filter(it => taskIdx(it, mapCt) >= 0 && !lockedPd1(it));
+  function renderSearchResults() {
+    const list = searchItems(), usable = searchUsable(list);
+    $('maCount').textContent = list.length
+      ? `${list.length} mã khớp · ${usable.length} chọn được cho công tác "${mapCt}"`
+      : 'Không có mã khớp bộ lọc.';
+    const btn = $('maAll');
+    btn.disabled = !usable.length;
+    btn.textContent = usable.length ? `Chọn tất cả ${usable.length} kết quả lọc` : 'Chọn tất cả kết quả lọc';
+    $('maResults').innerHTML = list.length ? list.map(it => {
+      const sel = mapSel.has(it.ma);
+      const ok = taskIdx(it, mapCt) >= 0 && !lockedPd1(it);
+      return `<button type="button" class="chip${sel ? ' on' : ''}${ok ? '' : ' dim'}" data-ma="${esc(it.ma)}" title="${esc(infoText(it))}${ok ? '' : ' · không chọn được cho công tác đang chọn'}">${esc(it.ma)}</button>`;
+    }).join('') : '<p class="small">Không có mã khớp bộ lọc.</p>';
+  }
+  function selectAllSearchResults() {
+    if (!ITEMS.length) return;
+    const usable = searchUsable(searchItems());
+    if (!usable.length) return;
+    usable.forEach(it => mapSel.add(it.ma));
+    afterSelChange();
+    $('mapInfo').textContent = `Đã chọn ${usable.length} mã cho công tác "${mapCt}".`;
+  }
+
   function initMapChoices() {
     const ts = types();
     if (!ts.includes(mapLoai)) mapLoai = ts[0] || '';
     const steps = typeSteps(mapLoai);
     if (!steps.includes(mapCt)) mapCt = steps[0] || '';
-    if (CTX && CTX.matBang) {
+    mapZoom = 1;
+    if (isKhoiMatBang(CTX && CTX.matBang)) {
+      const areas = matBangKhoiAreas(CTX.matBang);
+      const valid = areas.map(a => a.khu);
+      const want = new URLSearchParams(location.search).get('pd') || cfgGet(CFG, 'Phân đoạn đang theo dõi');
+      const wanted = want ? areas.find(a => segmentKey(a.label) === segmentKey(want) || norm(a.label) === norm(want)) : null;
+      if (wanted) mapSeg = wanted.khu;
+      else if (!valid.includes(mapSeg) && mapSeg !== '*') mapSeg = areas.length ? areas[0].khu : '*';
+    } else if (CTX && CTX.matBang) {
       const segs = CTX.matBang.phanDoan || [];
       const valid = segs.map((_, i) => String(i));
       const want = new URLSearchParams(location.search).get('pd') || cfgGet(CFG, 'Phân đoạn đang theo dõi');
@@ -893,6 +959,7 @@
       else if (!valid.includes(mapSeg)) mapSeg = segs.length > 1 ? '1' : '0';
     } else if (!mapSeg || !mapBlocks().some(b => b.khu === mapSeg)) mapSeg = (mapBlocks()[0] || {}).khu || '';
     renderLoaiBtns(); renderStageBtns(); renderSegTabs();
+    renderSearchFilters(); renderSearchResults();
   }
 
   function renderLoaiBtns() {
@@ -909,6 +976,35 @@
   }
 
   function renderSegTabs() {
+    if (isKhoiMatBang(CTX && CTX.matBang)) {
+      const areas = matBangKhoiAreas(CTX.matBang);
+      const groups = segmentGroups(derive(ITEMS, LOG), CTX, CFG);
+      $('segTabs').classList.add('site-tabs');
+      const allOn = mapSeg === '*';
+      $('segTabs').innerHTML = `<button type="button" data-khu="*" class="${allOn ? 'on' : ''}" aria-pressed="${allOn}"><span>Toàn cầu</span></button>`
+        + areas.map(a => {
+          const g = groups.find(x => norm(x.label) === norm(a.label));
+          const done = !!(g && g.complete);
+          const label = done ? (g.accepted ? 'Hoàn thành · Đã nghiệm thu' : 'Hoàn thành') : '';
+          const on = mapSeg === a.khu;
+          return `<button type="button" data-khu="${esc(a.khu)}" class="${on ? 'on' : ''}${done ? ' is-complete' : ''}"${done ? ` aria-label="${esc(segmentShort(a.label))}, ${esc(label)}"` : ''}><span>${esc(segmentShort(a.label))}</span>${label ? `<small class="tab-sub">${esc(label)}</small>` : ''}</button>`;
+        }).join('');
+      $('segTabs').querySelectorAll('button').forEach(b => {
+        b.onclick = () => {
+          mapSeg = b.dataset.khu;
+          const url = new URL(location.href);
+          if (mapSeg === '*') url.searchParams.delete('pd');
+          else {
+            const area = areas.find(a => a.khu === mapSeg);
+            if (area) url.searchParams.set('pd', segmentKey(area.label));
+          }
+          history.replaceState(null, '', url);
+          $('segTabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+          renderDiagram();
+        };
+      });
+      return;
+    }
     if (CTX && CTX.matBang) {
       const segs = CTX.matBang.phanDoan || [];
       const groups = segmentGroups(derive(ITEMS, LOG), CTX, CFG);
@@ -965,6 +1061,7 @@
 
   function afterSelChange() {
     $('mapInfo').textContent = '';
+    renderSearchResults();
     refreshMapRows();
     renderDiagram();
   }
@@ -999,11 +1096,107 @@
 
   function renderDiagram() {
     if (mode !== 'map') return;
+    const khoi = isKhoiMatBang(CTX && CTX.matBang);
+    $('mapTools').hidden = !khoi;
+    if (khoi) {
+      $('mapZoom').querySelectorAll('button').forEach(b => {
+        b.disabled = b.dataset.z === 'out' ? mapZoom <= 1 : mapZoom >= 4;
+      });
+      renderKhoiDiagram();
+      return;
+    }
     if (CTX && CTX.matBang) { renderSiteDiagram(); return; }
     const wide = window.matchMedia('(min-width:768px)').matches;
     const all = mapBlocks();
     const blocks = (wide || !mapSeg) ? all : all.filter(b => b.khu === mapSeg);
     renderGenericMap(blocks);
+  }
+
+  function renderKhoiDiagram() {
+    const plan = matBangKhoiGeometry(CTX.matBang, ITEMS.filter(it => it.loai === mapLoai), { khu: mapSeg === '*' ? '' : mapSeg });
+    if (!plan || !plan.blocks.length) {
+      $('diagram').innerHTML = `<p class="small">Mặt bằng chưa có khối cho khu vực đang chọn.</p>`;
+      return;
+    }
+    const margin = 2500;
+    const view = {
+      x: plan.bounds.minX - margin, y: plan.bounds.minY - margin,
+      w: plan.bounds.width + margin * 2, h: plan.bounds.height + margin * 2,
+    };
+    const byBlock = list => {
+      const map = new Map();
+      list.forEach(x => {
+        if (!map.has(x.block)) map.set(x.block, []);
+        map.get(x.block).push(x);
+      });
+      return map;
+    };
+    const bays = byBlock(plan.bays), beams = byBlock(plan.beams), piles = byBlock(plan.piles);
+    const parts = [];
+    plan.blocks.forEach(block => {
+      const loc = block.local, g = block.goc || [0, 0];
+      const shapes = [];
+      shapes.push(`<rect class="site-khoi" x="${loc.minX}" y="${loc.minY}" width="${loc.width}" height="${loc.height}"/>`);
+      block.rows.forEach(r => shapes.push(`<line class="viz-grid" x1="${loc.minX}" x2="${loc.maxX}" y1="${r.y}" y2="${r.y}"/>`));
+      block.axes.forEach(a => shapes.push(`<line class="site-seg" x1="${a.x}" x2="${a.x}" y1="${loc.minY}" y2="${loc.maxY}"/>`));
+      (bays.get(block.ten) || []).forEach(bay => {
+        const it = bay.item, l = bay.local;
+        const st = stOf(it.ma), sel = mapSel.has(it.ma), locked = lockedPd1(it), idx = taskIdx(it, mapCt);
+        const dim = idx < 0 || eligibility(it, idx) !== 'ok';
+        const op = sel ? 1 : locked ? .3 : dim ? .45 : 1;
+        const [fill] = fillOf(it);
+        parts.push(`<g data-ma="${esc(it.ma)}" opacity="${op}"><title>${esc(infoText(it))}${idx < 0 ? ', công tác không thuộc nhóm' : ''}${locked ? ', đã hoàn thành (Phân đoạn 1), không nhập lại' : ''}</title>
+          <rect class="site-bay${it.phatSinh ? ' is-extra' : ''}" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" style="fill:${fill};stroke:${sel ? 'var(--color-alert)' : 'var(--color-paper)'}" stroke-width="${sel ? 260 : 160}"/></g>`);
+      });
+      (beams.get(block.ten) || []).forEach(beam => {
+        const it = beam.item, l = beam.local;
+        const st = stOf(it.ma), sel = mapSel.has(it.ma), locked = lockedPd1(it), idx = taskIdx(it, mapCt);
+        const dim = idx < 0 || eligibility(it, idx) !== 'ok';
+        const op = sel ? 1 : locked ? .3 : dim ? .45 : 1;
+        const [fill] = fillOf(it);
+        parts.push(`<g data-ma="${esc(it.ma)}" opacity="${op}"><title>${esc(infoText(it))}${idx < 0 ? ', công tác không thuộc nhóm' : ''}${locked ? ', đã hoàn thành (Phân đoạn 1), không nhập lại' : ''}</title>
+          <line x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" stroke="var(--color-paper)" stroke-width="1100" stroke-linecap="round"/>
+          <line class="site-beam" x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" style="stroke:${sel ? 'var(--color-alert)' : fill}" stroke-width="${sel ? 1000 : 700}" stroke-linecap="round"${it.phatSinh ? ' stroke-dasharray="320 220"' : ''}/></g>`);
+      });
+      (piles.get(block.ten) || []).forEach(p => {
+        const it = p.item;
+        const st = stOf(it.ma), sel = mapSel.has(it.ma), locked = lockedPd1(it), idx = taskIdx(it, mapCt);
+        const dim = idx < 0 || eligibility(it, idx) !== 'ok';
+        const op = sel ? 1 : locked ? .3 : dim ? .45 : 1;
+        const [fill] = fillOf(it);
+        parts.push(`<g data-ma="${esc(it.ma)}" opacity="${op}"><title>${esc(infoText(it))}${idx < 0 ? ', công tác không thuộc nhóm' : ''}${locked ? ', đã hoàn thành (Phân đoạn 1), không nhập lại' : ''}</title>
+          <rect class="site-pile${it.phatSinh ? ' is-extra' : ''}" x="${p.localX - 430}" y="${p.localY - 430}" width="860" height="860" style="fill:${fill};stroke:${sel ? 'var(--color-alert)' : 'var(--color-paper)'}" stroke-width="${sel ? 260 : 160}"/></g>`);
+      });
+      parts.push(`<g transform="translate(${g[0]} ${g[1]}) rotate(${block.xoay})">${shapes.join('')}</g>`);
+      parts.push(`<text class="site-title" x="${block.label.x}" y="${block.label.y}">${esc(block.ten)}</text>`);
+    });
+    plan.axisMarks.forEach(m => {
+      parts.push(`<circle class="site-axis-ring" cx="${m.x}" cy="${m.y}" r="700"/><text class="site-axis" x="${m.x}" y="${m.y + 250}" text-anchor="middle">(${esc(m.label)})</text>`);
+    });
+    plan.rowMarks.forEach(m => {
+      parts.push(`<text class="site-row" x="${m.x}" y="${m.y + 250}" text-anchor="end">${esc(m.label)}</text>`);
+    });
+    plan.piles.forEach(p => {
+      const it = p.item, st = stOf(it.ma);
+      const show = mapZoom >= 1.5 || mapSel.has(it.ma) || (st.doing && st.doing.size > 0);
+      if (show) {
+        const [, tc] = fillOf(it);
+        parts.push(`<text class="site-code" x="${p.x}" y="${p.y - 780}" text-anchor="middle" style="fill:${tc}">${esc(it.ma)}</text>`);
+      }
+    });
+    const nx = view.x + view.w - 2600, ny = view.y + 2500;
+    parts.push(`<g aria-hidden="true"><line x1="${nx}" y1="${ny + 1800}" x2="${nx}" y2="${ny - 600}" stroke="var(--color-ink)" stroke-width="120"/><path d="M${nx - 500},${ny - 200} L${nx},${ny - 1100} L${nx + 500},${ny - 200} Z" fill="var(--color-ink)"/><text x="${nx}" y="${ny - 1500}" text-anchor="middle" class="site-title">B</text></g>`);
+    const sx = view.x + view.w - 14500, sy = view.y + view.h - 900;
+    parts.push(`<g aria-hidden="true"><line x1="${sx}" y1="${sy}" x2="${sx + 10000}" y2="${sy}" stroke="var(--color-ink)" stroke-width="100"/><line x1="${sx}" y1="${sy - 450}" x2="${sx}" y2="${sy + 450}" stroke="var(--color-ink)" stroke-width="100"/><line x1="${sx + 5000}" y1="${sy - 450}" x2="${sx + 5000}" y2="${sy + 450}" stroke="var(--color-ink)" stroke-width="100"/><line x1="${sx + 10000}" y1="${sy - 450}" x2="${sx + 10000}" y2="${sy + 450}" stroke="var(--color-ink)" stroke-width="100"/><text x="${sx}" y="${sy + 1400}" text-anchor="middle" class="site-axis">0</text><text x="${sx + 5000}" y="${sy + 1400}" text-anchor="middle" class="site-axis">5</text><text x="${sx + 10000}" y="${sy + 1400}" text-anchor="middle" class="site-axis">10 m</text></g>`);
+    const scale = Math.max(1, view.w / 90000);
+    const font = n => Math.round(n * scale);
+    $('diagram').innerHTML = `<svg class="map-svg--site" style="width:${Math.round(mapZoom * 100)}%;height:auto;max-height:none;--site-code:${font(620)}px;--site-axis:${font(700)}px;--site-row:${font(900)}px;--site-title:${font(1100)}px" viewBox="${view.x} ${view.y} ${view.w} ${view.h}" role="img" aria-label="Mặt bằng ${esc(mapSeg === '*' ? 'toàn cầu' : mapSeg)} đúng tỷ lệ">${parts.join('')}</svg>`;
+    if (plan.unplaced.length) {
+      $('diagram').innerHTML += `<div class="pdtitle">Chưa có vị trí</div><div class="chips">${plan.unplaced.map(it => {
+        const idx = taskIdx(it, mapCt), sel = mapSel.has(it.ma), locked = lockedPd1(it);
+        return `<button type="button" class="chip${sel ? ' on' : ''}${idx < 0 || locked ? ' dim' : ''}" data-ma="${esc(it.ma)}"${locked ? ' disabled title="Đã hoàn thành (Phân đoạn 1), không nhập lại"' : ''}>${esc(it.ma)}</button>`;
+      }).join('')}</div>`;
+    }
   }
 
   function renderSiteDiagram() {
@@ -1184,8 +1377,10 @@
       $('mapInfo').textContent = `${it.ma}: công tác "${mapCt}" không thuộc nhóm ${it.nhom}.`;
       return;
     }
-    if (mapSel.has(it.ma)) mapSel.delete(it.ma); else mapSel.add(it.ma);
+    const was = mapSel.has(it.ma);
+    if (was) mapSel.delete(it.ma); else mapSel.add(it.ma);
     afterSelChange();
+    $('mapInfo').textContent = infoText(it) + (was ? ', đã bỏ chọn' : ', đã chọn');
   }
 
   function mapRows() {
@@ -1582,6 +1777,32 @@
   });
   $('bbnt').addEventListener('input', () => { if (mode === 'map' && mapStatus === 'Nghiệm thu') refreshMapRows(); });
   $('diagram').addEventListener('click', onDiagramClick);
+  $('diagram').addEventListener('pointerover', e => {
+    const el = e.target.closest && e.target.closest('[data-ma]');
+    if (!el) return;
+    const it = itemOf(el.dataset.ma);
+    if (it) $('mapInfo').textContent = infoText(it);
+  });
+  $('maSearch').addEventListener('input', renderSearchResults);
+  ['maLoai', 'maNhom', 'maKhu'].forEach(id => $(id).addEventListener('change', renderSearchResults));
+  $('maAll').addEventListener('click', selectAllSearchResults);
+  $('maResults').addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-ma]');
+    if (!b) return;
+    const it = itemOf(b.dataset.ma);
+    if (!it) return;
+    if (lockedPd1(it)) { $('mapInfo').textContent = `${it.ma}: đã hoàn thành (Phân đoạn 1), không nhập lại.`; return; }
+    if (taskIdx(it, mapCt) < 0) { $('mapInfo').textContent = `${it.ma}: công tác "${mapCt}" không thuộc nhóm ${it.nhom}.`; return; }
+    if (mapSel.has(it.ma)) mapSel.delete(it.ma); else mapSel.add(it.ma);
+    afterSelChange();
+    $('mapInfo').textContent = infoText(it) + ', đã chọn';
+  });
+  $('mapZoom').querySelectorAll('button').forEach(b => {
+    b.onclick = () => {
+      mapZoom = b.dataset.z === 'in' ? Math.min(4, mapZoom * 1.5) : Math.max(1, mapZoom / 1.5);
+      renderDiagram();
+    };
+  });
   $('clearSel').onclick = () => { mapSel.clear(); removed.clear(); ttOverride.clear(); afterSelChange(); };
   window.addEventListener('resize', renderDiagram);
   window.addEventListener('online', () => { say('Có mạng lại, đang gửi hàng chờ…', 'warn'); reloadData().then(() => { flushQueue(); flushPhotoQueue(); }); });

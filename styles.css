@@ -19,8 +19,8 @@
 /* Hallmark · dropped "Đường cong S" · the block now belongs to the overall progress and the chart keeps an aria-label */
 /* Hallmark · reworded "Tiến độ theo hạng mục" and "Số cấu kiện đã qua từng bước" to "Tiến độ từng công tác" · the same counts now read per segment */
 /* Hallmark · reworded "Mặt bằng" and "Chi tiết cấu kiện" to "Mặt bằng <phân đoạn>" and "Chi tiết cấu kiện" · each view shows one segment */
-@import url("./tokens.css?v=2026-12-03-8");
-@import url("./base.css?v=2026-12-03-8");
+@import url("./tokens.css?v=2026-12-04-1");
+@import url("./base.css?v=2026-12-04-1");
 
 body { font-synthesis: none; }
 h1, h2 { line-height: 1.02; }
@@ -187,7 +187,9 @@ input:disabled, select:disabled, textarea:disabled { background: var(--color-pap
 .cls-num { font-family: var(--font-outlier); font-size: var(--text-sm); text-align: right; white-space: nowrap; }
 
 /* ---------- map ---------- */
-.map-scroll { overflow-x: auto; border: var(--rule-hair) solid var(--color-rule); background: var(--color-paper); }
+.map-scroll { overflow: auto; border: var(--rule-hair) solid var(--color-rule); background: var(--color-paper); }
+.map-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; justify-content: space-between; margin-top: var(--space-sm); }
+.map-zoom button { min-width: 44px; padding-inline: var(--space-sm); }
 .map-svg { display: block; width: 100%; min-width: 880px; height: auto; }
 .map-svg text { font-family: var(--font-body); }
 .map-svg .m-title { font-family: var(--font-display); font-size: 14px; font-weight: 600; fill: var(--color-ink); }
@@ -284,7 +286,14 @@ input:disabled, select:disabled, textarea:disabled { background: var(--color-pap
 .form-head .field { flex: 1 1 220px; }
 .tabs { margin-block: var(--space-md); }
 .stage-section { margin-top: var(--space-md); }
-.diagram { overflow-x: auto; border: var(--rule-hair) solid var(--color-rule); padding: var(--space-2xs); background: var(--color-paper); margin-top: var(--space-2xs); }
+.map-search { margin-bottom: var(--space-sm); }
+.map-search-filters { margin-bottom: var(--space-sm); }
+.map-search-box { margin-bottom: var(--space-md); }
+.map-search-head { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; justify-content: space-between; margin-bottom: var(--space-2xs); }
+.map-search-head .restore:disabled { color: var(--color-muted); text-decoration: none; cursor: not-allowed; }
+.search-results { max-height: 220px; padding: var(--space-xs); }
+.search-results .chip { min-height: 40px; }
+.diagram { overflow: auto; border: var(--rule-hair) solid var(--color-rule); padding: var(--space-2xs); background: var(--color-paper); margin-top: var(--space-2xs); }
 .diagram svg { display: block; min-width: 900px; width: 100%; height: auto; touch-action: manipulation; }
 .diagram [data-ma] { cursor: pointer; }
 .diagram text { font-family: var(--font-body); }
@@ -640,13 +649,16 @@ input:disabled, select:disabled, textarea:disabled { background: var(--color-pap
 .map-tabs button.on { background: var(--color-paper-2); color: var(--color-ink); box-shadow: inset 0 0 0 var(--rule-heavy) var(--color-ink); }
 .map-tabs button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .map-svg--site text { font-family: var(--font-body); }
-.map-svg--site .site-code { font-family: var(--font-outlier); font-size: 620px; font-weight: 500; paint-order: stroke; stroke: var(--color-paper); stroke-width: 180px; stroke-linejoin: round; }
-.map-svg--site .site-axis { font-size: 700px; fill: var(--color-muted); }
-.map-svg--site .site-row { font-size: 900px; fill: var(--color-muted); font-weight: 500; }
-.map-svg--site .site-title { font-family: var(--font-display); font-size: 1100px; font-weight: 600; fill: var(--color-ink); }
+.map-svg--site .site-code { font-family: var(--font-outlier); font-size: var(--site-code, 620px); font-weight: 500; paint-order: stroke; stroke: var(--color-paper); stroke-width: 180px; stroke-linejoin: round; }
+.map-svg--site .site-axis { font-size: var(--site-axis, 700px); fill: var(--color-muted); }
+.map-svg--site .site-row { font-size: var(--site-row, 900px); fill: var(--color-muted); font-weight: 500; }
+.map-svg--site .site-title { font-family: var(--font-display); font-size: var(--site-title, 1100px); font-weight: 600; fill: var(--color-ink); }
 .map-svg--site .site-grid { fill: var(--color-paper-3); stroke: var(--color-rule); stroke-width: 80; }
 .map-svg--site .site-pile { stroke: var(--color-paper); stroke-width: 160; }
 .map-svg--site .site-pile.is-extra { stroke: var(--color-ink); stroke-dasharray: 260 180; }
+.map-svg--site .site-khoi { fill: none; stroke: var(--color-rule); stroke-width: 100; stroke-dasharray: 300 220; }
+.map-svg--site .site-bay { stroke: var(--color-paper); stroke-width: 160; }
+.map-svg--site .site-bay.is-extra { stroke: var(--color-ink); stroke-dasharray: 260 180; }
 .map-svg--site .site-beam { stroke-linecap: round; }
 .map-svg--site .site-edge { stroke: var(--color-ink); stroke-width: 160; }
 .map-svg--site .site-seg { stroke: var(--color-rule); stroke-width: 120; }

@@ -1,7 +1,7 @@
 // Test đọc Sheet theo tên cột, tính tiến độ và tổng hợp. Chạy: node test/common.test.js
 const assert = require('node:assert/strict');
 const { buildData, derive, progressState, summarize, submissions, normalizeProjects, resolveProject, pageHref,
-  buildPhotos, groupPhotos, photosToday, groupPace, areaSummary, apiUrlFor,
+  buildPhotos, groupPhotos, photosToday, groupPace, areaSummary, apiUrlFor, filterCatalog,
   markAcceptedAreas, waitingAcceptance, acceptedAreaNames, trackedSegment } = require('../common.js');
 
 const TODAY = '2026-11-30';
@@ -375,6 +375,21 @@ test('tổng hợp theo khu vực: Phân đoạn 1, Cầu chính, Bunke xếp tr
   assert.deepEqual(custom.map(x => x.count), [1, 1, 1]);
   assert.ok(Math.abs(custom[0].pct - 1) < 1e-9);
   assert.ok(Math.abs(custom[2].pct - 1) < 1e-9);
+});
+
+test('tìm mã ở sơ đồ: lọc ngay, không dấu, theo Loại/Nhóm/Khu vực', () => {
+  const list = [
+    { ma: 'CC23', loai: 'Cọc', nhom: 'Cọc I', khu: 'Cầu chính', khuLabel: 'Cầu chính', vt: 'A-1' },
+    { ma: 'BD1', loai: 'Dầm', nhom: 'Dầm II', khu: 'Cầu dẫn', khuLabel: 'Cầu dẫn', vt: 'A-B-1' },
+    { ma: 'DDD16', loai: 'Cọc', nhom: 'Cọc II', khu: 'Cầu dẫn', khuLabel: 'Cầu dẫn', vt: 'B-2' },
+  ];
+  assert.deepEqual(filterCatalog(list, 'cc23').map(x => x.ma), ['CC23']);
+  assert.deepEqual(filterCatalog(list, 'b-2').map(x => x.ma), ['DDD16']);
+  assert.deepEqual(filterCatalog(list, '', { loai: 'Dầm' }).map(x => x.ma), ['BD1']);
+  assert.deepEqual(filterCatalog(list, '', { nhom: 'Cọc II' }).map(x => x.ma), ['DDD16']);
+  assert.deepEqual(filterCatalog(list, '', { khu: 'cau dan' }).map(x => x.ma), ['BD1', 'DDD16']);
+  assert.deepEqual(filterCatalog(list, '', { loai: 'Cọc', khu: 'Cầu dẫn' }).map(x => x.ma), ['DDD16']);
+  assert.deepEqual(filterCatalog(list, 'khong-co'), []);
 });
 
 test('khu vực: PĐ1 hoàn thành, PĐ2, PĐ3, Bunke; % chung trên toàn cầu chính', () => {

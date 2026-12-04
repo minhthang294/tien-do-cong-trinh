@@ -2,7 +2,7 @@
 // Chạy được trong browser lẫn Node, không cần thư viện.
 
 const ALL = 'Hoàn thành toàn bộ';
-const APP_VERSION = '2026-12-03-8';
+const APP_VERSION = '2026-12-04-1';
 
 const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -1833,6 +1833,196 @@ function sitePlanGeometry(matBang, items) {
   };
 }
 
+// ---------- mặt bằng theo khối (matBang.khoi) ----------
+function isKhoiMatBang(matBang) {
+  return !!(matBang && Array.isArray(matBang.khoi) && matBang.khoi.length);
+}
+const khoiKhuList = block => {
+  const raw = block && block.khuVuc;
+  const list = Array.isArray(raw) ? raw : String(raw == null ? '' : raw).split(';');
+  return list.map(x => String(x == null ? '' : x).trim()).filter(Boolean);
+};
+const khoiKey = value => norm(areaLabel(value));
+function matBangKhoiAreas(matBang) {
+  const out = [], seen = new Set();
+  (isKhoiMatBang(matBang) ? matBang.khoi : []).forEach(block => khoiKhuList(block).forEach(k => {
+    const label = areaLabel(k), key = norm(label);
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ khu: k, label });
+  }));
+  return out;
+}
+function khoiHasKhu(block, khu) {
+  const targets = Array.isArray(khu) ? khu : [khu];
+  const keys = targets.map(khoiKey).filter(Boolean);
+  if (!keys.length) return false;
+  return khoiKhuList(block).some(k => keys.includes(khoiKey(k)));
+}
+function khoiFindBlock(blocks, khu) {
+  const targets = Array.isArray(khu) ? khu : [khu];
+  return (blocks || []).find(b => khoiHasKhu(b, targets)) || null;
+}
+function matBangKhoiBlock(matBang, khu) {
+  return isKhoiMatBang(matBang) ? khoiFindBlock(matBang.khoi, khu) : null;
+}
+function khoiEntry(obj, key) {
+  if (!obj) return null;
+  if (Object.prototype.hasOwnProperty.call(obj, key)) {
+    const v = Number(obj[key]);
+    return Number.isFinite(v) ? v : null;
+  }
+  const hit = Object.keys(obj).find(k => norm(k) === norm(key));
+  const v = hit == null ? NaN : Number(obj[hit]);
+  return Number.isFinite(v) ? v : null;
+}
+function khoiLocal(block, row, axis) {
+  if (!block) return null;
+  const x = khoiEntry(block.truc, String(axis));
+  const y = khoiEntry(block.hang, String(row));
+  return x == null || y == null ? null : { x, y };
+}
+function khoiToScene(block, x, y) {
+  const goc = block && Array.isArray(block.goc) ? block.goc : [0, 0];
+  const a = (Number(block && block.xoay) || 0) * Math.PI / 180;
+  const cos = Math.cos(a), sin = Math.sin(a);
+  return {
+    x: (Number(goc[0]) || 0) + x * cos - y * sin,
+    y: (Number(goc[1]) || 0) + x * sin + y * cos,
+  };
+}
+function khoiPileIn(block, row, axis) {
+  const l = khoiLocal(block, row, axis);
+  if (!l) return null;
+  const p = khoiToScene(block, l.x, l.y);
+  return {
+    x: p.x, y: p.y, localX: l.x, localY: l.y,
+    row: String(row), axis: String(axis), block: block.ten || '',
+  };
+}
+function khoiBeamIn(block, r1, c1, r2, c2) {
+  const a = khoiLocal(block, r1, c1), b = khoiLocal(block, r2, c2);
+  if (!a || !b) return null;
+  const p = khoiToScene(block, a.x, a.y), q = khoiToScene(block, b.x, b.y);
+  return {
+    x1: p.x, y1: p.y, x2: q.x, y2: q.y,
+    local: { x1: a.x, y1: a.y, x2: b.x, y2: b.y }, block: block.ten || '',
+  };
+}
+function khoiBayIn(block, r1, c1, r2, c2) {
+  const a = khoiLocal(block, r1, c1), b = khoiLocal(block, r1, c2);
+  const c = khoiLocal(block, r2, c2), d = khoiLocal(block, r2, c1);
+  if (!a || !b || !c || !d) return null;
+  const pa = khoiToScene(block, a.x, a.y), pb = khoiToScene(block, b.x, b.y);
+  const pc = khoiToScene(block, c.x, c.y), pd = khoiToScene(block, d.x, d.y);
+  return {
+    x1: pa.x, y1: pa.y, x2: pc.x, y2: pc.y, points: [pa, pb, pc, pd],
+    local: {
+      x: Math.min(a.x, d.x), y: Math.min(a.y, b.y),
+      w: Math.abs(b.x - a.x), h: Math.abs(c.y - a.y),
+    },
+    block: block.ten || '',
+  };
+}
+function matBangKhoiPile(matBang, khu, row, axis, khuLabel) {
+  const block = matBangKhoiBlock(matBang, [khu, khuLabel]);
+  return block ? khoiPileIn(block, row, axis) : null;
+}
+function matBangKhoiBeam(matBang, khu, r1, c1, r2, c2, khuLabel) {
+  const block = matBangKhoiBlock(matBang, [khu, khuLabel]);
+  return block ? khoiBeamIn(block, r1, c1, r2, c2) : null;
+}
+function matBangKhoiGeometry(matBang, items, opts) {
+  const all = isKhoiMatBang(matBang) ? matBang.khoi : [];
+  const filter = opts && opts.khu;
+  const blocks = filter ? all.filter(b => khoiHasKhu(b, filter)) : all.slice();
+  const out = {
+    blocks: [], piles: [], beams: [], bays: [], grid: [],
+    axisMarks: [], rowMarks: [], unplaced: [],
+    width: 0, height: 0, bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0, width: 0, height: 0 },
+  };
+  const extents = [];
+  blocks.forEach(block => {
+    const axes = Object.entries(block.truc || {}).map(([name, v]) => ({ name: String(name), x: Number(v) }))
+      .filter(e => Number.isFinite(e.x)).sort((a, b) => a.x - b.x);
+    const rows = Object.entries(block.hang || {}).map(([name, v]) => ({ name: String(name), y: Number(v) }))
+      .filter(e => Number.isFinite(e.y)).sort((a, b) => a.y - b.y);
+    if (!axes.length || !rows.length) return;
+    const minX = axes[0].x, maxX = axes[axes.length - 1].x;
+    const minY = rows[0].y, maxY = rows[rows.length - 1].y;
+    const corners = [[minX, minY], [maxX, minY], [maxX, maxY], [minX, maxY]]
+      .map(([x, y]) => khoiToScene(block, x, y));
+    corners.forEach(p => extents.push(p));
+    const gap = Math.max(1200, Math.min(2000, Math.max(maxX - minX, maxY - minY) / 6 || 1200));
+    const info = {
+      ten: block.ten || '', khuVuc: khoiKhuList(block), goc: block.goc || [0, 0],
+      xoay: Number(block.xoay) || 0, axes, rows, corners,
+      local: { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY },
+    };
+    const title = khoiToScene(block, minX, minY - gap * 1.5);
+    info.label = title;
+    extents.push(title);
+    out.blocks.push(info);
+    axes.forEach(a => rows.forEach(r => {
+      const p = khoiToScene(block, a.x, r.y);
+      out.grid.push({ x: p.x, y: p.y, row: r.name, axis: a.name, block: info.ten });
+    }));
+    axes.forEach(a => {
+      const p = khoiToScene(block, a.x, maxY + gap);
+      out.axisMarks.push({ x: p.x, y: p.y, label: a.name, kind: 'truc', block: info.ten });
+      extents.push(p);
+    });
+    rows.forEach(r => {
+      const p = khoiToScene(block, minX - gap, r.y);
+      out.rowMarks.push({ x: p.x, y: p.y, label: r.name, kind: 'hang', block: info.ten });
+      extents.push(p);
+    });
+  });
+  (items || []).forEach(it => {
+    const p = parsePosition(it.vt);
+    if (!p) { out.unplaced.push(it); return; }
+    const block = khoiFindBlock(all, [it.khu, it.khuLabel]);
+    if (!block) { out.unplaced.push(it); return; }
+    if (!blocks.includes(block)) return;
+    if (p.kind === 'pile') {
+      const shape = khoiPileIn(block, p.row, p.axis);
+      if (shape) out.piles.push({ item: it, ...shape });
+      else out.unplaced.push(it);
+    } else if (p.kind === 'bay') {
+      const shape = khoiBayIn(block, p.r1, p.c1, p.r2, p.c2);
+      if (shape) out.bays.push({ item: it, ...shape });
+      else out.unplaced.push(it);
+    } else {
+      const shape = khoiBeamIn(block, p.r1, p.c1, p.r2, p.c2);
+      if (shape) out.beams.push({ item: it, ...shape });
+      else out.unplaced.push(it);
+    }
+  });
+  if (extents.length) {
+    const xs = extents.map(p => p.x), ys = extents.map(p => p.y);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    out.bounds = { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY };
+    out.width = out.bounds.width;
+    out.height = out.bounds.height;
+  }
+  return out;
+}
+
+// Lọc danh mục cho ô tìm mã ở sơ đồ; so khớp không dấu, không phân biệt hoa thường.
+function filterCatalog(items, query, filters) {
+  const q = norm(query);
+  const f = filters || {};
+  const loai = norm(f.loai), nhom = norm(f.nhom), khu = norm(f.khu);
+  return (items || []).filter(it => {
+    if (q && !norm(it.ma).includes(q) && !norm(it.vt).includes(q)) return false;
+    if (loai && norm(it.loai) !== loai) return false;
+    if (nhom && norm(it.nhom) !== nhom) return false;
+    if (khu && norm(it.khu) !== khu && norm(it.khuLabel) !== khu) return false;
+    return true;
+  });
+}
+
 // Đọc tab tùy chọn; gviz trả tab đầu khi tab không tồn tại nên phải kiểm tra tiêu đề.
 async function loadOptional(sheetId, tab, valid) {
   try {
@@ -1857,7 +2047,7 @@ if (typeof window !== 'undefined') window.APP_VERSION = APP_VERSION;
 
 if (typeof module !== 'undefined') {
   module.exports = {
-    ALL, APP_VERSION, norm, toIso, cellStr, gviz, loadAll, buildData, cfgGet,
+    ALL, APP_VERSION, norm, toIso, cellStr, gviz, loadAll, buildData, cfgGet, filterCatalog,
     buildPhotos, groupPhotos, photosToday, loadPhotos,
     derive, progressState, summarize, submissions, latestSubmission,
     paceOf, milestoneSummary, stageBars, groupPace, classificationBars, classLabel,
@@ -1876,5 +2066,6 @@ if (typeof module !== 'undefined') {
     areaList, acceptedAreaNames, trackedSegment, bunkePosition, isAcceptedItem, markAcceptedAreas,
     stepSlot, stepColor, stepInk, stepColorAt, stepInkAt, investorOf,
     matBangPile, matBangBeam, sitePlanGeometry,
+    isKhoiMatBang, matBangKhoiAreas, matBangKhoiPile, matBangKhoiBeam, matBangKhoiGeometry,
   };
 }

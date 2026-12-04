@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-03-8">
+<link rel="stylesheet" href="styles.css?v=2026-12-04-1">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -157,6 +157,15 @@
             </div>
           </div>
           <div class="legend map-legend"><span><i class="sw sw--none"></i>Chưa thi công</span><span><i class="sw sw--ps"></i>Phát sinh, viền đứt</span><span class="seq" aria-label="Thang màu theo thứ tự công tác"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Bước đầu đến bước cuối</span></div>
+          <div class="map-toolbar" id="mapTools" hidden>
+            <div class="seg" id="mapScope" role="group" aria-label="Phạm vi mặt bằng">
+              <button type="button" id="mapAll" aria-pressed="false">Toàn cầu</button>
+            </div>
+            <div class="seg map-zoom" id="mapZoom" role="group" aria-label="Phóng to mặt bằng">
+              <button type="button" data-z="out" aria-label="Thu nhỏ">−</button>
+              <button type="button" data-z="in" aria-label="Phóng to">+</button>
+            </div>
+          </div>
           <div class="map-scroll" id="segMap"></div><div class="map-note" id="segMapNote"></div>
         </section>
 
@@ -241,7 +250,7 @@
 
 <div id="chartTip" class="chart-tip" role="status" aria-live="polite"></div>
 
-<script src="common.js?v=2026-12-03-8"></script>
+<script src="common.js?v=2026-12-04-1"></script>
 <script>
 (function () {
   'use strict';
@@ -256,8 +265,9 @@
   const full = n => moneyFull(n);
   let CTX = null, DATA = null, SUM = null, REPORTS = [], PLAN = planData(null), API_URL = '', SHEET_ID = '', SHARED = '';
   let SEGMENTS = [], SEG = null, LAST_MILESTONE = null, DETAIL_FILTER = 'all';
+  let MAP_ALL = false, MAP_ZOOM = 1;
 
-  const REQUIRED_COMMON = ['loadProjects', 'resolveProject', 'pageHref', 'loadAll', 'summarize', 'buildDailyReports', 'planData', 'plannedPercent', 'groupPace', 'classificationBars', 'dailyByTask', 'manpowerByDay', 'sCurve', 'statusPace', 'thresholdOf', 'loaiStatus', 'sitePlanGeometry', 'stageBars', 'doingTasks', 'waitingAcceptance', 'milestoneSummary', 'segmentGroups', 'pickSegment', 'segmentShort', 'segmentLabel', 'investorOf', 'moneyShort', 'moneyFull', 'apiUrlFor'];
+  const REQUIRED_COMMON = ['loadProjects', 'resolveProject', 'pageHref', 'loadAll', 'summarize', 'buildDailyReports', 'planData', 'plannedPercent', 'groupPace', 'classificationBars', 'dailyByTask', 'manpowerByDay', 'sCurve', 'statusPace', 'thresholdOf', 'loaiStatus', 'sitePlanGeometry', 'isKhoiMatBang', 'matBangKhoiGeometry', 'stageBars', 'doingTasks', 'waitingAcceptance', 'milestoneSummary', 'segmentGroups', 'pickSegment', 'segmentShort', 'segmentLabel', 'investorOf', 'moneyShort', 'moneyFull', 'apiUrlFor'];
   function commonGuard() {
     const missing = REQUIRED_COMMON.filter(n => typeof window[n] !== 'function');
     if (!missing.length) return false;
@@ -883,6 +893,8 @@
     const had = !!SEG;
     SEG = next;
     DETAIL_FILTER = 'all';
+    MAP_ALL = false;
+    MAP_ZOOM = 1;
     if (writeUrl) {
       const url = new URL(location.href);
       url.searchParams.set('pd', SEG.key);
@@ -906,6 +918,17 @@
 
   function renderSegmentMap() {
     const target = $('segMap'), note = $('segMapNote');
+    const khoi = isKhoiMatBang(CTX && CTX.matBang);
+    $('mapTools').hidden = !khoi;
+    $('mapAll').classList.toggle('on', MAP_ALL);
+    $('mapAll').setAttribute('aria-pressed', String(MAP_ALL));
+    $('mapZoom').querySelectorAll('button').forEach(b => {
+      b.disabled = b.dataset.z === 'out' ? MAP_ZOOM <= 1 : MAP_ZOOM >= 4;
+    });
+    $('mapNote').textContent = khoi
+      ? 'Một khu vực mỗi lần; bấm Toàn cầu để xem tất cả khối, đúng tỷ lệ bản vẽ.'
+      : 'Một phân đoạn mỗi lần, đúng tỷ lệ bản vẽ.';
+    if (khoi) { drawKhoiSite(target, note, MAP_ALL ? SUM.items : SEG.items); return; }
     if (CTX && CTX.matBang) { drawSite(target, note, SEG.items); return; }
     drawLegacy(target, note, SEG.items);
   }
@@ -980,6 +1003,78 @@
     const count = blocks.reduce((n, b) => n + b.unplaced.length, 0);
     note.innerHTML = unplaced.length
       ? `<details class="map-details"><summary>${count} cấu kiện chưa vẽ được do thiếu hoặc sai Vị trí</summary><p>${esc(unplaced.join('; '))}.</p></details>`
+      : '';
+  }
+
+  function drawKhoiSite(target, note, items) {
+    const plan = matBangKhoiGeometry(CTX.matBang, items, { khu: MAP_ALL ? '' : SEG.label });
+    if (!plan || !plan.blocks.length) {
+      target.innerHTML = `<p class="empty">Mặt bằng chưa có khối cho ${esc(MAP_ALL ? 'toàn cầu' : SEG.title)}.</p>`;
+      note.textContent = '';
+      return;
+    }
+    const margin = 2500;
+    const view = {
+      x: plan.bounds.minX - margin, y: plan.bounds.minY - margin,
+      w: plan.bounds.width + margin * 2, h: plan.bounds.height + margin * 2,
+    };
+    const byBlock = list => {
+      const map = new Map();
+      list.forEach(x => {
+        if (!map.has(x.block)) map.set(x.block, []);
+        map.get(x.block).push(x);
+      });
+      return map;
+    };
+    const bays = byBlock(plan.bays), beams = byBlock(plan.beams), piles = byBlock(plan.piles);
+    const parts = [];
+    plan.blocks.forEach(block => {
+      const loc = block.local, g = block.goc || [0, 0];
+      const shapes = [];
+      shapes.push(`<rect class="site-khoi" x="${loc.minX}" y="${loc.minY}" width="${loc.width}" height="${loc.height}"/>`);
+      block.rows.forEach(r => shapes.push(`<line class="viz-grid" x1="${loc.minX}" x2="${loc.maxX}" y1="${r.y}" y2="${r.y}"/>`));
+      block.axes.forEach(a => shapes.push(`<line class="site-seg" x1="${a.x}" x2="${a.x}" y1="${loc.minY}" y2="${loc.maxY}"/>`));
+      (bays.get(block.ten) || []).forEach(bay => {
+        const it = bay.item, f = fillOf(it), l = bay.local;
+        const tip = `${it.ma} | ${it.nhom || ''} | ${it.vt} | ${statusText(it)} ${it.level}/${it.steps.length}`;
+        shapes.push(`<g data-tip="${esc(tip)}"><title>${esc(tip)}</title>
+          <rect class="site-bay${it.phatSinh ? ' is-extra' : ''}" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" fill="${f.fill}"/></g>`);
+      });
+      (beams.get(block.ten) || []).forEach(beam => {
+        const it = beam.item, f = fillOf(it), l = beam.local;
+        const tip = `${it.ma} | ${it.nhom || ''} | ${it.vt} | ${statusText(it)} ${it.level}/${it.steps.length}`;
+        shapes.push(`<g data-tip="${esc(tip)}"><title>${esc(tip)}</title>
+          <line x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" stroke="var(--color-paper)" stroke-width="1100" stroke-linecap="round"/>
+          <line class="site-beam" x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" stroke="${f.fill}" stroke-width="700"${it.phatSinh ? ' stroke-dasharray="320 220"' : ''}/></g>`);
+      });
+      (piles.get(block.ten) || []).forEach(p => {
+        const it = p.item, f = fillOf(it);
+        const tip = `${it.ma} | ${it.nhom || ''} | ${it.vt} | ${statusText(it)} ${it.level}/${it.steps.length}`;
+        shapes.push(`<g data-tip="${esc(tip)}"><title>${esc(tip)}</title>
+          <rect class="site-pile${it.phatSinh ? ' is-extra' : ''}" x="${p.localX - 430}" y="${p.localY - 430}" width="860" height="860" fill="${f.fill}"/></g>`);
+      });
+      parts.push(`<g transform="translate(${g[0]} ${g[1]}) rotate(${block.xoay})">${shapes.join('')}</g>`);
+      parts.push(`<text class="site-title" x="${block.label.x}" y="${block.label.y}">${esc(block.ten)}</text>`);
+    });
+    plan.axisMarks.forEach(m => {
+      parts.push(`<circle class="site-axis-ring" cx="${m.x}" cy="${m.y}" r="700"/><text class="site-axis" x="${m.x}" y="${m.y + 250}" text-anchor="middle">(${esc(m.label)})</text>`);
+    });
+    plan.rowMarks.forEach(m => {
+      parts.push(`<text class="site-row" x="${m.x}" y="${m.y + 250}" text-anchor="end">${esc(m.label)}</text>`);
+    });
+    plan.piles.forEach(p => {
+      const show = MAP_ZOOM >= 1.5 || (p.item.doing && p.item.doing.size > 0);
+      if (show) parts.push(`<text class="site-code" x="${p.x}" y="${p.y - 780}" text-anchor="middle" fill="var(--color-ink)">${esc(p.item.ma)}</text>`);
+    });
+    const nx = view.x + view.w - 2600, ny = view.y + 2500;
+    parts.push(`<g class="site-north" aria-hidden="true"><line x1="${nx}" y1="${ny + 1800}" x2="${nx}" y2="${ny - 600}"/><path d="M${nx - 500},${ny - 200} L${nx},${ny - 1100} L${nx + 500},${ny - 200} Z"/><text x="${nx}" y="${ny - 1500}" text-anchor="middle">B</text></g>`);
+    const sx = view.x + view.w - 14500, sy = view.y + view.h - 900;
+    parts.push(`<g class="site-scale" aria-hidden="true"><line x1="${sx}" y1="${sy}" x2="${sx + 10000}" y2="${sy}"/><line x1="${sx}" y1="${sy - 450}" x2="${sx}" y2="${sy + 450}"/><line x1="${sx + 5000}" y1="${sy - 450}" x2="${sx + 5000}" y2="${sy + 450}"/><line x1="${sx + 10000}" y1="${sy - 450}" x2="${sx + 10000}" y2="${sy + 450}"/><text x="${sx}" y="${sy + 1400}" text-anchor="middle">0</text><text x="${sx + 5000}" y="${sy + 1400}" text-anchor="middle">5</text><text x="${sx + 10000}" y="${sy + 1400}" text-anchor="middle">10 m</text></g>`);
+    const scale = Math.max(1, view.w / 90000);
+    const font = n => Math.round(n * scale);
+    target.innerHTML = `<svg class="map-svg map-svg--site" style="width:${Math.round(MAP_ZOOM * 100)}%;height:auto;max-height:none;--site-code:${font(620)}px;--site-axis:${font(700)}px;--site-row:${font(900)}px;--site-title:${font(1100)}px" viewBox="${view.x} ${view.y} ${view.w} ${view.h}" role="img" aria-label="Mặt bằng ${esc(MAP_ALL ? 'toàn cầu' : SEG.title)} đúng tỷ lệ, màu theo công tác hiện tại">${parts.join('')}</svg>`;
+    note.innerHTML = plan.unplaced.length
+      ? `<details class="map-details"><summary>${plan.unplaced.length} cấu kiện chưa vẽ được do thiếu hoặc sai Vị trí hoặc Khu vực</summary><p>${esc(plan.unplaced.map(x => x.ma).join(', '))}.</p></details>`
       : '';
   }
 
@@ -1192,6 +1287,19 @@
     $('segTb').innerHTML = rowsAll.map(x => `<tr>${cols.map(c => `<td${c.cls ? ' class="' + c.cls + '"' : ''}>${esc(c.get(x))}</td>`).join('')}</tr>`).join('')
       || `<tr><td colspan="${cols.length}">Không có cấu kiện trong nhóm này.</td></tr>`;
   }
+
+  $('mapAll').addEventListener('click', () => {
+    if (!SEG) return;
+    MAP_ALL = !MAP_ALL;
+    renderSegmentMap();
+  });
+  $('mapZoom').querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', () => {
+      if (!SEG) return;
+      MAP_ZOOM = b.dataset.z === 'in' ? Math.min(4, MAP_ZOOM * 1.5) : Math.max(1, MAP_ZOOM / 1.5);
+      renderSegmentMap();
+    });
+  });
 
   function render(d, s) {
     DATA = d; SUM = s;

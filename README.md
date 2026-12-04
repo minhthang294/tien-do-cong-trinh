@@ -30,6 +30,7 @@ Thiếu hoặc sai `p` (và không có `sheet`) thì trang tự về `index.html
 - `sheet` là ID trong URL `.../spreadsheets/d/<ID>/edit`. Để trống khi chưa có Sheet.
 - `khuVucThuoc` (tùy chọn) — ánh xạ tên khu vực sang phân đoạn mà không sửa Sheet, ví dụ `{ "Bunke": "Phân đoạn 2" }`. Cọc bunke vẫn nằm đúng vị trí dưới cầu chính trên mặt bằng.
 - `matBang` (tùy chọn) — hình học mặt bằng đúng tỷ lệ cho dashboard và form. Đơn vị mm, gốc là mép trái phân đoạn 1, X dọc cầu, Y từ mép trên xuống. `phanDoan` khai báo `x`, `dai`, `a0`; `hang` là Y các hàng; `bunke` khai báo `khoi` theo trục và `hang`. Công trình không có khóa này giữ cách vẽ theo dữ liệu như cũ.
+- `matBang.khoi` (tùy chọn) — mặt bằng nhiều khối cho công trình CSB: `{ "khoi": [{ "ten", "khuVuc": ["Cầu chính"], "goc": [x, y], "xoay": 0, "truc": { "1": 0, ... }, "hang": { "A": 0, ... } }] }`. Mỗi khối vẽ tại `goc`, xoay theo `xoay`; cấu kiện được chọn khối theo `Khu vực` rồi tra trục/hàng trong lưới của khối đó.
 
 ## Cache sau khi deploy
 

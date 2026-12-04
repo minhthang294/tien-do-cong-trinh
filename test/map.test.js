@@ -1,10 +1,27 @@
 // Test vị trí sơ đồ và bố cục theo khu vực. Chạy: node test/map.test.js
 const assert = require('node:assert/strict');
-const { parsePosition, positionPd, positionMui, layoutMap, matBangPile, matBangBeam, sitePlanGeometry, segmentLabel } = require('../common.js');
+const { parsePosition, positionPd, positionMui, layoutMap, matBangPile, matBangBeam, sitePlanGeometry, segmentLabel,
+  matBangKhoiPile, matBangKhoiBeam, matBangKhoiGeometry, matBangKhoiAreas, isKhoiMatBang } = require('../common.js');
 const projects = require('../projects.json');
 const DAP_PROJECT = projects.projects.find(x => x.slug === 'dap');
 const DAP_MAT_BANG = DAP_PROJECT.matBang;
 const DAP_ITEM = (ma, vt) => ({ ma, loai: 'Cọc', khu: 'Bunke', khuLabel: 'Bunke', nguon: 'Thiết kế', steps: ['a'], vt });
+
+// Hai khối cùng tên trục/hàng, khối cầu dẫn xoay 30 độ.
+const KHOI_MAT_BANG = {
+  donVi: 'mm',
+  khoi: [
+    { ten: 'Cầu chính', khuVuc: ['Cầu chính'], goc: [0, 0], xoay: 0,
+      truc: { '1': 0, '2': 4000 }, hang: { A: 0, B: 3000 } },
+    { ten: 'Cầu dẫn', khuVuc: ['Cầu dẫn'], goc: [10000, 1000], xoay: 30,
+      truc: { '1': 0, '2': 4000 }, hang: { A: 0, B: 3000 } },
+  ],
+};
+const khoiItem = (ma, khu, vt, loai) => ({
+  ma, loai: loai || 'Cọc', khu, khuLabel: khu, nguon: 'Thiết kế', steps: ['a'], vt,
+});
+const near = (a, b) => Math.abs(a - b) < 1e-6;
+const pickXY = p => p ? [p.x, p.y] : null;
 
 let passed = 0;
 function test(name, fn) {
@@ -203,6 +220,63 @@ test('sitePlanGeometry: có lưới cọc không sửa, cọc thật và dầm',
   const beam = plan.beams.find(x => x.item.ma === 'F-79-84');
   assert.deepEqual([beam.x1, beam.x2], [90650, 95350]);
   assert.equal(plan.unplaced.length, 0);
+});
+
+test('mặt bằng khối xoay 0: cọc, khoang, dầm đúng toạ độ', () => {
+  const main = 'Cầu chính';
+  assert.deepEqual(pickXY(matBangKhoiPile(KHOI_MAT_BANG, main, 'B', '2')), [4000, 3000]);
+  const bay = matBangKhoiGeometry(KHOI_MAT_BANG, [khoiItem('K1', main, 'A-B-1-2', 'Khoang đáy bản mặt cầu')])
+    .bays.find(x => x.item.ma === 'K1');
+  assert.deepEqual([bay.x1, bay.y1, bay.x2, bay.y2], [0, 0, 4000, 3000]);
+  assert.deepEqual(bay.points.map(p => [p.x, p.y]), [[0, 0], [4000, 0], [4000, 3000], [0, 3000]]);
+  const beam = matBangKhoiBeam(KHOI_MAT_BANG, main, 'A', 1, 'B', 1);
+  assert.deepEqual([beam.x1, beam.y1, beam.x2, beam.y2], [0, 0, 0, 3000]);
+});
+
+test('mặt bằng khối xoay 30: cọc, khoang, dầm xoay quanh gốc khối', () => {
+  const lead = 'Cầu dẫn', a = Math.PI / 6;
+  const p = matBangKhoiPile(KHOI_MAT_BANG, lead, 'B', '2');
+  assert.ok(near(p.x, 10000 + 4000 * Math.cos(a) - 3000 * Math.sin(a)), String(p.x));
+  assert.ok(near(p.y, 1000 + 4000 * Math.sin(a) + 3000 * Math.cos(a)), String(p.y));
+  const plan = matBangKhoiGeometry(KHOI_MAT_BANG, [
+    khoiItem('CC3', lead, 'A-1'),
+    khoiItem('K2', lead, 'A-B-1-2', 'Khoang đáy bản mặt cầu'),
+    khoiItem('D2', lead, 'A-B-1', 'Dầm'),
+  ]);
+  const pile = plan.piles.find(x => x.item.ma === 'CC3');
+  assert.ok(near(pile.x, 10000) && near(pile.y, 1000));
+  const bay = plan.bays.find(x => x.item.ma === 'K2');
+  assert.ok(near(bay.x2, 10000 + 4000 * Math.cos(a) - 3000 * Math.sin(a)));
+  assert.ok(near(bay.y2, 1000 + 4000 * Math.sin(a) + 3000 * Math.cos(a)));
+  assert.equal(bay.points.length, 4);
+  const beam = plan.beams.find(x => x.item.ma === 'D2');
+  assert.ok(near(beam.x2, 10000 - 3000 * Math.sin(a)));
+  assert.ok(near(beam.y2, 1000 + 3000 * Math.cos(a)));
+});
+
+test('hai khối cùng tên trục không lẫn nhau; lọc theo khu vực', () => {
+  const items = [
+    khoiItem('CC1', 'Cầu chính', 'A-1'),
+    khoiItem('CC3', 'Cầu dẫn', 'A-1'),
+  ];
+  const all = matBangKhoiGeometry(KHOI_MAT_BANG, items);
+  const p1 = all.piles.find(x => x.item.ma === 'CC1');
+  const p3 = all.piles.find(x => x.item.ma === 'CC3');
+  assert.deepEqual([p1.x, p1.y], [0, 0]);
+  assert.ok(near(p3.x, 10000) && near(p3.y, 1000));
+  assert.equal(p1.block, 'Cầu chính');
+  assert.equal(p3.block, 'Cầu dẫn');
+  assert.deepEqual(matBangKhoiAreas(KHOI_MAT_BANG).map(x => x.label), ['Cầu chính', 'Cầu dẫn']);
+  const only = matBangKhoiGeometry(KHOI_MAT_BANG, items, { khu: 'Cầu dẫn' });
+  assert.equal(only.blocks.length, 1);
+  assert.deepEqual(only.piles.map(x => x.item.ma), ['CC3']);
+  assert.equal(only.unplaced.length, 0);
+});
+
+test('DAP vẫn dùng mặt bằng phanDoan/bunke, không chuyển sang nhánh khoi', () => {
+  assert.equal(isKhoiMatBang(DAP_MAT_BANG), false);
+  assert.equal(isKhoiMatBang(KHOI_MAT_BANG), true);
+  assert.equal(matBangPile(DAP_MAT_BANG, 'A', 153).x, 72950);
 });
 
 console.log(`\n${passed} test xong.`);
