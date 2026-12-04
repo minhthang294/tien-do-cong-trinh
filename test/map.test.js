@@ -280,3 +280,13 @@ test('DAP vẫn dùng mặt bằng phanDoan/bunke, không chuyển sang nhánh k
 });
 
 console.log(`\n${passed} test xong.`);
+
+test('khoiParse: tên hàng/trục dạng chữ+số theo khối', () => {
+  const C = require('../common.js');
+  const b = { hang: { M1: 0, A: 1, B: 2, E2: 3 }, truc: { C1: 0, C2: 1, D16: 2 } };
+  assert.deepEqual(C.khoiParse(b, 'E2-C2'), { kind: 'pile', row: 'E2', axis: 'C2' });
+  assert.equal(C.khoiParse(b, 'M1-A-C1-C2').kind, 'bay');
+  assert.deepEqual(C.khoiParse(b, 'A-B-D16'), { kind: 'beam', r1: 'A', c1: 'D16', r2: 'B', c2: 'D16' });
+  assert.deepEqual(C.khoiParse(b, 'A-C1-C2'), { kind: 'beam', r1: 'A', c1: 'C1', r2: 'A', c2: 'C2' });
+  assert.equal(C.khoiParse(b, 'A-X9'), null);
+});

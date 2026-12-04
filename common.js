@@ -2,7 +2,7 @@
 // Chạy được trong browser lẫn Node, không cần thư viện.
 
 const ALL = 'Hoàn thành toàn bộ';
-const APP_VERSION = '2026-12-04-1';
+const APP_VERSION = '2026-12-04-2';
 
 const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -1891,6 +1891,20 @@ function khoiToScene(block, x, y) {
     y: (Number(goc[1]) || 0) + x * sin + y * cos,
   };
 }
+// Vị trí theo tên hàng/trục của khối (cho phép tên dạng C1, D16, M1, E2):
+// 2 phần = cọc, 4 phần = khoang, 3 phần = dầm ngang (hàng-hàng-trục) hoặc dầm dọc (hàng-trục-trục).
+function khoiParse(block, vt) {
+  const t = String(vt == null ? '' : vt).trim().toUpperCase().replace(/\s+/g, '').split('-').filter(Boolean);
+  const rows = new Set(Object.keys(block.hang || {}).map(k => k.toUpperCase()));
+  const axes = new Set(Object.keys(block.truc || {}).map(k => k.toUpperCase()));
+  const R = x => rows.has(x), A = x => axes.has(x);
+  if (t.length === 2 && R(t[0]) && A(t[1])) return { kind: 'pile', row: t[0], axis: t[1] };
+  if (t.length === 4 && R(t[0]) && R(t[1]) && A(t[2]) && A(t[3])) return { kind: 'bay', r1: t[0], r2: t[1], c1: t[2], c2: t[3] };
+  if (t.length === 3 && R(t[0]) && R(t[1]) && A(t[2])) return { kind: 'beam', r1: t[0], c1: t[2], r2: t[1], c2: t[2] };
+  if (t.length === 3 && R(t[0]) && A(t[1]) && A(t[2])) return { kind: 'beam', r1: t[0], c1: t[1], r2: t[0], c2: t[2] };
+  return null;
+}
+
 function khoiPileIn(block, row, axis) {
   const l = khoiLocal(block, row, axis);
   if (!l) return null;
@@ -1979,11 +1993,11 @@ function matBangKhoiGeometry(matBang, items, opts) {
     });
   });
   (items || []).forEach(it => {
-    const p = parsePosition(it.vt);
-    if (!p) { out.unplaced.push(it); return; }
     const block = khoiFindBlock(all, [it.khu, it.khuLabel]);
     if (!block) { out.unplaced.push(it); return; }
     if (!blocks.includes(block)) return;
+    const p = parsePosition(it.vt) || khoiParse(block, it.vt);
+    if (!p) { out.unplaced.push(it); return; }
     if (p.kind === 'pile') {
       const shape = khoiPileIn(block, p.row, p.axis);
       if (shape) out.piles.push({ item: it, ...shape });
@@ -2050,7 +2064,7 @@ if (typeof module !== 'undefined') {
     ALL, APP_VERSION, norm, toIso, cellStr, gviz, loadAll, buildData, cfgGet, filterCatalog,
     buildPhotos, groupPhotos, photosToday, loadPhotos,
     derive, progressState, summarize, submissions, latestSubmission,
-    paceOf, milestoneSummary, stageBars, groupPace, classificationBars, classLabel,
+    khoiParse, paceOf, milestoneSummary, stageBars, groupPace, classificationBars, classLabel,
     doingTasks, waitingAcceptance, dailyByTask, areaSummary,
     parseMessage, matchSteps, resolveHint, tokenize, inferLoai,
     parsePosition, positionPd, positionMui, layoutMap,

@@ -19,8 +19,8 @@
 /* Hallmark · dropped "Đường cong S" · the block now belongs to the overall progress and the chart keeps an aria-label */
 /* Hallmark · reworded "Tiến độ theo hạng mục" and "Số cấu kiện đã qua từng bước" to "Tiến độ từng công tác" · the same counts now read per segment */
 /* Hallmark · reworded "Mặt bằng" and "Chi tiết cấu kiện" to "Mặt bằng <phân đoạn>" and "Chi tiết cấu kiện" · each view shows one segment */
-@import url("./tokens.css?v=2026-12-04-1");
-@import url("./base.css?v=2026-12-04-1");
+@import url("./tokens.css?v=2026-12-04-2");
+@import url("./base.css?v=2026-12-04-2");
 
 body { font-synthesis: none; }
 h1, h2 { line-height: 1.02; }
