@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-04-2">
+<link rel="stylesheet" href="styles.css?v=2026-12-04-3">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -335,7 +335,7 @@
   </dl>
 </footer>
 
-<script src="common.js?v=2026-12-04-2"></script>
+<script src="common.js?v=2026-12-04-3"></script>
 <script>
 (function () {
   'use strict';
@@ -1118,10 +1118,10 @@
       $('diagram').innerHTML = `<p class="small">Mặt bằng chưa có khối cho khu vực đang chọn.</p>`;
       return;
     }
-    const margin = 2500;
+    const margin = 3000, scaleBand = 2600;
     const view = {
       x: plan.bounds.minX - margin, y: plan.bounds.minY - margin,
-      w: plan.bounds.width + margin * 2, h: plan.bounds.height + margin * 2,
+      w: plan.bounds.width + margin * 2, h: plan.bounds.height + margin * 2 + scaleBand,
     };
     const byBlock = list => {
       const map = new Map();
@@ -1184,10 +1184,10 @@
         parts.push(`<text class="site-code" x="${p.x}" y="${p.y - 780}" text-anchor="middle" style="fill:${tc}">${esc(it.ma)}</text>`);
       }
     });
-    const nx = view.x + view.w - 2600, ny = view.y + 2500;
+    const nx = view.x + view.w - 2600, ny = view.y + 3600;
     parts.push(`<g aria-hidden="true"><line x1="${nx}" y1="${ny + 1800}" x2="${nx}" y2="${ny - 600}" stroke="var(--color-ink)" stroke-width="120"/><path d="M${nx - 500},${ny - 200} L${nx},${ny - 1100} L${nx + 500},${ny - 200} Z" fill="var(--color-ink)"/><text x="${nx}" y="${ny - 1500}" text-anchor="middle" class="site-title">B</text></g>`);
     const sx = view.x + view.w - 14500, sy = view.y + view.h - 900;
-    parts.push(`<g aria-hidden="true"><line x1="${sx}" y1="${sy}" x2="${sx + 10000}" y2="${sy}" stroke="var(--color-ink)" stroke-width="100"/><line x1="${sx}" y1="${sy - 450}" x2="${sx}" y2="${sy + 450}" stroke="var(--color-ink)" stroke-width="100"/><line x1="${sx + 5000}" y1="${sy - 450}" x2="${sx + 5000}" y2="${sy + 450}" stroke="var(--color-ink)" stroke-width="100"/><line x1="${sx + 10000}" y1="${sy - 450}" x2="${sx + 10000}" y2="${sy + 450}" stroke="var(--color-ink)" stroke-width="100"/><text x="${sx}" y="${sy + 1400}" text-anchor="middle" class="site-axis">0</text><text x="${sx + 5000}" y="${sy + 1400}" text-anchor="middle" class="site-axis">5</text><text x="${sx + 10000}" y="${sy + 1400}" text-anchor="middle" class="site-axis">10 m</text></g>`);
+    parts.push(`<g aria-hidden="true"><line x1="${sx}" y1="${sy}" x2="${sx + 10000}" y2="${sy}" stroke="var(--color-ink)" stroke-width="100"/><line x1="${sx}" y1="${sy - 450}" x2="${sx}" y2="${sy + 450}" stroke="var(--color-ink)" stroke-width="100"/><line x1="${sx + 5000}" y1="${sy - 450}" x2="${sx + 5000}" y2="${sy + 450}" stroke="var(--color-ink)" stroke-width="100"/><line x1="${sx + 10000}" y1="${sy - 450}" x2="${sx + 10000}" y2="${sy + 450}" stroke="var(--color-ink)" stroke-width="100"/><text x="${sx}" y="${sy - 700}" text-anchor="middle" class="site-axis">0</text><text x="${sx + 5000}" y="${sy - 700}" text-anchor="middle" class="site-axis">5</text><text x="${sx + 10000}" y="${sy - 700}" text-anchor="middle" class="site-axis">10 m</text></g>`);
     const scale = Math.max(1, view.w / 90000);
     const font = n => Math.round(n * scale);
     $('diagram').innerHTML = `<svg class="map-svg--site" style="width:${Math.round(mapZoom * 100)}%;height:auto;max-height:none;--site-code:${font(620)}px;--site-axis:${font(700)}px;--site-row:${font(900)}px;--site-title:${font(1100)}px" viewBox="${view.x} ${view.y} ${view.w} ${view.h}" role="img" aria-label="Mặt bằng ${esc(mapSeg === '*' ? 'toàn cầu' : mapSeg)} đúng tỷ lệ">${parts.join('')}</svg>`;

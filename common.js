@@ -2,7 +2,7 @@
 // Chạy được trong browser lẫn Node, không cần thư viện.
 
 const ALL = 'Hoàn thành toàn bộ';
-const APP_VERSION = '2026-12-04-2';
+const APP_VERSION = '2026-12-04-3';
 
 const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -1938,6 +1938,47 @@ function khoiBayIn(block, r1, c1, r2, c2) {
     block: block.ten || '',
   };
 }
+// Cỡ chữ ước lượng theo bề rộng mặt bằng, khớp font() trong du-an.html/nhap.html
+// (lề 3000 mỗi bên, tối thiểu hệ số 1).
+function khoiLabelFonts(planWidth) {
+  const s = Math.max(1, ((Number(planWidth) || 0) + 6000) / 90000);
+  return { row: 900 * s, axis: 700 * s, title: 1100 * s };
+}
+// Hộp chữ thật (toạ độ bản vẽ) để dời nhãn và tính lề, không phụ thuộc phông máy.
+function khoiLabelBox(mark, kind, font) {
+  const f = Number(font) || 900;
+  const n = String(mark && mark.label == null ? '' : mark.label).length + (kind === 'axis' ? 2 : 0);
+  const w = Math.max(f * 0.6, n * f * (kind === 'axis' ? 0.62 : 0.9));
+  const baseline = (Number(mark && mark.y) || 0) + 250;
+  return {
+    x: kind === 'axis' ? (Number(mark && mark.x) || 0) - w / 2 : (Number(mark && mark.x) || 0) - w,
+    y: baseline - f * 1.12, w, h: f * 1.44,
+  };
+}
+const khoiBoxHit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+// Nhãn trục dời xuống, nhãn hàng dời sang trái để không đè khi hàng/trục quá sát.
+function khoiSpreadLabels(marks, kind, font) {
+  const out = (marks || []).map(m => ({ ...m }));
+  const f = Number(font) || 900;
+  const pad = f * 0.2;
+  const step = kind === 'row'
+    ? Math.max(...out.map(m => khoiLabelBox(m, kind, f).w), f * 0.6) + pad
+    : f * 1.44 + pad;
+  const order = out.map((m, i) => i).sort((i, j) => kind === 'row'
+    ? (out[i].y - out[j].y) || (out[i].x - out[j].x)
+    : (out[i].x - out[j].x) || (out[i].y - out[j].y));
+  const placed = [];
+  order.forEach(i => {
+    const m = out[i], x0 = m.x, y0 = m.y;
+    for (let k = 0; k < 12; k++) {
+      m.x = kind === 'row' ? x0 - step * k : x0;
+      m.y = kind === 'axis' ? y0 + step * k : y0;
+      m.box = khoiLabelBox(m, kind, f);
+      if (!placed.some(b => khoiBoxHit(b, m.box))) { placed.push(m.box); return; }
+    }
+  });
+  return out;
+}
 function matBangKhoiPile(matBang, khu, row, axis, khuLabel) {
   const block = matBangKhoiBlock(matBang, [khu, khuLabel]);
   return block ? khoiPileIn(block, row, axis) : null;
@@ -2013,6 +2054,22 @@ function matBangKhoiGeometry(matBang, items, opts) {
     }
   });
   if (extents.length) {
+    const pre = (() => {
+      const xs = extents.map(p => p.x), ys = extents.map(p => p.y);
+      return { width: Math.max(...xs) - Math.min(...xs) };
+    })();
+    const fonts = khoiLabelFonts(pre.width);
+    out.rowMarks = khoiSpreadLabels(out.rowMarks, 'row', fonts.row);
+    out.axisMarks = khoiSpreadLabels(out.axisMarks, 'axis', fonts.axis);
+    out.blocks.forEach(b => {
+      const tw = String(b.ten || '').length * fonts.title * 0.62;
+      extents.push({ x: b.label.x, y: b.label.y - fonts.title * 1.12 });
+      extents.push({ x: b.label.x + tw, y: b.label.y + fonts.title * 0.32 });
+    });
+    out.rowMarks.concat(out.axisMarks).forEach(m => {
+      extents.push({ x: m.box.x, y: m.box.y });
+      extents.push({ x: m.box.x + m.box.w, y: m.box.y + m.box.h });
+    });
     const xs = extents.map(p => p.x), ys = extents.map(p => p.y);
     const minX = Math.min(...xs), maxX = Math.max(...xs);
     const minY = Math.min(...ys), maxY = Math.max(...ys);
@@ -2081,5 +2138,6 @@ if (typeof module !== 'undefined') {
     stepSlot, stepColor, stepInk, stepColorAt, stepInkAt, investorOf,
     matBangPile, matBangBeam, sitePlanGeometry,
     isKhoiMatBang, matBangKhoiAreas, matBangKhoiPile, matBangKhoiBeam, matBangKhoiGeometry,
+    khoiLabelFonts, khoiLabelBox, khoiSpreadLabels,
   };
 }

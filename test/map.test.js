@@ -1,7 +1,8 @@
 // Test vị trí sơ đồ và bố cục theo khu vực. Chạy: node test/map.test.js
 const assert = require('node:assert/strict');
 const { parsePosition, positionPd, positionMui, layoutMap, matBangPile, matBangBeam, sitePlanGeometry, segmentLabel,
-  matBangKhoiPile, matBangKhoiBeam, matBangKhoiGeometry, matBangKhoiAreas, isKhoiMatBang } = require('../common.js');
+  matBangKhoiPile, matBangKhoiBeam, matBangKhoiGeometry, matBangKhoiAreas, isKhoiMatBang,
+  khoiLabelFonts, khoiSpreadLabels } = require('../common.js');
 const projects = require('../projects.json');
 const DAP_PROJECT = projects.projects.find(x => x.slug === 'dap');
 const DAP_MAT_BANG = DAP_PROJECT.matBang;
@@ -277,6 +278,41 @@ test('DAP vẫn dùng mặt bằng phanDoan/bunke, không chuyển sang nhánh k
   assert.equal(isKhoiMatBang(DAP_MAT_BANG), false);
   assert.equal(isKhoiMatBang(KHOI_MAT_BANG), true);
   assert.equal(matBangPile(DAP_MAT_BANG, 'A', 153).x, 72950);
+});
+
+const CLOSE_MAT_BANG = {
+  donVi: 'mm',
+  khoi: [{ ten: 'Thử', khuVuc: ['Thử'], goc: [0, 0], xoay: 0,
+    truc: { 1: 0, 2: 1000, 3: 5000 }, hang: { A: 0, B: 3000, C: 5900, D: 6100, E: 9200, E2: 9400 } }],
+};
+const boxHit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+test('khoiSpreadLabels: nhãn sau dời sang trái/xuống khi quá sát, xa thì giữ nguyên', () => {
+  const rows = khoiSpreadLabels([{ x: 0, y: 0, label: 'C' }, { x: 0, y: 200, label: 'D' }, { x: 0, y: 6000, label: 'F' }], 'row', 900);
+  assert.equal(rows[0].x, 0);
+  assert.ok(rows[1].x < 0);
+  assert.ok(rows[1].box.x + rows[1].box.w <= rows[0].box.x);
+  assert.equal(rows[2].x, 0);
+  const axes = khoiSpreadLabels([{ x: 0, y: 0, label: '1' }, { x: 700, y: 0, label: '2' }, { x: 6000, y: 0, label: '9' }], 'axis', 700);
+  assert.equal(axes[0].y, 0);
+  assert.ok(axes[1].y > 0);
+  assert.ok(axes[1].box.y >= axes[0].box.y + axes[0].box.h);
+  assert.equal(axes[2].y, 0);
+  assert.ok(khoiLabelFonts(50000).row >= 900);
+});
+
+test('mặt bằng khối: nhãn hàng/trục không đè nhau và nằm trọn trong lề', () => {
+  const plan = matBangKhoiGeometry(CLOSE_MAT_BANG, []);
+  const marks = plan.rowMarks.concat(plan.axisMarks);
+  assert.ok(marks.length > 0);
+  for (let i = 0; i < marks.length; i++) {
+    for (let j = i + 1; j < marks.length; j++) {
+      assert.equal(boxHit(marks[i].box, marks[j].box), false, `${marks[i].label} đè ${marks[j].label}`);
+    }
+    const b = marks[i].box;
+    assert.ok(b.x >= plan.bounds.minX && b.y >= plan.bounds.minY
+      && b.x + b.w <= plan.bounds.maxX && b.y + b.h <= plan.bounds.maxY, `nhãn ${marks[i].label} lệch lề`);
+  }
 });
 
 console.log(`\n${passed} test xong.`);
