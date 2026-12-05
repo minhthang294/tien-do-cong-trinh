@@ -32,8 +32,8 @@ test('ngưỡng: nhanh > +3, đúng trong ±3, chậm < −3', () => {
   assert.equal(statusPace(0.70, 0.67, 3).key, 'ontime'); // đúng +3
   assert.equal(statusPace(0.70, 0.73, 3).key, 'ontime'); // đúng −3
   assert.equal(statusPace(0.70, 0.731, 3).key, 'slow');
-  assert.match(statusPace(0.70, 0.74, 3).label, /^▼ Chậm 4,0 điểm$/);
-  assert.match(statusPace(0.70, 0.60, 3).label, /^▲ Nhanh 10,0 điểm$/);
+  assert.match(statusPace(0.70, 0.74, 3).label, /^▼ Chậm 4,0% so với kế hoạch$/);
+  assert.match(statusPace(0.70, 0.60, 3).label, /^▲ Nhanh 10,0% so với kế hoạch$/);
   assert.equal(statusPace(1, 0.8, 3).key, 'done');
   assert.equal(statusPace(0.5, null, 3).key, 'none');
 });

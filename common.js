@@ -2,7 +2,7 @@
 // Chạy được trong browser lẫn Node, không cần thư viện.
 
 const ALL = 'Hoàn thành toàn bộ';
-const APP_VERSION = '2026-12-04-3';
+const APP_VERSION = '2026-12-05-1';
 
 const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -1580,8 +1580,8 @@ function statusPace(actual, planned, threshold) {
   const a = Number(actual), p = Number(planned);
   const delta = (a - p) * 100;
   if (a >= 1 - 1e-9) return { key: 'done', icon: '✓', label: 'Hoàn thành', text: 'Hoàn thành', delta };
-  if (delta > th + 1e-9) return { key: 'fast', icon: '▲', label: `▲ Nhanh ${pointText(delta)} điểm`, text: `Nhanh ${pointText(delta)} điểm`, delta };
-  if (delta < -th - 1e-9) return { key: 'slow', icon: '▼', label: `▼ Chậm ${pointText(Math.abs(delta))} điểm`, text: `Chậm ${pointText(Math.abs(delta))} điểm`, delta };
+  if (delta > th + 1e-9) return { key: 'fast', icon: '▲', label: `▲ Nhanh ${pointText(delta)}% so với kế hoạch`, text: `Nhanh ${pointText(delta)}% so với kế hoạch`, delta };
+  if (delta < -th - 1e-9) return { key: 'slow', icon: '▼', label: `▼ Chậm ${pointText(Math.abs(delta))}% so với kế hoạch`, text: `Chậm ${pointText(Math.abs(delta))}% so với kế hoạch`, delta };
   return { key: 'ontime', icon: '●', label: '● Đúng tiến độ', text: 'Đúng tiến độ', delta };
 }
 
