@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const { buildData, derive, progressState, summarize, submissions, normalizeProjects, resolveProject, pageHref,
   buildPhotos, groupPhotos, photosToday, groupPace, areaSummary, apiUrlFor, filterCatalog,
-  markAcceptedAreas, waitingAcceptance, acceptedAreaNames, trackedSegment } = require('../common.js');
+  markAcceptedAreas, waitingAcceptance, acceptedAreaNames, trackedSegment, sitePlanTooltip } = require('../common.js');
 
 const TODAY = '2026-11-30';
 
@@ -409,6 +409,39 @@ test('khu vực: PĐ1 hoàn thành, PĐ2, PĐ3, Bunke; % chung trên toàn cầu
     { ma: 'D', ten: 'a', tt: 'Xong' },
   ], {}, '2026-11-30');
   assert.ok(Math.abs(s.pct - 0.5) < 1e-9, String(s.pct));
+});
+
+test('tooltip mặt bằng: bước xong có ngày, bước đang làm, còn lại và nghiệm thu', () => {
+  const [item] = derive([{
+    ma: 'A157', loai: 'Cọc', nhom: 'Nhóm II', vt: 'A-15',
+    steps: ['Đục BT, tẩy gỉ, vệ sinh', 'Lăn keo epoxy, xoa cát', 'Đổ vữa', 'Dán sợi carbon'],
+  }], [
+    { ma: 'A157', ten: 'Đục BT, tẩy gỉ, vệ sinh', tt: 'Xong', ngay: '2026-11-12' },
+    { ma: 'A157', ten: 'Lăn keo epoxy, xoa cát', tt: 'Xong', ngay: '2026-11-14' },
+    { ma: 'A157', ten: 'Đổ vữa', tt: 'Đang làm', ngay: '2026-11-20' },
+    { ma: 'A157', ten: 'Đục BT, tẩy gỉ, vệ sinh', tt: 'Nghiệm thu', bbnt: 'BBNT-12' },
+  ]);
+  assert.equal(sitePlanTooltip(item), [
+    'A157 · Cọc Nhóm II · trục A-15',
+    '✓ Đục BT, tẩy gỉ, vệ sinh    12/11',
+    '✓ Lăn keo epoxy, xoa cát    14/11',
+    '◐ Đổ vữa: đang làm (từ 20/11)',
+    '○ còn 1 bước: Dán sợi carbon',
+    'Nghiệm thu: BBNT số BBNT-12',
+  ].join('\n'));
+});
+
+test('tooltip mặt bằng: không ngày, không bước đang làm, chưa nghiệm thu', () => {
+  const item = { ma: 'C1', loai: 'Cọc', nhom: '', vt: '', steps: ['Đào bùn'],
+    st: [{ ten: 'Đào bùn', done: false }], accepted: new Set(), bbnt: new Set() };
+  assert.equal(sitePlanTooltip(item), 'C1 · Cọc\n○ còn 1 bước: Đào bùn\nNghiệm thu: chưa nghiệm thu');
+});
+
+test('tooltip mặt bằng: bỏ tên loại lặp, ghi vị trí dầm và rút gọn bước còn lại', () => {
+  const item = { ma: 'E153', loai: 'Dầm', nhom: 'Dầm', vt: 'A-B-153',
+    st: ['Đục', 'Lắp ván khuôn', 'Đổ vữa', 'Sơn'].map(ten => ({ ten, done: false })),
+    accepted: new Set(), bbnt: new Set() };
+  assert.equal(sitePlanTooltip(item), 'E153 · Dầm · vị trí A-B-153\n○ còn 4 bước: Đục + 3 bước nữa\nNghiệm thu: chưa nghiệm thu');
 });
 
 console.log(`\n${passed} test xong.`);

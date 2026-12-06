@@ -109,20 +109,26 @@ test('tiến độ công tác: đã qua bước sau tính cho bước trước, 
   assert.equal(tram.done, 0);
   assert.equal(tram.doing, 1);
   assert.equal(tram.remaining, 2);
-  const dam = bars.find(x => x.title === 'Dầm I thiết kế');
+  const dam = bars.find(x => x.title === 'Dầm thiết kế');
   assert.equal(dam.steps.find(x => x.name === 'Đục BT').done, 1);
   const extra = bars.find(x => x.title === 'Cọc I phát sinh');
   assert.equal(extra.total, 1);
   assert.equal(extra.steps.find(x => x.name === 'Đục BT').done, 1);
 });
 
-test('dầm bong vỡ là nhóm riêng, 3 bước, không gộp vào dầm 9 bước', () => {
+test('tiến độ gộp các nhóm Dầm theo Loại và phân biệt bước bong vỡ', () => {
   const bong = stageBars([
+    { ma: 'D1', loai: 'Dầm', nhom: 'Dầm', steps: ['Đục BT', 'Sơn UV'], level: 1, pct: 1 / 2, nguon: 'Thiết kế', doing: new Set(), done: new Set([0]), st: [] },
     { ma: 'G-F-89', loai: 'Dầm', nhom: 'Dầm bong vỡ', steps: ['Đục BT om vỡ', 'Quét dính bám', 'Trám vá vữa'], level: 1, pct: 1 / 3, nguon: 'Thiết kế', doing: new Set(), done: new Set([0]), st: [] },
   ]);
   assert.equal(bong.length, 1);
-  assert.equal(bong[0].title, 'Dầm bong vỡ thiết kế');
-  assert.equal(bong[0].steps.length, 3);
+  assert.equal(bong[0].title, 'Dầm thiết kế');
+  assert.equal(bong[0].total, 2);
+  assert.equal(bong[0].totalSteps, 5);
+  assert.deepEqual(bong[0].steps.map(s => [s.name, s.total]), [
+    ['Đục BT', 1], ['Sơn UV', 1], ['Đục BT om vỡ (bong vỡ)', 1],
+    ['Quét dính bám (bong vỡ)', 1], ['Trám vá vữa (bong vỡ)', 1],
+  ]);
 });
 
 test('phân loại: tách theo loại cấu kiện, mỗi nhóm một thanh theo công tác hiện tại', () => {
@@ -196,7 +202,7 @@ test('hạng mục chậm được xếp trước, hạn đọc từ Cấu hình
   assert.equal(sections[0].pace.status, 'late');
   assert.equal(sections[0].title, 'Cọc I thiết kế');
   assert.ok(sections[0].pace.required > sections[0].pace.actual);
-  const dam = sections.find(x => x.title === 'Dầm I thiết kế');
+  const dam = sections.find(x => x.title === 'Dầm thiết kế');
   assert.equal(dam.pace.status, 'on-track');
   assert.equal(groupPace(its, TODAY, '').every(x => x.pace.status === 'no-deadline' || x.pace.status === 'done'), true);
 });

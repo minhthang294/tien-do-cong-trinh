@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-06-1">
+<link rel="stylesheet" href="styles.css?v=2026-12-06-9">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -39,7 +39,6 @@
         </div>
       </div>
       <dl class="titleblock" aria-label="Khung tên bản vẽ">
-        <div><dt>Công trình</dt><dd id="tbProject">chưa có</dd></div>
         <div><dt>Chủ đầu tư</dt><dd id="tbInvestor">chưa có</dd></div>
         <div><dt>Ngày báo cáo</dt><dd id="tbDate">chưa có</dd></div>
         <div><dt>Hạn</dt><dd id="tbDeadline">chưa có</dd></div>
@@ -246,7 +245,7 @@
 
 <div id="chartTip" class="chart-tip" role="status" aria-live="polite"></div>
 
-<script src="common.js?v=2026-12-06-1"></script>
+<script src="common.js?v=2026-12-06-9"></script>
 <script>
 (function () {
   'use strict';
@@ -263,7 +262,7 @@
   let SEGMENTS = [], SEG = null, LAST_MILESTONE = null, DETAIL_FILTER = 'all';
   let MAP_ALL = false, MAP_ZOOM = 1;
 
-  const REQUIRED_COMMON = ['loadProjects', 'resolveProject', 'pageHref', 'loadAll', 'summarize', 'buildDailyReports', 'planData', 'plannedPercent', 'groupPace', 'classificationBars', 'dailyByTask', 'manpowerByDay', 'sCurve', 'statusPace', 'thresholdOf', 'loaiStatus', 'sitePlanGeometry', 'isKhoiMatBang', 'matBangKhoiGeometry', 'stageBars', 'doingTasks', 'waitingAcceptance', 'milestoneSummary', 'segmentGroups', 'pickSegment', 'segmentShort', 'segmentLabel', 'investorOf', 'moneyShort', 'moneyFull', 'apiUrlFor'];
+  const REQUIRED_COMMON = ['loadProjects', 'resolveProject', 'pageHref', 'loadAll', 'summarize', 'buildDailyReports', 'planData', 'plannedPercent', 'groupPace', 'classificationBars', 'dailyByTask', 'manpowerByDay', 'sCurve', 'statusPace', 'thresholdOf', 'loaiStatus', 'sitePlanGeometry', 'isKhoiMatBang', 'matBangKhoiGeometry', 'sitePlanTooltip', 'stageBars', 'doingTasks', 'waitingAcceptance', 'milestoneSummary', 'segmentGroups', 'pickSegment', 'segmentShort', 'segmentLabel', 'investorOf', 'moneyShort', 'moneyFull', 'apiUrlFor'];
   function commonGuard() {
     const missing = REQUIRED_COMMON.filter(n => typeof window[n] !== 'function');
     if (!missing.length) return false;
@@ -341,29 +340,38 @@
   function showTip(text, x, y) {
     chartTip.textContent = String(text || '');
     chartTip.classList.add('is-on');
-    chartTip.style.left = Math.min(window.innerWidth - 190, Math.max(8, x + 12)) + 'px';
-    chartTip.style.top = Math.max(8, y - 48) + 'px';
+    const { width, height } = chartTip.getBoundingClientRect();
+    const left = Math.max(8, Math.min(window.innerWidth - width - 8, x + 12));
+    const top = y - height - 12 >= 8 ? y - height - 12 : Math.min(window.innerHeight - height - 8, y + 12);
+    chartTip.style.left = left + 'px';
+    chartTip.style.top = Math.max(8, top) + 'px';
   }
   function hideTip() { chartTip.classList.remove('is-on'); }
   document.addEventListener('pointerover', e => {
     const el = e.target.closest && e.target.closest('[data-tip]');
-    if (el) showTip(el.dataset.tip, e.clientX, e.clientY);
+    if (el && e.pointerType !== 'touch') showTip(el.dataset.tip, e.clientX, e.clientY);
   });
   document.addEventListener('pointermove', e => {
     const el = e.target.closest && e.target.closest('[data-tip]');
-    if (el && chartTip.classList.contains('is-on')) showTip(el.dataset.tip, e.clientX, e.clientY);
+    if (el && e.pointerType !== 'touch' && chartTip.classList.contains('is-on')) showTip(el.dataset.tip, e.clientX, e.clientY);
   });
   document.addEventListener('pointerout', e => {
     const el = e.target.closest && e.target.closest('[data-tip]');
-    if (el && (!e.relatedTarget || !el.contains(e.relatedTarget))) hideTip();
+    if (el && e.pointerType !== 'touch' && (!e.relatedTarget || !el.contains(e.relatedTarget))) hideTip();
   });
   let tipTimer = null;
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return;
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (el) showTip(el.dataset.tip, e.clientX, e.clientY);
+    else hideTip();
+  });
   document.addEventListener('click', e => {
     const el = e.target.closest && e.target.closest('[data-tip]');
-    if (!el) return;
+    if (!el) { hideTip(); return; }
     showTip(el.dataset.tip, e.clientX, e.clientY);
     clearTimeout(tipTimer);
-    tipTimer = setTimeout(hideTip, 2600);
+    if (e.pointerType !== 'touch') tipTimer = setTimeout(hideTip, 2600);
   });
 
   function setBadge(text, warn) {
@@ -396,12 +404,12 @@
     const total = Number(o.total) || 0;
     const done = Math.max(0, Math.min(total, Number(o.done) || 0));
     const doing = Math.max(0, Math.min(total - done, Number(o.doing) || 0));
-    const pct = o.pct != null ? Number(o.pct) : (total ? done / total : 0);
+    const pct = Math.max(0, Math.min(1, o.pct != null ? Number(o.pct) || 0 : (total ? done / total : 0)));
     const tip = o.tip || `${o.label || ''}: ${done}/${total}, ${pc(pct)}`;
     return `<div class="pbar anim" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}">
       <span class="pbar__label">${esc(o.label || '')}</span>
       <span class="pbar__num">${done}/${total} · ${pc(pct)}</span>
-      <span class="pbar__track" style="--pbar-done:${o.color || 'var(--color-ink)'}"><i class="pbar__done bar-fill" style="width:${total ? done / total * 100 : 0}%"></i><i class="pbar__doing" style="width:${total ? doing / total * 100 : 0}%"></i></span>
+      <span class="pbar__track" style="--pbar-done:${o.color || 'var(--color-ink)'}"><i class="pbar__done bar-fill" style="width:${pct * 100}%"></i><i class="pbar__doing" style="width:${total ? doing / total * 100 : 0}%"></i></span>
       ${o.hint ? `<span class="pbar__hint">${esc(o.hint)}</span>` : ''}
     </div>`;
   }
@@ -543,8 +551,6 @@
     const y = v => pad.t + (1 - v / max) * (H - pad.t - pad.b);
     const parts = [];
     parts.push(`<line class="viz-grid" x1="${pad.l}" x2="${W - pad.r}" y1="${y(0)}" y2="${y(0)}"/>`);
-    parts.push(`<text class="viz-axis" x="${pad.l - 6}" y="${y(max) + 4}" text-anchor="end">${max}</text>`);
-    parts.push(`<text class="viz-axis" x="${pad.l - 6}" y="${y(0) + 4}" text-anchor="end">0</text>`);
     const chunks = [];
     let cur = [];
     mp.dates.forEach((d, i) => {
@@ -569,8 +575,8 @@
       parts.push(`<line class="viz-today" x1="${x(todayIdx)}" x2="${x(todayIdx)}" y1="${pad.t}" y2="${H - pad.b}"/>`);
       parts.push(`<text class="viz-today-label" x="${x(todayIdx) + 4}" y="${pad.t + 10}">Hôm nay</text>`);
     }
-    const tickIdx = n <= 8 ? mp.dates.map((_, i) => i) : [0, Math.round((n - 1) / 2), n - 1];
-    [...new Set(tickIdx)].forEach(i => parts.push(`<text class="viz-axis" x="${x(i)}" y="${H - pad.b + 16}" text-anchor="middle">${esc(fd(mp.dates[i]).slice(0, 5))}</text>`));
+    const tickIdx = [0, n - 1];
+    [...new Set(tickIdx)].forEach(i => parts.push(`<text class="viz-axis" x="${x(i)}" y="${H - pad.b + 16}" text-anchor="${i === 0 ? 'start' : 'end'}">${esc(fd(mp.dates[i]).slice(0, 5))}</text>`));
     parts.push(`<rect class="spark-hit" x="${pad.l}" y="${pad.t}" width="${W - pad.l - pad.r}" height="${H - pad.t - pad.b}"/>`);
     box.innerHTML = `<div class="spark-wrap anim"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Nhân lực 14 ngày, tổng theo ngày">${parts.join('')}</svg></div>`;
     $('peopleTable').innerHTML = `<div class="table-scroll"><table class="data-table"><thead><tr><th>Ngày</th>${mp.series.map(s => `<th>${esc(s.label)}</th>`).join('')}<th>Tổng</th></tr></thead><tbody>${
@@ -678,6 +684,10 @@
       : '';
     const heSo = v.heSoHopDong === false
       ? '<p class="value-note">Chưa có Hệ số hợp đồng, đang dùng 1.</p>' : '';
+    const missingCodes = [...new Set((v.thieuKhoiLuong || []).filter(Boolean))];
+    const missing = missingCodes.length
+      ? `<p class="value-note">Thiếu khối lượng thiết kế ở ${missingCodes.length} cấu kiện: ${missingCodes.slice(0, 8).map(esc).join(', ')}${missingCodes.length > 8 ? ', …' : ''}. Giá trị hiện tính bằng 0.</p>`
+      : '';
     $('valueBody').innerHTML = `<div class="value-totals">
       <div class="value-total"><span>Giá trị hợp đồng</span><b title="${esc(full(contract))}">${money(contract)}</b><small>trước thuế ${money(contractBefore)}</small></div>
       <div class="value-total"><span>Đã thực hiện</span><b title="${esc(full(done))}">${money(done)}</b><small>trước thuế ${money(doneBefore)}</small></div>
@@ -686,7 +696,7 @@
     </div>
     <div class="value-compare"><div class="value-compare__label"><span>Đã làm ${pc(pct)} giá trị hợp đồng</span><span title="${esc(full(done))} / ${esc(full(contract))}">${money(done)} / ${money(contract)}</span></div>
       <div class="progress" role="img" aria-label="Đã làm ${pc(pct)} giá trị hợp đồng"><i style="width:${Math.max(0, Math.min(100, pct * 100))}%"></i></div></div>
-    ${heSo}${manual}${extras}
+    ${heSo}${manual}${extras}${missing}
     <div class="queue-cols value-lists">
       <div class="queue-col"><h3>Theo hạng mục</h3><div class="scroll-frame value-frame">${valueBars(v.byHangMuc)}</div></div>
       <div class="queue-col"><h3>Theo công tác</h3><div class="scroll-frame value-frame">${valueBars(v.byCongTac)}</div></div>
@@ -726,6 +736,7 @@
   }
 
   function stepsOfNhom(nhom) {
+    if (norm(nhom) === norm('Dầm')) return uniqueSteps(SEG.design.filter(it => norm(it.loai) === norm('Dầm')));
     return uniqueSteps(SEG.design.filter(it => norm(it.nhom || it.loai) === norm(nhom)));
   }
   function stepsOfStep(name) {
@@ -779,6 +790,7 @@
     return (it.level >= it.steps.length ? 'Hoàn thành' : it.level || it.doing.size ? 'Đang thi công' : 'Chưa bắt đầu')
       + (it.accepted.size ? ', đã nghiệm thu' : '');
   }
+  const siteTip = it => esc(sitePlanTooltip(it));
   function fillOf(it) {
     if (!it.level && !it.doing.size) return { fill: 'var(--color-none)', ink: 'var(--color-ink)' };
     const idx = it.level >= it.steps.length ? it.steps.length - 1
@@ -800,12 +812,18 @@
     const bars = classificationBars(SEG.design);
     if (!bars.length) { $('classCard').hidden = true; return; }
     $('classCard').hidden = false;
-    const nhoms = [...new Set(SEG.design.map(it => it.nhom || it.loai))].filter(Boolean);
+    const nhoms = [...new Map(SEG.design.map(it => {
+      const nhom = norm(it.loai) === norm('Dầm') ? it.loai : (it.nhom || it.loai);
+      return [norm(nhom), nhom];
+    })).values()].filter(Boolean);
     const legend = nhoms.map(nhom => {
       const steps = stepsOfNhom(nhom);
-      const items = steps.map(s => `<span><i class="sw" style="background:${stepColor(s, steps)}"></i>${esc(s)}</span>`).join('');
-      const last = steps.length ? `<span><i class="sw" style="background:${stepColor(steps[steps.length - 1], steps)}"></i>Hoàn thành ✓</span>` : '';
-      return `<div class="legend-group"><span class="legend-group__title">${esc(nhom)}</span>${items}<span><i class="sw" style="background:var(--color-none)"></i>Chưa làm</span>${last}</div>`;
+      const present = [...new Set(bars.flatMap(b => b.segments.filter(s => norm(nhom) === norm('Dầm')
+        ? norm(s.loai) === norm(nhom) : norm(s.nhom) === norm(nhom)).map(s => s.name)))];
+      const items = present.filter(s => s !== 'Chưa làm' && s !== 'Hoàn thành').map(s => `<span><i class="sw" style="background:${stepColor(s, steps)}"></i>${esc(s)}</span>`).join('');
+      const none = present.includes('Chưa làm') ? '<span><i class="sw" style="background:var(--color-none)"></i>Chưa làm</span>' : '';
+      const last = present.includes('Hoàn thành') ? `<span><i class="sw" style="background:${stepColor(steps[steps.length - 1], steps)}"></i>Hoàn thành ✓</span>` : '';
+      return `<div class="legend-group"><span class="legend-group__title">${esc(nhom)}</span>${items}${none}${last}</div>`;
     }).join('');
     $('classLegend').innerHTML = legend;
     $('classBars').innerHTML = bars.map(b => {
@@ -822,21 +840,20 @@
         const label = w >= 8 ? `<span>${s.count}</span>` : '';
         return `<i class="cls-seg" style="width:${w}%;background:${bg};color:${ink}" title="${esc(b.label)} · ${esc(s.name)}: ${s.count} ${esc(unitOf(s.loai))}">${label}</i>`;
       }).join('');
-      return `<div class="cls-row"><span class="cls-name">${esc(b.label)}</span><div class="cls-track anim" role="img" aria-label="${esc(b.label)}, ${b.total} cấu kiện, chia theo công tác hiện tại">${track}</div><span class="cls-num">${b.total}</span></div>
-        ${pbarHtml({ label: 'Bước đã xong', done: doneSteps, total: totalSteps, pct: totalSteps ? doneSteps / totalSteps : 0, tip: `${b.label}: ${doneSteps}/${totalSteps} bước đã xong, ${b.total} cấu kiện` })}`;
+      return `<div class="cls-row"><span class="cls-name">${esc(b.label)} <small class="cls-progress">${doneSteps}/${totalSteps} · ${pc(totalSteps ? doneSteps / totalSteps : 0)}</small></span><div class="cls-track anim" role="img" aria-label="${esc(b.label)}, ${b.total} cấu kiện, chia theo công tác hiện tại">${track}</div><span class="cls-num">${b.total}</span></div>`;
     }).join('');
     watchAnim($('classBars'));
   }
 
   function stageSection(sec) {
-    const totalSteps = sec.total * sec.steps.length;
+    const totalSteps = sec.totalSteps;
     const doneSteps = sec.steps.reduce((s, x) => s + x.done, 0);
     const doingSteps = sec.steps.reduce((s, x) => s + x.doing, 0);
     const names = sec.steps.map(s => s.name);
     const rows = sec.steps.map((st, i) => pbarHtml({
       label: `${String(i + 1).padStart(2, '0')} ${st.name}`,
-      done: st.done, doing: st.doing, total: sec.total, color: stepColor(st.name, names),
-      tip: `${st.name}: ${st.done}/${sec.total} đã qua, ${st.doing} đang làm, ${st.remaining} chưa tới`,
+      done: st.done, doing: st.doing, total: st.total, color: stepColor(st.name, names),
+      tip: `${st.name}: ${st.done}/${st.total} đã qua, ${st.doing} đang làm, ${st.remaining} chưa tới`,
     })).join('');
     return `<section class="stage-group">
       <div class="stage-group__head"><h3>${esc(sec.title)}</h3><div class="stage-group__meta"><span><span class="mono">${sec.completed}/${sec.total}</span> xong toàn bộ</span></div></div>
@@ -940,13 +957,13 @@
         const it = bay.item, f = fillOf(it);
         const xa = X(bay.c1), xb = X(bay.c2), ya = Y(bay.r1), yb = Y(bay.r2);
         const x = Math.min(xa, xb) + 4, y = Math.min(ya, yb) + 4;
-        parts.push(`<g><title>${esc(it.ma)} | ${esc(it.nhom)} | ${esc(it.vt)} | ${esc(statusText(it))} ${it.level}/${it.steps.length}</title>
+        parts.push(`<g data-tip="${siteTip(it)}">
           <rect x="${x}" y="${y}" width="${Math.max(0, Math.abs(xb - xa) - 8)}" height="${Math.max(0, Math.abs(yb - ya) - 8)}" fill="${f.fill}" stroke="${it.phatSinh ? 'var(--color-ink)' : 'var(--color-rule)'}" stroke-width="${it.phatSinh ? 1.5 : 1}"${it.phatSinh ? ' stroke-dasharray="3 2"' : ''}/></g>`);
       });
       b.beams.forEach(beam => {
         const it = beam.item, f = fillOf(it);
         const x1 = X(beam.c1), y1 = Y(beam.r1), x2 = X(beam.c2), y2 = Y(beam.r2);
-        parts.push(`<g><title>${esc(it.ma)} | ${esc(it.nhom)} | ${esc(statusText(it))}</title>
+        parts.push(`<g data-tip="${siteTip(it)}">
           <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--color-paper)" stroke-width="11" stroke-linecap="round"/>
           <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${f.fill}" stroke-width="7" stroke-linecap="round"${it.phatSinh ? ' stroke-dasharray="5 3"' : ''}/></g>`);
       });
@@ -967,7 +984,7 @@
       b.piles.forEach(p => {
         const it = p.item, f = fillOf(it);
         const x = X(p.axis), y = Y(p.row);
-        parts.push(`<g><title>${esc(it.ma)} | ${esc(it.nhom)} | ${esc(it.vt)} | ${esc(statusText(it))} ${it.level}/${it.steps.length}</title>
+        parts.push(`<g data-tip="${siteTip(it)}">
           <rect x="${x - 6}" y="${y - 6}" width="12" height="12" rx="0" fill="${f.fill}" stroke="${it.phatSinh ? 'var(--color-ink)' : 'var(--color-rule)'}" stroke-width="${it.phatSinh ? 1.5 : 1}"${it.phatSinh ? ' stroke-dasharray="3 2"' : ''}/>
           ${labelled.has(p) ? `<text x="${x}" y="${y - 9}" text-anchor="middle" class="m-code" fill="var(--color-ink)">${esc(it.ma)}</text>` : ''}</g>`);
       });
@@ -1011,21 +1028,21 @@
       block.axes.forEach(a => shapes.push(`<line class="site-seg" x1="${a.x}" x2="${a.x}" y1="${loc.minY}" y2="${loc.maxY}"/>`));
       (bays.get(block.ten) || []).forEach(bay => {
         const it = bay.item, f = fillOf(it), l = bay.local;
-        const tip = `${it.ma} | ${it.nhom || ''} | ${it.vt} | ${statusText(it)} ${it.level}/${it.steps.length}`;
-        shapes.push(`<g data-tip="${esc(tip)}"><title>${esc(tip)}</title>
+        const tip = siteTip(it);
+        shapes.push(`<g data-tip="${tip}">
           <rect class="site-bay${it.phatSinh ? ' is-extra' : ''}" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" fill="${f.fill}"/></g>`);
       });
       (beams.get(block.ten) || []).forEach(beam => {
         const it = beam.item, f = fillOf(it), l = beam.local;
-        const tip = `${it.ma} | ${it.nhom || ''} | ${it.vt} | ${statusText(it)} ${it.level}/${it.steps.length}`;
-        shapes.push(`<g data-tip="${esc(tip)}"><title>${esc(tip)}</title>
+        const tip = siteTip(it);
+        shapes.push(`<g data-tip="${tip}">
           <line x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" stroke="var(--color-paper)" stroke-width="1100" stroke-linecap="round"/>
           <line class="site-beam" x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" stroke="${f.fill}" stroke-width="700"${it.phatSinh ? ' stroke-dasharray="320 220"' : ''}/></g>`);
       });
       (piles.get(block.ten) || []).forEach(p => {
         const it = p.item, f = fillOf(it);
-        const tip = `${it.ma} | ${it.nhom || ''} | ${it.vt} | ${statusText(it)} ${it.level}/${it.steps.length}`;
-        shapes.push(`<g data-tip="${esc(tip)}"><title>${esc(tip)}</title>
+        const tip = siteTip(it);
+        shapes.push(`<g data-tip="${tip}">
           <rect class="site-pile${it.phatSinh ? ' is-extra' : ''}" x="${p.localX - 430}" y="${p.localY - 430}" width="860" height="860" fill="${f.fill}"/></g>`);
       });
       parts.push(`<g transform="translate(${g[0]} ${g[1]}) rotate(${block.xoay})">${shapes.join('')}</g>`);
@@ -1039,7 +1056,7 @@
     });
     plan.piles.forEach(p => {
       const show = MAP_ZOOM >= 1.5 || (p.item.doing && p.item.doing.size > 0);
-      if (show) parts.push(`<text class="site-code" x="${p.x}" y="${p.y - 780}" text-anchor="middle" fill="var(--color-ink)">${esc(p.item.ma)}</text>`);
+      if (show) parts.push(`<text class="site-code" x="${p.x}" y="${p.y - (String(p.item.ma).startsWith('E') ? 1500 : 780)}" text-anchor="middle" fill="var(--color-ink)">${esc(p.item.ma)}</text>`);
     });
     const nx = view.x + view.w - 2600, ny = view.y + 3600;
     parts.push(`<g class="site-north" aria-hidden="true"><line x1="${nx}" y1="${ny + 1800}" x2="${nx}" y2="${ny - 600}"/><path d="M${nx - 500},${ny - 200} L${nx},${ny - 1100} L${nx + 500},${ny - 200} Z"/><text x="${nx}" y="${ny - 1500}" text-anchor="middle">B</text></g>`);
@@ -1047,7 +1064,7 @@
     parts.push(`<g class="site-scale" aria-hidden="true"><line x1="${sx}" y1="${sy}" x2="${sx + 10000}" y2="${sy}"/><line x1="${sx}" y1="${sy - 450}" x2="${sx}" y2="${sy + 450}"/><line x1="${sx + 5000}" y1="${sy - 450}" x2="${sx + 5000}" y2="${sy + 450}"/><line x1="${sx + 10000}" y1="${sy - 450}" x2="${sx + 10000}" y2="${sy + 450}"/><text x="${sx}" y="${sy - 700}" text-anchor="middle">0</text><text x="${sx + 5000}" y="${sy - 700}" text-anchor="middle">5</text><text x="${sx + 10000}" y="${sy - 700}" text-anchor="middle">10 m</text></g>`);
     const scale = Math.max(1, view.w / 90000);
     const font = n => Math.round(n * scale);
-    target.innerHTML = `<svg class="map-svg map-svg--site" style="width:${Math.round(MAP_ZOOM * 100)}%;height:auto;max-height:none;--site-code:${font(620)}px;--site-axis:${font(700)}px;--site-row:${font(900)}px;--site-title:${font(1100)}px" viewBox="${view.x} ${view.y} ${view.w} ${view.h}" role="img" aria-label="Mặt bằng ${esc(MAP_ALL ? 'toàn cầu' : SEG.title)} đúng tỷ lệ, màu theo công tác hiện tại">${parts.join('')}</svg>`;
+    target.innerHTML = `<svg class="map-svg map-svg--site" style="width:${Math.round(MAP_ZOOM * 100)}%;height:auto;max-height:none;--site-code:${font(620)}px;--site-axis:${font(700)}px;--site-row:${font(900)}px;--site-title:${font(1100)}px;--site-scale:${font(800)}px" viewBox="${view.x} ${view.y} ${view.w} ${view.h}" role="img" aria-label="Mặt bằng ${esc(MAP_ALL ? 'toàn cầu' : SEG.title)} đúng tỷ lệ, màu theo công tác hiện tại">${parts.join('')}</svg>`;
     note.innerHTML = plan.unplaced.length
       ? `<details class="map-details"><summary>${plan.unplaced.length} cấu kiện chưa vẽ được do thiếu hoặc sai Vị trí hoặc Khu vực</summary><p>${esc(plan.unplaced.map(x => x.ma).join(', '))}.</p></details>`
       : '';
@@ -1063,8 +1080,8 @@
     const segs = plan.segments || [];
     const segIndex = segs.findIndex(s => norm(s.ten) === norm(SEG.label));
     const view = segIndex < 0
-      ? { x: -1500, y: -1800, w: plan.width + 3000, h: plan.height + 3600 }
-      : { x: segs[segIndex].x - 1500, y: -1800, w: segs[segIndex].dai + 1200, h: plan.height + 3600 };
+      ? { x: -1500, y: -5000, w: plan.width + 3000, h: plan.height + 6800 }
+      : { x: segs[segIndex].x - 1500, y: -5000, w: segs[segIndex].dai + 1200, h: plan.height + 6800 };
     const dense = segIndex >= 0;
     const parts = [];
     const mainRows = plan.rows;
@@ -1107,14 +1124,14 @@
       parts.push(`<text class="site-axis" x="${(x1 + x2) / 2}" y="25700" text-anchor="middle">${block.truc[0]}–${block.truc[block.truc.length - 1]}</text>`);
     });
     axisMarks.forEach(m => {
-      parts.push(`<circle class="site-axis-ring" cx="${m.x}" cy="${yBottom + 1100}" r="700"/><text class="site-axis" x="${m.x}" y="${yBottom + 1360}" text-anchor="middle">(${m.axis})</text>`);
+      parts.push(`<circle class="site-axis-ring" cx="${m.x}" cy="-3500" r="700"/><text class="site-axis" x="${m.x}" y="-3250" text-anchor="middle">(${m.axis})</text>`);
     });
     plan.grid.forEach(g => {
       parts.push(`<rect class="site-grid" x="${g.x - 300}" y="${g.y - 300}" width="600" height="600"/>`);
     });
     plan.beams.forEach(beam => {
       const it = beam.item, f = fillOf(it);
-      parts.push(`<g><title>${esc(it.ma)} | ${esc(it.nhom)} | ${esc(it.vt)} | ${esc(statusText(it))} ${it.level}/${it.steps.length}</title>
+      parts.push(`<g data-tip="${siteTip(it)}">
         <line x1="${beam.x1}" y1="${beam.y1}" x2="${beam.x2}" y2="${beam.y2}" stroke="var(--color-paper)" stroke-width="1100" stroke-linecap="round"/>
         <line class="site-beam" x1="${beam.x1}" y1="${beam.y1}" x2="${beam.x2}" y2="${beam.y2}" stroke="${f.fill}" stroke-width="700"${it.phatSinh ? ' stroke-dasharray="320 220"' : ''}/></g>`);
     });
@@ -1145,14 +1162,14 @@
       const side = labelSide.get(p) || 'above';
       const showLabel = dense || p.kind === 'bunke';
       const ly = side === 'far-above' ? p.y - 2100 : side === 'above' ? p.y - 720 : p.y + 1550;
-      parts.push(`<g data-ma="${esc(it.ma)}"><title>${esc(it.ma)} | ${esc(it.nhom)} | ${esc(it.vt)} | ${esc(statusText(it))} ${it.level}/${it.steps.length}</title>${shape}${showLabel ? `<text class="site-code" x="${p.x}" y="${ly}" text-anchor="middle" fill="var(--color-ink)">${esc(it.ma)}</text>` : ''}</g>`);
+      parts.push(`<g data-ma="${esc(it.ma)}" data-tip="${siteTip(it)}">${shape}${showLabel ? `<text class="site-code" x="${p.x}" y="${ly}" text-anchor="middle" fill="var(--color-ink)">${esc(it.ma)}</text>` : ''}</g>`);
     });
     // North arrow and scale bar, in drawing units (mm).
     const nx = view.x + view.w - 2600, ny = view.y + 2500;
     parts.push(`<g class="site-north" aria-hidden="true"><line x1="${nx}" y1="${ny + 1800}" x2="${nx}" y2="${ny - 600}"/><path d="M${nx - 500},${ny - 200} L${nx},${ny - 1100} L${nx + 500},${ny - 200} Z"/><text x="${nx}" y="${ny - 1500}" text-anchor="middle">B</text></g>`);
     const sx = view.x + view.w - 14500, sy = view.y + view.h - 900;
-    parts.push(`<g class="site-scale" aria-hidden="true"><line x1="${sx}" y1="${sy}" x2="${sx + 10000}" y2="${sy}"/><line x1="${sx}" y1="${sy - 450}" x2="${sx}" y2="${sy + 450}"/><line x1="${sx + 5000}" y1="${sy - 450}" x2="${sx + 5000}" y2="${sy + 450}"/><line x1="${sx + 10000}" y1="${sy - 450}" x2="${sx + 10000}" y2="${sy + 450}"/><text x="${sx}" y="${sy + 1400}" text-anchor="middle">0</text><text x="${sx + 5000}" y="${sy + 1400}" text-anchor="middle">5</text><text x="${sx + 10000}" y="${sy + 1400}" text-anchor="middle">10 m</text></g>`);
-    target.innerHTML = `<svg class="map-svg map-svg--site" viewBox="${view.x} ${view.y} ${view.w} ${view.h}" role="img" aria-label="Mặt bằng ${esc(SEG.title)} đúng tỷ lệ, màu theo công tác hiện tại">${parts.join('')}</svg>`;
+    parts.push(`<g class="site-scale" aria-hidden="true"><line x1="${sx}" y1="${sy}" x2="${sx + 10000}" y2="${sy}"/><line x1="${sx}" y1="${sy - 450}" x2="${sx}" y2="${sy + 450}"/><line x1="${sx + 5000}" y1="${sy - 450}" x2="${sx + 5000}" y2="${sy + 450}"/><line x1="${sx + 10000}" y1="${sy - 450}" x2="${sx + 10000}" y2="${sy + 450}"/><text x="${sx}" y="${sy - 700}" text-anchor="middle">0</text><text x="${sx + 5000}" y="${sy - 700}" text-anchor="middle">5</text><text x="${sx + 10000}" y="${sy - 700}" text-anchor="middle">10 m</text></g>`);
+    target.innerHTML = `<svg class="map-svg map-svg--site" style="--site-scale:800px" viewBox="${view.x} ${view.y} ${view.w} ${view.h}" role="img" aria-label="Mặt bằng ${esc(SEG.title)} đúng tỷ lệ, màu theo công tác hiện tại">${parts.join('')}</svg>`;
     note.innerHTML = plan.unplaced.length
       ? `<details class="map-details"><summary>${plan.unplaced.length} cấu kiện chưa vẽ được do thiếu hoặc sai Vị trí</summary><p>${esc(plan.unplaced.map(x => x.ma).join(', '))}.</p></details>`
       : '';
@@ -1165,7 +1182,8 @@
     }).filter(g => g.items.length);
   }
   function queueAccordion(box, list, empty) {
-    if (!list.length) { box.innerHTML = `<p class="empty">${esc(empty)}</p>`; return; }
+    if (!list.length) { box.classList.add('is-empty'); box.innerHTML = `<p class="empty-inline">${esc(empty)}</p>`; return; }
+    box.classList.remove('is-empty');
     const max = Math.max(1, ...list.map(g => g.count));
     box.innerHTML = list.map(g => `<details class="queue-row" name="${esc(box.id)}">
       <summary><span class="queue-row__name">${esc(g.ten)}</span><span class="queue-row__count">${g.count}</span>
@@ -1176,7 +1194,13 @@
   }
   function renderSegmentQueue() {
     queueAccordion($('segDoing'), designOnly(doingTasks(SEG.items)), 'Không có công tác đang làm dở.');
-    queueAccordion($('segWait'), designOnly(waitingAcceptance(SEG.items)), 'Không có công tác nào chờ nghiệm thu.');
+    const stageDone = stageBars(SEG.design).flatMap(s => s.steps);
+    const accepted = designOnly(waitingAcceptance(SEG.items)).filter(g => {
+      return stageDone.filter(s => norm(s.name) === norm(g.ten)).reduce((sum, s) => sum + s.done, 0) > g.count;
+    });
+    const acceptedCount = SEG.design.reduce((sum, it) => sum + it.accepted.size, 0);
+    $('segWait').previousElementSibling.textContent = accepted.length ? 'Xong, chưa nghiệm thu' : 'Nghiệm thu';
+    queueAccordion($('segWait'), accepted, acceptedCount ? `Đã nghiệm thu ${acceptedCount} lượt công tác.` : 'Chưa có công tác đã nghiệm thu.');
   }
 
   function renderSegmentOutput() {
@@ -1211,6 +1235,7 @@
     }));
     const bbnt = [...new Set(SEG.design.flatMap(it => [...it.bbnt]))];
     $('acceptNote').textContent = `${accepted.length} lượt công tác đã nghiệm thu của ${SEG.title}${SEG.accepted ? ', gồm khu vực đã nghiệm thu' : ''}.`;
+    $('acceptBox').classList.toggle('is-empty', !accepted.length);
     $('acceptBox').innerHTML = accepted.length
       ? `<p class="small"><b>${accepted.length}</b> lượt công tác thiết kế đã nghiệm thu${bbnt.length ? `, <b>${bbnt.length}</b> BBNT` : ', theo khu vực đã nghiệm thu'}.</p>
         <div class="scroll-frame"><div class="chips">${accepted.slice(0, 400).map(x => `<span class="chip chip--static">${esc(x.it.ma)}, ${esc(x.ten)}${x.bbnt ? ', ' + esc(x.bbnt) : ''}</span>`).join('')}</div></div>`
@@ -1223,9 +1248,8 @@
     $('extra').hidden = false;
     $('extraNote').textContent = `Phát sinh của ${SEG.title}, không tính vào tiến độ chính.`;
     const done = list.filter(x => x.level >= x.steps.length).length;
-    const doing = list.filter(x => x.level < x.steps.length && (x.level || x.doing.size)).length;
     const bars = stageBars(list).map(stageSection).join('');
-    $('extraBox').innerHTML = `<div class="value-compare">${pbarHtml({ label: 'Phát sinh đã hoàn thành', done, doing, total: list.length, pct: list.length ? done / list.length : 0, tall: true })}</div>
+    $('extraBox').innerHTML = `<div class="value-compare">${pbarHtml({ label: 'Phát sinh đã hoàn thành', done, doing: list.length - done, total: list.length, pct: list.length ? done / list.length : 0, hint: `${done}/${list.length} xong · ${list.length - done} đang làm`, tall: true })}</div>
       ${bars}
       <div class="chips">${list.slice().sort(nat).map(it => `<span class="chip chip--static chip--extra" title="${esc(statusText(it))}">${esc(it.ma)}, ${esc(it.nhom)}</span>`).join('')}</div>`;
     watchAnim($('extraBox'));
@@ -1286,7 +1310,6 @@
     $('title').textContent = ten;
     $('desc').textContent = cfgGet(d.cfg, 'Mô tả') || '';
     document.title = 'Tiến độ, ' + ten;
-    $('tbProject').textContent = ten;
     $('tbInvestor').textContent = investorOf(d.cfg) || 'chưa có';
     $('tbDate').textContent = fd(TODAY);
     $('tbDeadline').textContent = s.deadline ? fd(s.deadline) : 'chưa có';

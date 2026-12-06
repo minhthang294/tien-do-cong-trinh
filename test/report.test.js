@@ -137,7 +137,7 @@ test('hạng mục thủ công: lấy bản mới nhất chưa hủy', () => {
   assert.equal(latest.get('dao bun').pct, 40);
 });
 
-test('giá trị: cấu kiện chia đều, thủ công theo %, bỏ phát sinh', () => {
+test('giá trị: khối lượng thiếu đóng góp 0, thủ công theo %, bỏ phát sinh', () => {
   const budget = {
     rows: [
       { hangMuc: 'I. Sửa chữa cọc', loai: 'Cọc', phanLoai: 'Nhóm I', congTac: steps[1], thanhTien: 1000, cachTinh: 'Cấu kiện' },
@@ -150,13 +150,13 @@ test('giá trị: cấu kiện chia đều, thủ công theo %, bỏ phát sinh'
   assert.equal(v.heSoHopDong, true);
   assert.equal(v.giaTriHopDong, 3600);
   assert.ok(Math.abs(v.giaTriHopDongTruocThue - 3960) < 1e-9);
-  assert.ok(Math.abs(v.pct - 1 / 3) < 1e-9);
-  assert.ok(Math.abs(v.daLam.sauThue - 1200) < 1e-9);
-  assert.ok(Math.abs(v.daLam.truocThue - 1320) < 1e-9);
-  assert.ok(Math.abs(v.conLai.sauThue - 2400) < 1e-9);
+  assert.ok(Math.abs(v.pct - 1 / 6) < 1e-9);
+  assert.ok(Math.abs(v.daLam.sauThue - 600) < 1e-9);
+  assert.ok(Math.abs(v.daLam.truocThue - 660) < 1e-9);
+  assert.ok(Math.abs(v.conLai.sauThue - 3000) < 1e-9);
   assert.equal(v.extras.count, 1);
   assert.equal(v.extras.codes[0], 'X1');
-  assert.equal(v.byHangMuc.find(x => x.ten === 'I. Sửa chữa cọc').pct, 0.5);
+  assert.equal(v.byHangMuc.find(x => x.ten === 'I. Sửa chữa cọc').pct, 0);
   assert.equal(v.byHangMuc.find(x => x.ten === 'Đào bùn').pct, 0.25);
   assert.equal(JSON.stringify(v).includes('thanhTien'), false);
   assert.equal(JSON.stringify(v).includes('donGia'), false);
@@ -179,38 +179,38 @@ test('định dạng tiền ngắn: tỷ, triệu, số đầy đủ cho tooltip
   assert.equal(moneyFull(12350000000), '12.350.000.000 đ');
 });
 
-test('giá trị: có khối lượng cấu kiện thì chia theo khối lượng', () => {
+test('giá trị: tính giá trị đã làm theo khối lượng từng cấu kiện', () => {
   const budget = {
-    rows: [{ hangMuc: 'I', loai: 'Cọc', phanLoai: 'Nhóm I', congTac: steps[1], thanhTien: 1000, cachTinh: 'Cấu kiện' }],
+    rows: [{ hangMuc: 'I', stt: 1, donVi: 'm²', loai: 'Cọc', phanLoai: 'Nhóm I', congTac: steps[1], donGia: 1000 / 60, thanhTien: 1000, cachTinh: 'Cấu kiện' }],
   };
-  const qty = quantityMap({
-    headers: ['Mã', 'Công tác', 'Khối lượng'],
-    rows: [['C1', steps[1], 30], ['C2', steps[1], 10], ['C3', steps[1], 10], ['C4', steps[1], 10]],
-  });
-  const v = valueProgress(items, log, budget, { quantities: qty });
-  assert.equal(v.daLam.sauThue, 1000 * 40 / 60);
-});
-
-test('giá trị: mã thiếu khối lượng lấy trung bình nhóm', () => {
-  const budget = {
-    rows: [{ hangMuc: 'I', loai: 'Cọc', phanLoai: 'Nhóm I', congTac: steps[1], thanhTien: 1000, cachTinh: 'Cấu kiện' }],
-  };
-  const qty = quantityMap({
-    headers: ['Mã', 'Công tác', 'Khối lượng'],
-    rows: [['C1', steps[1], 30], ['C2', steps[1], 10]],
-  });
-  // C3, C4 thiếu -> trung bình 20; tổng 80, đã xong C1 + C2 = 40
-  const v = valueProgress(items, log, budget, { quantities: qty });
-  assert.equal(v.daLam.sauThue, 1000 * 40 / 80);
-});
-
-test('khối lượng cấu kiện: đọc thêm cột Đơn vị và Nguồn, bỏ dòng khối lượng 0', () => {
   const qty = quantityMap({
     headers: ['Mã', 'Công tác', 'Khối lượng', 'Đơn vị', 'Nguồn'],
-    rows: [['C1', steps[1], 12.5, 'm²', 'Bản vẽ'], ['C2', steps[1], 0, 'm²', 'Bản vẽ']],
+    rows: [['C1', steps[1], 30, 'm²', 'Bản vẽ'], ['C2', steps[1], 10, 'm²', 'Bản vẽ'], ['C3', steps[1], 10, 'm²', 'Bản vẽ'], ['C4', steps[1], 10, 'm²', 'Bản vẽ']],
   });
-  assert.equal(qty.get('c1|' + norm(steps[1])), 12.5);
-  assert.equal(qty.has('c2|' + norm(steps[1])), false);
+  const v = valueProgress(items, log, budget, { quantities: qty });
+  assert.ok(Math.abs(v.daLam.sauThue - 1000 * 40 / 60) < 1e-9);
+});
+
+test('giá trị: mã thiếu khối lượng đóng góp 0 và có trong cảnh báo', () => {
+  const budget = {
+    rows: [{ hangMuc: 'I', stt: 1, donVi: 'm²', loai: 'Cọc', phanLoai: 'Nhóm I', congTac: steps[1], donGia: 10, thanhTien: 1000, cachTinh: 'Cấu kiện' }],
+  };
+  const qty = quantityMap({
+    headers: ['Mã', 'Công tác', 'Khối lượng', 'Đơn vị', 'Nguồn'],
+    rows: [['C1', steps[1], 30, 'm²', 'Bản vẽ'], ['C2', steps[1], 10, 'm²', 'Bản vẽ']],
+  });
+  const v = valueProgress(items, log, budget, { quantities: qty });
+  assert.equal(v.daLam.sauThue, 400);
+  assert.deepEqual(v.thieuKhoiLuong, ['C3', 'C4']);
+});
+
+test('khối lượng cấu kiện: giữ cả khối lượng 0 đã biết', () => {
+  const qty = quantityMap({
+    headers: ['Mã', 'STT dự toán', 'Công tác', 'Khối lượng', 'Đơn vị', 'Nguồn'],
+    rows: [['C1', 1, steps[1], 12.5, 'm²', 'Bản vẽ'], ['C2', 1, steps[1], 0, 'm²', 'Bản vẽ']],
+  });
+  assert.equal(qty.get('c1|#|1|m²'), 12.5);
+  assert.equal(qty.get('c2|#|1|m²'), 0);
 });
 
 test('giá trị: chưa có dự toán thì pct null', () => {

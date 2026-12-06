@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
-const { buildData, valueProgress } = require('../common.js');
+const { buildData, valueProgress, quantityMap } = require('../common.js');
 
 const CODE = fs.readFileSync(path.join(__dirname, '..', 'apps-script', 'Code.gs'), 'utf8');
 
@@ -592,8 +592,47 @@ function costBook(factor = 0.9, contract = 2700) {
   if (factor != null) rows.push(['Hệ số hợp đồng', factor]);
   if (contract != null) rows.push(['Giá trị hợp đồng', contract]);
   const heSo = makeSheet('Hệ số', ['Khóa', 'Giá trị'], rows);
-  return makeBook('cost-1', [cfg, duToan, heSo]);
+  const quantities = makeSheet('Khối lượng cấu kiện', ['Mã', 'STT dự toán', 'Công tác', 'Khối lượng', 'Đơn vị', 'Nguồn'], [
+    ['C64', 1, 'Đục hà, mài vệ sinh', 1, 'm3', 'Thiết kế'],
+  ]);
+  return makeBook('cost-1', [cfg, duToan, heSo, quantities]);
 }
+
+function quantityCostBook(withStt) {
+  const cfg = makeSheet('Cấu hình', ['Khóa', 'Giá trị'], []);
+  const duToan = makeSheet('Dự toán', ['Hạng mục', 'Nhóm dự toán', 'STT', 'Công việc', 'Đơn vị', 'Khối lượng', 'Đơn giá', 'Thành tiền', 'Loại', 'Phân loại', 'Công tác', 'Cách tính'], [
+    ['Sửa cọc', '', 1, 'Đục', 'm3', 0.3, 100, 30, 'Cọc', '', 'Đục hà, mài vệ sinh', 'Cấu kiện'],
+    ['Sửa cọc', '', 2, 'Vệ sinh', 'm2', 30, 5, 150, 'Cọc', '', 'Đục hà, mài vệ sinh', 'Cấu kiện'],
+  ]);
+  const heSo = makeSheet('Hệ số', ['Khóa', 'Giá trị'], []);
+  const headers = withStt
+    ? ['Mã', 'STT dự toán', 'Công tác', 'Khối lượng', 'Đơn vị', 'Nguồn']
+    : ['Mã', 'Công tác', 'Khối lượng', 'Đơn vị', 'Nguồn'];
+  const rows = withStt
+    ? [['C64', 1, 'Đục hà, mài vệ sinh', '0.2', 'm3', 'Thiết kế'], ['C65', 1, 'Đục hà, mài vệ sinh', 0.1, 'm3', 'Thiết kế'], ['C64', 2, 'Đục hà, mài vệ sinh', 10, 'm2', 'Thiết kế']]
+    : [['C64', 'Đục hà, mài vệ sinh', '0.2', 'm3', 'Thiết kế'], ['C65', 'Đục hà, mài vệ sinh', 0.1, 'm3', 'Thiết kế'], ['C64', 'Đục hà, mài vệ sinh', 10, 'm2', 'Thiết kế'], ['C65', 'Đục hà, mài vệ sinh', 20, 'm2', 'Thiết kế']];
+  return makeBook('cost-1', [cfg, duToan, heSo, makeSheet('Khối lượng cấu kiện', headers, rows)]);
+}
+
+test('chiPhi khóa khối lượng theo Mã + STT dự toán, báo cấu kiện thiếu', () => {
+  const { book, dm } = baseBook();
+  dm.data.push(['C65', 'Cọc', 'Cọc I.1', '1', '1', 'A-34', '']);
+  const api = load(book, { 'cost-1': quantityCostBook(true) });
+  api.ganSheetChiPhi('sheet-ptsc', 'cost-1');
+  const res = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc' });
+  assert.ok(Math.abs(res.daLam.sauThue - 70) < 1e-9);
+  assert.deepEqual(res.thieuKhoiLuong, ['C65']);
+});
+
+test('chiPhi vẫn đọc bảng khối lượng cũ và tách đơn vị', () => {
+  const { book, dm } = baseBook();
+  dm.data.push(['C65', 'Cọc', 'Cọc I.1', '1', '1', 'A-34', '']);
+  const api = load(book, { 'cost-1': quantityCostBook(false) });
+  api.ganSheetChiPhi('sheet-ptsc', 'cost-1');
+  const res = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc' });
+  assert.ok(Math.abs(res.daLam.sauThue - 70) < 1e-9);
+  assert.deepEqual(res.thieuKhoiLuong, []);
+});
 
 test('ganSheetChiPhi gắn Sheet chi phí, bỏ qua tham số mã cũ', () => {
   const { book } = baseBook();
@@ -677,9 +716,11 @@ test('chiPhi khớp valueProgress của common.js', () => {
     nk: { headers: nk.data[0], rows: nk.data.slice(1) },
   });
   const budget = cost.getSheetByName('Dự toán').data.slice(1).map(r => ({
-    hangMuc: r[0], thanhTien: r[7], loai: r[8], phanLoai: r[9], congTac: r[10], cachTinh: r[11],
+    hangMuc: r[0], stt: r[2], donVi: r[4], donGia: r[6], thanhTien: r[7], loai: r[8], phanLoai: r[9], congTac: r[10], cachTinh: r[11],
   }));
-  const local = valueProgress(d.items, d.log, { rows: budget, heSo: { truocThue: 0.9, hopDong: 0.9, giaTriHopDong: 2700 } }, { manual: [{ hangMuc: 'Đào bùn', pct: 30 }] });
+  const qsh = cost.getSheetByName('Khối lượng cấu kiện');
+  const quantities = quantityMap({ headers: qsh.data[0], rows: qsh.data.slice(1) });
+  const local = valueProgress(d.items, d.log, { rows: budget, heSo: { truocThue: 0.9, hopDong: 0.9, giaTriHopDong: 2700 } }, { manual: [{ hangMuc: 'Đào bùn', pct: 30 }], quantities });
   const res = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc' });
   assert.equal(res.giaTriHopDong, local.giaTriHopDong);
   assert.equal(res.heSoHopDong, local.heSoHopDong);

@@ -2,7 +2,7 @@
 // Chạy được trong browser lẫn Node, không cần thư viện.
 
 const ALL = 'Hoàn thành toàn bộ';
-const APP_VERSION = '2026-12-06-1';
+const APP_VERSION = '2026-12-06-9';
 
 const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -241,6 +241,27 @@ function derive(items, log) {
   });
   out.forEach(it => { it.pct = it.steps.length ? it.level / it.steps.length : 0; });
   return out;
+}
+
+function sitePlanTooltip(item) {
+  const st = item && Array.isArray(item.st) ? item.st : [];
+  const identity = [item && item.loai, item && item.nhom].filter((value, index, values) => value && !values.slice(0, index).some(previous => norm(previous) === norm(value))).join(' ');
+  const where = item && item.vt ? `${norm(item.loai).includes('coc') ? 'trục' : 'vị trí'} ${item.vt}` : '';
+  const lines = [[item && item.ma, identity, where].filter(Boolean).join(' · ')];
+  st.filter(s => s.done).forEach(s => {
+    const date = /^\d{4}-\d{2}-\d{2}/.test(s.xong || '') ? `${s.xong.slice(8, 10)}/${s.xong.slice(5, 7)}` : '';
+    lines.push(`✓ ${s.ten}${date ? `    ${date}` : ''}`);
+  });
+  st.filter(s => !s.done && s.bd).forEach(s => {
+    const date = /^\d{4}-\d{2}-\d{2}/.test(s.bd) ? `${s.bd.slice(8, 10)}/${s.bd.slice(5, 7)}` : s.bd;
+    lines.push(`◐ ${s.ten}: đang làm (từ ${date})`);
+  });
+  const remaining = st.filter(s => !s.done && !s.bd).map(s => s.ten);
+  if (remaining.length) lines.push(`○ còn ${remaining.length} bước: ${remaining[0]}${remaining.length > 1 ? ` + ${remaining.length - 1} bước nữa` : ''}`);
+  const bbnt = [...(item && item.bbnt || [])].filter(x => x && norm(x) !== 'da nt');
+  const accepted = item && item.accepted && item.accepted.size;
+  lines.push(`Nghiệm thu: ${bbnt.length ? `BBNT số ${bbnt.join(', ')}` : accepted ? 'đã nghiệm thu' : 'chưa nghiệm thu'}`);
+  return lines.join('\n');
 }
 
 function progressState(items, log) {
@@ -657,30 +678,40 @@ function stageBars(its) {
   (its || []).forEach(it => {
     const source = isExtra(it) ? 'Phát sinh' : 'Thiết kế';
     const nhom = String(it.nhom || it.loai || 'Khác').trim();
-    const key = norm(nhom) + '|' + norm(source);
+    const gopTheoLoai = norm(it.loai) === norm('Dầm');
+    const key = norm(gopTheoLoai ? it.loai : nhom) + '|' + norm(source);
     if (!sections.has(key)) sections.set(key, {
-      loai: it.loai, nhom, source, title: `${nhom} ${source === 'Thiết kế' ? 'thiết kế' : 'phát sinh'}`,
-      items: [], steps: [], seen: new Set(),
+      loai: it.loai, nhom: gopTheoLoai ? it.loai : nhom, gopTheoLoai, source,
+      title: `${gopTheoLoai ? it.loai : nhom} ${source === 'Thiết kế' ? 'thiết kế' : 'phát sinh'}`,
+      items: [], steps: [], seen: new Map(),
     });
     const sec = sections.get(key);
     sec.items.push(it);
     (it.steps || []).forEach(s => {
-      const k = norm(s);
-      if (!sec.seen.has(k)) { sec.seen.add(k); sec.steps.push(s); }
+      const suffix = sec.gopTheoLoai ? nhom.slice(String(it.loai || '').length).trim().replace(/^[IVXLCDM\d.]+\s*/i, '') : '';
+      const label = suffix ? `${s} (${suffix.toLocaleLowerCase('vi')})` : s;
+      const k = norm(label);
+      if (!sec.seen.has(k)) {
+        const step = { name: label, raw: s, items: [] };
+        sec.seen.set(k, step);
+        sec.steps.push(step);
+      }
+      if (!sec.seen.get(k).items.includes(it)) sec.seen.get(k).items.push(it);
     });
   });
   return [...sections.values()].map(sec => {
     const total = sec.items.length;
-    const steps = sec.steps.map(name => {
-      const done = sec.items.filter(it => passedStep(it, stepIndex(it, name))).length;
-      const doing = sec.items.filter(it => {
-        const idx = stepIndex(it, name);
+    const steps = sec.steps.map(({ name, raw, items }) => {
+      const done = items.filter(it => passedStep(it, stepIndex(it, raw))).length;
+      const doing = items.filter(it => {
+        const idx = stepIndex(it, raw);
         return idx >= 0 && it.doing.has(idx) && it.level <= idx;
       }).length;
-      return { name, done, doing, remaining: Math.max(0, total - done - doing) };
+      return { name, done, doing, total: items.length, remaining: Math.max(0, items.length - done - doing) };
     });
     return {
-      loai: sec.loai, nhom: sec.nhom, source: sec.source, title: sec.title, total,
+      loai: sec.loai, nhom: sec.nhom, gopTheoLoai: sec.gopTheoLoai, source: sec.source, title: sec.title, total,
+      totalSteps: sec.items.reduce((n, it) => n + (it.steps || []).length, 0),
       completed: sec.items.filter(it => it.level >= it.steps.length).length,
       pct: total ? sec.items.reduce((s, it) => s + it.pct, 0) / total : 0,
       steps,
@@ -696,7 +727,7 @@ function groupPace(its, today, deadline, cfg, plan) {
   const start = toIso(cfgGet(cfg || {}, 'Ngày khởi công')) || '';
   const sections = stageBars(its);
   return sections.map(sec => {
-    const items = (its || []).filter(it => norm(it.nhom || it.loai) === norm(sec.nhom)
+    const items = (its || []).filter(it => norm(sec.gopTheoLoai ? it.loai : (it.nhom || it.loai)) === norm(sec.nhom)
       && (isExtra(it) ? 'Phát sinh' : 'Thiết kế') === sec.source);
     const remaining = items.reduce((s, it) => s + Math.max(0, it.steps.length - it.level), 0);
     const from = addDays(today, -6), to = today;
@@ -1436,13 +1467,23 @@ function latestManualProgress(list) {
 
 function quantityMap(table) {
   const map = new Map();
+  map.hasEstimate = false;
   if (!table) return map;
   const h = headerMap(table.headers);
-  const ma = pick(h, ['Mã']), ct = pick(h, ['Công tác']), kl = pick(h, ['Khối lượng']);
+  const ma = pick(h, ['Mã']), stt = pick(h, ['STT dự toán']);
+  const ct = pick(h, ['Công tác']), kl = pick(h, ['Khối lượng']), dv = pick(h, ['Đơn vị']);
   if (ma < 0 || ct < 0 || kl < 0) return map;
   (table.rows || []).forEach(r => {
-    const code = valueAt(r, ma), task = valueAt(r, ct), qty = Number(valueAt(r, kl));
-    if (code && task && Number.isFinite(qty) && qty > 0) map.set(norm(code) + '|' + norm(task), qty);
+    const code = valueAt(r, ma), task = valueAt(r, ct), raw = valueAt(r, kl);
+    const estimate = stt >= 0 ? norm(valueAt(r, stt)).replace(/\.0+$/, '') : '';
+    const unit = dv >= 0 ? norm(valueAt(r, dv)) : '';
+    const qty = typeof raw === 'number' ? raw : Number(String(raw).replace(',', '.'));
+    if (!code || !task || raw === '' || !Number.isFinite(qty) || qty < 0) return;
+    const key = estimate
+      ? norm(code) + '|#|' + estimate + '|' + unit
+      : norm(code) + '|legacy|' + norm(task) + '|' + unit;
+    if (estimate) map.hasEstimate = true;
+    map.set(key, qty);
   });
   return map;
 }
@@ -1482,12 +1523,19 @@ function valueProgress(items, log, budget, opts) {
     ? new Map([...manualSource].map(([k, v]) => [norm(k), v]))
     : latestManualProgress(manualSource);
   const qtySource = opts && opts.quantities;
-  const qty = qtySource instanceof Map
-    ? new Map([...qtySource].map(([k, v]) => [k.split('|').map(norm).join('|'), v]))
-    : quantityMap(qtySource);
+  let qty;
+  if (qtySource instanceof Map) {
+    qty = new Map([...qtySource].map(([k, v]) => {
+      const parts = String(k).split('|').map(norm);
+      if (parts[1] === '#') parts[2] = String(parts[2] || '').replace(/\.0+$/, '');
+      return [parts.join('|'), v];
+    }));
+    qty.hasEstimate = !!qtySource.hasEstimate;
+  } else qty = quantityMap(qtySource);
   const design = its.filter(it => !isExtra(it));
   const extra = its.filter(isExtra);
   const byHangMuc = new Map(), byCongTac = new Map(), manualRows = new Map();
+  const missingQty = new Set();
   let total = 0, done = 0;
 
   const add = (map, key, t, d) => {
@@ -1509,21 +1557,16 @@ function valueProgress(items, log, budget, opts) {
         && (!phanLoai || norm(it.phanloai) === norm(phanLoai)));
       const idx = group.map(it => stepIndex(it, congTac));
       const doneFlags = group.map((it, i) => idx[i] >= 0 && it.level > idx[i]);
-      const qs = group.map(it => qty.get(norm(it.ma) + '|' + norm(congTac)) || 0);
-      const hasQty = qs.some(x => x > 0);
-      let share = 0;
-      if (group.length) {
-        if (hasQty) {
-          const avg = qs.filter(x => x > 0).reduce((s, x) => s + x, 0) / qs.filter(x => x > 0).length;
-          const weights = qs.map(x => x > 0 ? x : avg);
-          const totalW = weights.reduce((s, x) => s + x, 0);
-          const doneW = weights.reduce((s, x, i) => s + (doneFlags[i] ? x : 0), 0);
-          share = totalW ? doneW / totalW : 0;
-        } else {
-          share = doneFlags.filter(Boolean).length / group.length;
-        }
-      }
-      value = amount * share;
+      const stt = norm(budgetVal(row, ['STT', 'stt'])).replace(/\.0+$/, '');
+      const unit = norm(budgetVal(row, ['Đơn vị', 'donVi']));
+      const rate = budgetNum(row, ['Đơn giá', 'donGia']);
+      group.forEach((it, i) => {
+        const prefix = norm(it.ma);
+        const q = (stt && qty.get(prefix + '|#|' + stt + '|' + unit))
+          ?? (!qty.hasEstimate && qty.get(prefix + '|legacy|' + norm(congTac) + '|' + unit));
+        if (q == null) missingQty.add(it.ma);
+        else if (doneFlags[i]) value += Number(q) * rate;
+      });
     } else if (cachTinh === 'thu cong') {
       const rec = manualMap.get(norm(hangMuc));
       const pct = rec == null ? 0 : Number(rec.pct != null ? rec.pct : rec);
@@ -1554,6 +1597,7 @@ function valueProgress(items, log, budget, opts) {
     byCongTac: [...byCongTac.values()].map(x => ({ ...x, total: x.total * hopDongFactor, done: x.done * hopDongFactor, pct: x.total ? x.done / x.total : 0 })),
     manual: [...manualRows.values()].map(x => ({ ten: x.ten, pct: x.pct })),
     extras: { count: extra.length, done: extra.filter(it => it.level > 0 || it.doing.size > 0).length, codes: extra.map(it => it.ma) },
+    thieuKhoiLuong: [...missingQty],
   };
 }
 
@@ -2121,6 +2165,7 @@ if (typeof module !== 'undefined') {
     ALL, APP_VERSION, norm, toIso, cellStr, gviz, loadAll, buildData, cfgGet, filterCatalog,
     buildPhotos, groupPhotos, photosToday, loadPhotos,
     derive, progressState, summarize, submissions, latestSubmission,
+    sitePlanTooltip,
     khoiParse, paceOf, milestoneSummary, stageBars, groupPace, classificationBars, classLabel,
     doingTasks, waitingAcceptance, dailyByTask, areaSummary,
     parseMessage, matchSteps, resolveHint, tokenize, inferLoai,

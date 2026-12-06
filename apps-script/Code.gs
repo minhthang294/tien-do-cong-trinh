@@ -20,7 +20,7 @@ const CHI_PHI_HEADERS = {
   'Dự toán': ['Hạng mục', 'Nhóm dự toán', 'STT', 'Công việc', 'Đơn vị', 'Khối lượng', 'Đơn giá', 'Thành tiền', 'Loại', 'Phân loại', 'Công tác', 'Cách tính'],
   'Hệ số': ['Khóa', 'Giá trị'],
   'Cấu hình': ['Khóa', 'Giá trị'],
-  'Khối lượng cấu kiện': ['Mã', 'Công tác', 'Khối lượng', 'Đơn vị', 'Nguồn'],
+  'Khối lượng cấu kiện': ['Mã', 'STT dự toán', 'Công tác', 'Khối lượng', 'Đơn vị', 'Nguồn'],
 };
 const PHOTO_ROOT = 'Ảnh tiến độ';
 const PHOTO_MAX = 10 * 1024 * 1024;
@@ -427,6 +427,17 @@ function numValue(v) {
   return isFinite(n) ? n : 0;
 }
 
+function quantityValue(v) {
+  if (typeof v === 'number') return isFinite(v) && v >= 0 ? v : null;
+  let s = String(v == null ? '' : v).trim();
+  if (!s) return null;
+  if (s.includes(',') && s.includes('.')) {
+    s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  } else s = s.replace(',', '.');
+  const n = Number(s);
+  return isFinite(n) && n >= 0 ? n : null;
+}
+
 function validateReport(req) {
   if (!req.id || typeof req.id !== 'string' || req.id.length > 100) return 'ID lần nhập không hợp lệ.';
   if (!validDate(String(req.ngay || ''))) return 'Ngày phải có dạng yyyy-mm-dd.';
@@ -580,14 +591,24 @@ function readHeSo(cs) {
 
 function readQuantities(cs) {
   const map = new Map();
+  map.hasEstimate = false;
   const sh = cs.getSheetByName('Khối lượng cấu kiện');
   if (!sh || sh.getLastRow() < 2) return map;
   const h = readHeaders(sh);
-  const ma = findCol(h, ['Mã']), ct = findCol(h, ['Công tác']), kl = findCol(h, ['Khối lượng']);
+  const ma = findCol(h, ['Mã']), stt = findCol(h, ['STT dự toán']), ct = findCol(h, ['Công tác']);
+  const kl = findCol(h, ['Khối lượng']), dv = findCol(h, ['Đơn vị']);
   if (ma < 0 || ct < 0 || kl < 0) return map;
   sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().forEach(r => {
-    const q = numValue(r[kl]);
-    if (r[ma] && r[ct] && q > 0) map.set(normText(r[ma]) + '|' + normText(r[ct]), q);
+    const raw = r[kl];
+    if (!r[ma] || String(raw == null ? '' : raw).trim() === '') return;
+    const q = quantityValue(raw), unit = dv >= 0 ? normText(r[dv]) : '';
+    if (q == null) return;
+    const estimate = stt >= 0 ? normText(r[stt]).replace(/\.0+$/, '') : '';
+    if (estimate) map.hasEstimate = true;
+    const key = estimate
+      ? normMa(r[ma]) + '|#|' + estimate + '|' + unit
+      : normMa(r[ma]) + '|legacy|' + normText(r[ct]) + '|' + unit;
+    map.set(key, q);
   });
   return map;
 }
@@ -621,6 +642,7 @@ function calcValue(ss, cs, budget, heSo) {
   const extra = progress.items.filter(isExtraItem);
   const byHangMuc = new Map(), byCongTac = new Map(), manualRows = new Map();
   let total = 0, done = 0;
+  const missingQty = new Set();
   const add = (map, key, t, d) => {
     if (!map.has(key)) map.set(key, { ten: key, total: 0, done: 0 });
     const x = map.get(key); x.total += t; x.done += d;
@@ -635,19 +657,15 @@ function calcValue(ss, cs, budget, heSo) {
         && (!row.phanLoai || normText(it.phanloai) === normText(row.phanLoai)));
       const idx = group.map(it => it.steps.findIndex(n => normText(n) === normText(row.congTac)));
       const doneFlags = group.map((it, i) => idx[i] >= 0 && (progress.level.get(normMa(it.ma)) || 0) > idx[i]);
-      const qs = group.map(it => qty.get(normMa(it.ma) + '|' + normText(row.congTac)) || 0);
-      const positive = qs.filter(x => x > 0);
-      if (group.length) {
-        if (positive.length) {
-          const avg = positive.reduce((s, x) => s + x, 0) / positive.length;
-          const weights = qs.map(x => x > 0 ? x : avg);
-          const tw = weights.reduce((s, x) => s + x, 0);
-          const dw = weights.reduce((s, x, i) => s + (doneFlags[i] ? x : 0), 0);
-          value = amount * (tw ? dw / tw : 0);
-        } else {
-          value = amount * doneFlags.filter(Boolean).length / group.length;
-        }
-      }
+      const unit = normText(row.donVi);
+      const estimateKey = normText(row.stt).replace(/\.0+$/, '');
+      group.forEach((it, i) => {
+        const byEstimate = estimateKey && normMa(it.ma) + '|#|' + estimateKey + '|' + unit;
+        const byLegacy = normMa(it.ma) + '|legacy|' + normText(row.congTac) + '|' + unit;
+        const key = byEstimate && qty.has(byEstimate) ? byEstimate : (!qty.hasEstimate ? byLegacy : '');
+        if (!qty.has(key)) missingQty.add(it.ma);
+        else if (doneFlags[i]) value += qty.get(key) * row.donGia;
+      });
     } else if (cach === 'thu cong') {
       const pct = manual.get(normText(keyHang));
       const p = pct == null ? 0 : pct;
@@ -683,6 +701,7 @@ function calcValue(ss, cs, budget, heSo) {
       done: extra.filter(it => (progress.level.get(normMa(it.ma)) || 0) > 0).length,
       codes: extra.map(it => it.ma),
     },
+    thieuKhoiLuong: [...missingQty],
   };
 }
 

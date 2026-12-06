@@ -122,6 +122,7 @@ test('bảng nhiệt: đánh dấu phát sinh, tổng hàng và tổng ngày', (
   assert.equal(heat.dayTotals[2], 1);
   assert.equal(heat.dayTotals[3], 1);
   assert.equal(heat.grandTotal, 4);
+  assert.deepEqual(duc.cells.map(cell => cell.codes.length), [0, 0, 1, 0, 2, 0, 0]);
 });
 
 test('nhân lực theo ngày: đủ ngày, đúng thứ tự loại cố định', () => {
