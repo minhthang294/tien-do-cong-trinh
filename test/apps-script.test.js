@@ -614,6 +614,54 @@ function quantityCostBook(withStt) {
   return makeBook('cost-1', [cfg, duToan, heSo, makeSheet('Khối lượng cấu kiện', headers, rows)]);
 }
 
+function chungCostBook(loai = 'Cọc') {
+  const cfg = makeSheet('Cấu hình', ['Khóa', 'Giá trị'], []);
+  const duToan = makeSheet('Dự toán', ['Hạng mục', 'Nhóm dự toán', 'STT', 'Công việc', 'Đơn vị', 'Khối lượng', 'Đơn giá', 'Thành tiền', 'Loại', 'Phân loại', 'Công tác', 'Cách tính'], [
+    ['I. Sửa chữa cọc', '', 1, 'Chi phí chung', '', 0, 0, 200, loai, '', '', ' Chung '],
+  ]);
+  return makeBook('cost-1', [cfg, duToan, makeSheet('Hệ số', ['Khóa', 'Giá trị'], []), makeSheet('Khối lượng cấu kiện', ['Mã', 'STT dự toán', 'Công tác', 'Khối lượng', 'Đơn vị', 'Nguồn'], [])]);
+}
+
+test('chiPhi dòng chung chưa tính khi còn bước cấu kiện chưa xong', () => {
+  const { book } = baseBook();
+  const api = load(book, { 'cost-1': chungCostBook() });
+  api.ganSheetChiPhi('sheet-ptsc', 'cost-1');
+  const res = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc' });
+  assert.equal(res.daLam.sauThue, 0);
+  assert.deepEqual(res.dongChung, [{ hangMuc: 'I. Sửa chữa cọc', xong: false }]);
+  assert.deepEqual(res.thieuKhoiLuong, []);
+});
+
+test('chiPhi dòng chung tính đủ khi mọi bước cấu kiện đã xong', () => {
+  const { book, nk } = baseBook();
+  nk.data.push(['2026-11-02', 'C64', 'Quét keo, phun cát', 'Xong', '', 'An', '']);
+  const api = load(book, { 'cost-1': chungCostBook() });
+  api.ganSheetChiPhi('sheet-ptsc', 'cost-1');
+  const res = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc' });
+  assert.equal(res.daLam.sauThue, 200);
+  assert.deepEqual(res.dongChung, [{ hangMuc: 'I. Sửa chữa cọc', xong: true }]);
+});
+
+test('chiPhi dòng chung không tính khi nhóm cấu kiện rỗng', () => {
+  const { book } = baseBook();
+  const api = load(book, { 'cost-1': chungCostBook('Dầm') });
+  api.ganSheetChiPhi('sheet-ptsc', 'cost-1');
+  const res = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc' });
+  assert.equal(res.daLam.sauThue, 0);
+  assert.deepEqual(res.dongChung, [{ hangMuc: 'I. Sửa chữa cọc', xong: false }]);
+});
+
+test('chiPhi dòng chung không có Loại lấy cấu kiện từ các dòng cấu kiện cùng hạng mục', () => {
+  const { book, nk } = baseBook();
+  nk.data.push(['2026-11-02', 'C64', 'Quét keo, phun cát', 'Xong', '', 'An', '']);
+  const cost = chungCostBook('');
+  cost.getSheetByName('Dự toán').data.push(['I. Sửa chữa cọc', '', 2, 'Đục hà', 'm3', 1, 100, 100, 'Cọc', '', 'Đục hà, mài vệ sinh', 'Cấu kiện']);
+  const api = load(book, { 'cost-1': cost });
+  api.ganSheetChiPhi('sheet-ptsc', 'cost-1');
+  const res = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc' });
+  assert.deepEqual(res.dongChung, [{ hangMuc: 'I. Sửa chữa cọc', xong: true }]);
+});
+
 test('chiPhi khóa khối lượng theo Mã + STT dự toán, báo cấu kiện thiếu', () => {
   const { book, dm } = baseBook();
   dm.data.push(['C65', 'Cọc', 'Cọc I.1', '1', '1', 'A-34', '']);

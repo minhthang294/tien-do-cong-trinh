@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-06-9">
+<link rel="stylesheet" href="styles.css?v=2026-12-06-10">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -245,7 +245,7 @@
 
 <div id="chartTip" class="chart-tip" role="status" aria-live="polite"></div>
 
-<script src="common.js?v=2026-12-06-9"></script>
+<script src="common.js?v=2026-12-06-10"></script>
 <script>
 (function () {
   'use strict';
@@ -688,6 +688,10 @@
     const missing = missingCodes.length
       ? `<p class="value-note">Thiếu khối lượng thiết kế ở ${missingCodes.length} cấu kiện: ${missingCodes.slice(0, 8).map(esc).join(', ')}${missingCodes.length > 8 ? ', …' : ''}. Giá trị hiện tính bằng 0.</p>`
       : '';
+    const chungPending = (v.dongChung || []).filter(x => !x.xong).length;
+    const chungNote = chungPending
+      ? `<p class="value-note">Một số chi phí chung (bồn nước, bao tải…) chỉ tính khi cả hạng mục xong: ${chungPending} hạng mục chưa xong.</p>`
+      : '';
     $('valueBody').innerHTML = `<div class="value-totals">
       <div class="value-total"><span>Giá trị hợp đồng</span><b title="${esc(full(contract))}">${money(contract)}</b><small>trước thuế ${money(contractBefore)}</small></div>
       <div class="value-total"><span>Đã thực hiện</span><b title="${esc(full(done))}">${money(done)}</b><small>trước thuế ${money(doneBefore)}</small></div>
@@ -696,7 +700,7 @@
     </div>
     <div class="value-compare"><div class="value-compare__label"><span>Đã làm ${pc(pct)} giá trị hợp đồng</span><span title="${esc(full(done))} / ${esc(full(contract))}">${money(done)} / ${money(contract)}</span></div>
       <div class="progress" role="img" aria-label="Đã làm ${pc(pct)} giá trị hợp đồng"><i style="width:${Math.max(0, Math.min(100, pct * 100))}%"></i></div></div>
-    ${heSo}${manual}${extras}${missing}
+    ${heSo}${manual}${extras}${missing}${chungNote}
     <div class="queue-cols value-lists">
       <div class="queue-col"><h3>Theo hạng mục</h3><div class="scroll-frame value-frame">${valueBars(v.byHangMuc)}</div></div>
       <div class="queue-col"><h3>Theo công tác</h3><div class="scroll-frame value-frame">${valueBars(v.byCongTac)}</div></div>

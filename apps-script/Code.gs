@@ -642,7 +642,7 @@ function calcValue(ss, cs, budget, heSo) {
   const extra = progress.items.filter(isExtraItem);
   const byHangMuc = new Map(), byCongTac = new Map(), manualRows = new Map();
   let total = 0, done = 0;
-  const missingQty = new Set();
+  const missingQty = new Set(), dongChung = [];
   const add = (map, key, t, d) => {
     if (!map.has(key)) map.set(key, { ten: key, total: 0, done: 0 });
     const x = map.get(key); x.total += t; x.done += d;
@@ -666,6 +666,18 @@ function calcValue(ss, cs, budget, heSo) {
         if (!qty.has(key)) missingQty.add(it.ma);
         else if (doneFlags[i]) value += qty.get(key) * row.donGia;
       });
+    } else if (cach === 'chung') {
+      const matches = componentRow => design.filter(it => normText(it.loai) === normText(componentRow.loai)
+        && (!componentRow.phanLoai || normText(it.phanloai) === normText(componentRow.phanLoai)));
+      const group = row.loai
+        ? matches(row)
+        : [...new Map(budget.filter(x => normText(x.hangMuc) === normText(row.hangMuc) && normText(x.cachTinh) === 'cau kien')
+          .flatMap(matches).map(it => [normMa(it.ma), it])).values()];
+      const xong = group.length > 0 && group.every(it => (progress.level.get(normMa(it.ma)) || 0) >= it.steps.length);
+      value = xong ? amount : 0;
+      const old = dongChung.find(x => normText(x.hangMuc) === normText(keyHang));
+      if (old) old.xong = old.xong && xong;
+      else dongChung.push({ hangMuc: keyHang, xong });
     } else if (cach === 'thu cong') {
       const pct = manual.get(normText(keyHang));
       const p = pct == null ? 0 : pct;
@@ -702,6 +714,7 @@ function calcValue(ss, cs, budget, heSo) {
       codes: extra.map(it => it.ma),
     },
     thieuKhoiLuong: [...missingQty],
+    dongChung,
   };
 }
 
