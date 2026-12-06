@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-05-1">
+<link rel="stylesheet" href="styles.css?v=2026-12-06-1">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -57,10 +57,6 @@
             <p id="topProgressNote">Thực tế so với kế hoạch toàn dự án.</p>
           </div>
           <span id="topProgressTag" hidden></span>
-        </div>
-        <div class="seg trend__mode" id="pctMode" role="group" aria-label="Cách tính tiến độ">
-          <button type="button" data-mode="value" aria-pressed="true" class="on">Theo giá trị</button>
-          <button type="button" data-mode="steps" aria-pressed="false">Theo số bước</button>
         </div>
         <div class="trend__figures" id="topFigures"></div>
         <div class="trend__bar anim" id="topBar" role="img" aria-label="Tiến độ thực tế và kế hoạch"><i class="bar-fill"></i><b></b></div>
@@ -250,7 +246,7 @@
 
 <div id="chartTip" class="chart-tip" role="status" aria-live="polite"></div>
 
-<script src="common.js?v=2026-12-05-1"></script>
+<script src="common.js?v=2026-12-06-1"></script>
 <script>
 (function () {
   'use strict';
@@ -410,36 +406,15 @@
     </div>`;
   }
 
-  // Cách tính tiến độ đầu trang: theo giá trị hợp đồng hoặc theo số bước; nhớ lựa chọn trên máy.
-  let PCT_MODE = 'value';
-  try { if (localStorage.getItem('pctMode') === 'steps') PCT_MODE = 'steps'; } catch (e) { /* bỏ qua */ }
-  document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('#pctMode button');
-    if (!b || b.disabled || !SUM) return;
-    PCT_MODE = b.dataset.mode;
-    try { localStorage.setItem('pctMode', PCT_MODE); } catch (err) { /* bỏ qua */ }
-    renderTop();
-  });
-
   function renderTop() {
     const s = SUM;
     const planPct = plannedPercent(s.start, s.deadline, TODAY, PLAN);
-    const byValue = PCT_MODE === 'value' && s.pctValue != null;
-    const actual = byValue ? s.pctValue : s.pct;
+    const actual = s.pct;
     const st = statusPace(actual, planPct, thresholdOf(DATA.cfg));
-    $('pctMode').querySelectorAll('button').forEach(b => {
-      const on = b.dataset.mode === (byValue ? 'value' : 'steps');
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', String(on));
-      if (b.dataset.mode === 'value') {
-        b.disabled = s.pctValue == null;
-        b.title = s.pctValue == null ? 'Chưa có số liệu giá trị' : '';
-      }
-    });
     const card = $('topProgress');
     card.classList.toggle('is-late', st.key === 'slow');
     card.classList.toggle('is-ahead', st.key === 'fast');
-    $('topFigures').innerHTML = `<div class="trend__fig"><span>Thực tế</span>${countup(Math.floor(actual * 100), '%')}<small>${byValue ? 'theo giá trị hợp đồng' : 'theo số bước'}</small></div>
+    $('topFigures').innerHTML = `<div class="trend__fig"><span>Thực tế</span>${countup(Math.floor(actual * 100), '%')}<small>theo số bước</small></div>
       <div class="trend__fig"><span>Kế hoạch hôm nay</span>${planPct == null ? '<b>chưa có</b>' : countup(Math.floor(planPct * 100), '%')}<small>${(PLAN.points.length || PLAN.columns.size) ? 'theo tab Kế hoạch' : 'nội suy toàn dự án'}</small></div>
       <div class="trend__fig"><span>Còn lại</span>${s.daysLeft == null ? '<b>chưa có</b>' : countup(s.daysLeft >= 0 ? s.daysLeft : Math.abs(s.daysLeft), '')}<small>${s.daysLeft == null ? 'chưa có hạn' : (s.daysLeft >= 0 ? 'ngày' : 'ngày quá hạn')}</small></div>`;
     const bar = $('topBar');
@@ -1367,18 +1342,7 @@
       s.reports = buildDailyReports(reportTable);
       s.plan = planData(planTable);
       s.api = apiUrlFor(project, SHARED, d.cfg);
-      // Dùng % theo giá trị lần gần nhất ngay từ đầu để không nhảy qua lại giữa hai cách tính.
-      try { const c = localStorage.getItem('pctValue:' + sheet); if (c != null && Number.isFinite(Number(c))) s.pctValue = Number(c); } catch (e) { /* bỏ qua */ }
       render(d, s);
-      if (API_URL) {
-        callApi({ action: 'tienDoGiaTri', sheet }).then(pctRes => {
-          if (pctRes.ok && pctRes.coDuToan && Number.isFinite(pctRes.pct)) {
-            s.pctValue = pctRes.pct;
-            try { localStorage.setItem('pctValue:' + sheet, String(pctRes.pct)); } catch (e) { /* bỏ qua */ }
-            renderTop();
-          }
-        }).catch(() => { /* quay về % theo số bước */ });
-      }
     } catch (e) {
       console.error(e);
       errorBox('Không đọc được sổ tiến độ từ cơ sở dữ liệu. Thử tải lại trang. ' + (e.message || e));
