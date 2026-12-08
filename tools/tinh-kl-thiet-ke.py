@@ -129,7 +129,7 @@ def self_check() -> None:
     assert PD1_COLUMNS["II"][9] == (19, 20)
     assert PILE_COMMON[11]
     assert PILE_SPECS["I"][15][0] == [17] and PILE_SPECS["II"][43][0] == [21, 22]
-    assert len(PILE_OUT_OF_DESIGN) == 17 and PILE_GROUP_OVERRIDE["F96"] == "III"
+    assert len(PILE_OUT_OF_DESIGN) == 17
     assert conversion_note("m2", "1m2", 1)
     assert not unit_conversion_ok("m²", "100kg", 0.01)
     snapshot = OUT / "danh-muc-snapshot.json"
@@ -138,6 +138,11 @@ def self_check() -> None:
         keys = {code_key(item["ma"]) for item in items}
         assert items and len(keys) == len(items)
         assert all(norm(item["nguon"]) == "thiet ke" for item in items)
+    f55_zero_stts = {r["stt"] for r in zero_group_rows(
+        {"ma": "F55", "loai": "Cọc", "phanLoai": "Nhóm II", "drawingGroup": "I"}, budget_rows()
+    )}
+    assert 22 in f55_zero_stts
+    assert not f55_zero_stts.intersection({31, 50})
 
 
 def table_items(path: Path, table: str | None) -> list[dict[str, object]]:
@@ -167,6 +172,12 @@ def table_items(path: Path, table: str | None) -> list[dict[str, object]]:
     return result
 
 
+def drawing_pile_groups() -> dict[str, str]:
+    with (PRIVATE / "ban-ve-coc.csv").open(encoding="utf-8-sig", newline="") as f:
+        return {code_key(row["ma"]): row["nhom_con"].split(".", 1)[0].upper()
+                for row in csv.DictReader(f) if row.get("ma") and row.get("nhom_con")}
+
+
 def read_catalog() -> tuple[list[dict[str, object]], str]:
     items: dict[str, dict[str, object]] = {}
     local_snapshot = OUT / "danh-muc-snapshot.json"
@@ -190,6 +201,10 @@ def read_catalog() -> tuple[list[dict[str, object]], str]:
     catalog_source = "tools/private/kl-thiet-ke/danh-muc-snapshot.json" if local_snapshot.exists() else (
         "tools/private/pd1.json, tools/private/pd3.json và tools/out/dap-moi.json"
     )
+    design_groups = drawing_pile_groups()
+    for item in items.values():
+        if norm(item["loai"]) == "coc":
+            item["drawingGroup"] = design_groups.get(code_key(item["ma"]), str(item["phanLoai"]).replace("Nhóm ", "").upper())
     return sorted(items.values(), key=lambda x: (str(x["khuVuc"]), str(x["ma"]))), (
         f"Catalog lấy từ snapshot cục bộ `{catalog_source}`, không phải dữ liệu gviz trực tiếp."
     )
@@ -216,13 +231,20 @@ def budget_rows() -> list[dict[str, object]]:
     return rows
 
 
+def zero_group_rows(item: dict[str, object], rows: list[dict[str, object]]) -> list[dict[str, object]]:
+    if norm(item["loai"]) != "coc" or norm(item["phanLoai"]) == norm(f"Nhóm {item.get('drawingGroup', '')}"):
+        return []
+    return [row for row in rows if norm(row["loai"]) == "coc"
+            and norm(row["phanLoai"]) == norm(item["phanLoai"])
+            and int(row["stt"]) not in PILE_COMMON]
+
+
 def item_applies(item: dict[str, object], row: dict[str, object]) -> bool:
     if norm(item["loai"]) != norm(row["loai"]):
         return False
     stt = int(row["stt"])
     if norm(item["loai"]) == "coc":
-        group = PILE_GROUP_OVERRIDE.get(code_key(item["ma"]))
-        return norm(f"Nhóm {group}") == norm(row["phanLoai"]) if group else norm(item["phanLoai"]) == norm(row["phanLoai"])
+        return norm(f"Nhóm {item.get('drawingGroup', str(item['phanLoai']).replace('Nhóm ', ''))}") == norm(row["phanLoai"])
     if 128 <= stt <= 137:
         return item["family"] == "broken"
     return item["family"] == "beam"
@@ -352,7 +374,6 @@ PILE_OUT_OF_DESIGN = {code_key(code) for code in (
     "A152", "A153", "A154", "A155", "B152", "B153", "B154", "B155",
     "D152", "D153", "D156", "D157", "E152", "E153", "E154", "E155", "E156",
 )}
-PILE_GROUP_OVERRIDE = {"F55": "I", "F75": "I", "F96": "III"}
 PD1_COLUMNS = {
     "I": {6: (16,), 7: (17,), 8: (18,), 9: (28,), 10: (29,), 11: (21,), 12: (22,), 13: (23,),
           14: (24,), 15: (25,), 16: (27,), 17: (32,), 18: (33,), 19: (34,), 20: (38,), 21: (41,), 22: (42,)},
@@ -444,7 +465,7 @@ def pile_quantity(item, row, book, attributes, columns, fallback, pd1_sheet, pd1
     code = code_key(item["ma"])
     if code in PILE_OUT_OF_DESIGN:
         return None, f"{PILE_FILE}; Sua chua coc DAP.pdf", "ngoài thiết kế (Bunke không có trong bản vẽ/THKL cọc)"
-    group = PILE_GROUP_OVERRIDE.get(code, group)
+    group = str(item.get("drawingGroup") or group)
     base = f"{PILE_FILE} — BKL nhóm {group}"
     if stt in PILE_COMMON:
         source = f"{PILE_FILE} — dòng BKL dùng chung"
@@ -677,10 +698,21 @@ def generate(items, rows, sources):
     output, missing = [], []
     totals_by_stt: dict[int, dict[str, float | int]] = defaultdict(lambda: {"sum": 0.0, "known": 0, "missing": 0})
     for item in items:
+        for row in zero_group_rows(item, rows):
+            output.append({
+                "ma": str(item["ma"]), "stt": int(row["stt"]), "congTac": str(row["congTac"]),
+                "khoiLuong": 0, "donVi": str(row["donVi"]),
+                "nguon": f"phát sinh (thiết kế Nhóm {item['drawingGroup']}, tăng chiều dài)",
+                "congViec": str(row["congViec"]), "loai": str(item["loai"]),
+                "khuVuc": str(item["khuVuc"] or "Chưa rõ"), "lyDo": "", "cachTinh": "",
+            })
+            totals_by_stt[int(row["stt"])]["known"] += 1
         for row in rows:
             if not item_applies(item, row):
                 continue
             quantity, source, reason = quantity_for(item, row, sources)
+            if code_key(item["ma"]) in PILE_OUT_OF_DESIGN:
+                quantity, source, reason = 0, "ngoài thiết kế (Bunke)", ""
             record = {
                 "ma": str(item["ma"]), "stt": int(row["stt"]), "congTac": str(row["congTac"]),
                 "khoiLuong": quantity, "donVi": str(row["donVi"]), "nguon": source,
@@ -706,6 +738,15 @@ def write_csv(records) -> None:
         writer.writerow(CSV_HEADERS)
         for row in records:
             writer.writerow([row["ma"], row["stt"], row["congTac"], show_qty(row["khoiLuong"]), row["donVi"], row["nguon"]])
+
+
+def write_upload_csv(records) -> None:
+    with (OUT / "kl-upload.csv").open("w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(CSV_HEADERS)
+        for row in records:
+            quantity = show_qty(row["khoiLuong"]).replace(".", ",")
+            writer.writerow([row["ma"], row["stt"], row["congTac"], quantity, row["donVi"], row["nguon"]])
 
 
 def write_reconciliation(records, rows, totals, catalog_note) -> Counter[str]:
@@ -849,6 +890,8 @@ def main() -> int:
     before_counts = read_missing_counts()
     records, missing, totals = generate(items, rows, sources)
     write_csv(records)
+    write_upload_csv(records)
+    assert len(records) == 7312
     counts = write_reconciliation(records, rows, totals, catalog_note)
     after_counts = write_missing(missing, catalog_note, before_counts)
     print(f"CSV: {len(records) - len(missing)} có số, {len(missing)} ô trống; danh mục {len(items)} mã.")
