@@ -662,6 +662,26 @@ test('chiPhi dòng chung không có Loại lấy cấu kiện từ các dòng c�
   assert.deepEqual(res.dongChung, [{ hangMuc: 'I. Sửa chữa cọc', xong: true }]);
 });
 
+test('chiPhi cấu kiện khác Phân loại được tính khi có khóa khối lượng đúng STT', () => {
+  const run = withQuantity => {
+    const { book, dm } = baseBook();
+    dm.data[0].push('Phân loại');
+    dm.data[1].push('Nhóm II');
+    const cost = quantityCostBook(true);
+    const budget = cost.getSheetByName('Dự toán');
+    budget.data.splice(2);
+    budget.data[1][9] = 'Nhóm I';
+    const quantities = cost.getSheetByName('Khối lượng cấu kiện');
+    quantities.data.splice(2);
+    if (!withQuantity) quantities.data.splice(1);
+    const api = load(book, { 'cost-1': cost });
+    api.ganSheetChiPhi('sheet-ptsc', 'cost-1');
+    return api.post({ action: 'chiPhi', sheet: 'sheet-ptsc' });
+  };
+  assert.equal(run(true).daLam.sauThue, 20);
+  assert.equal(run(false).daLam.sauThue, 0);
+});
+
 test('chiPhi khóa khối lượng theo Mã + STT dự toán, báo cấu kiện thiếu', () => {
   const { book, dm } = baseBook();
   dm.data.push(['C65', 'Cọc', 'Cọc I.1', '1', '1', 'A-34', '']);

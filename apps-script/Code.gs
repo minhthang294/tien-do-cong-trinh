@@ -653,12 +653,13 @@ function calcValue(ss, cs, budget, heSo) {
     const cach = normText(row.cachTinh);
     let value = 0;
     if (cach === 'cau kien') {
-      const group = design.filter(it => normText(it.loai) === normText(row.loai)
-        && (!row.phanLoai || normText(it.phanloai) === normText(row.phanLoai)));
-      const idx = group.map(it => it.steps.findIndex(n => normText(n) === normText(row.congTac)));
-      const doneFlags = group.map((it, i) => idx[i] >= 0 && (progress.level.get(normMa(it.ma)) || 0) > idx[i]);
       const unit = normText(row.donVi);
       const estimateKey = normText(row.stt).replace(/\.0+$/, '');
+      const group = design.filter(it => normText(it.loai) === normText(row.loai)
+        && ((!row.phanLoai || normText(it.phanloai) === normText(row.phanLoai))
+          || (estimateKey && qty.has(normMa(it.ma) + '|#|' + estimateKey + '|' + unit))));
+      const idx = group.map(it => it.steps.findIndex(n => normText(n) === normText(row.congTac)));
+      const doneFlags = group.map((it, i) => idx[i] >= 0 && (progress.level.get(normMa(it.ma)) || 0) > idx[i]);
       group.forEach((it, i) => {
         if (idx[i] < 0) return;
         const byEstimate = estimateKey && normMa(it.ma) + '|#|' + estimateKey + '|' + unit;
