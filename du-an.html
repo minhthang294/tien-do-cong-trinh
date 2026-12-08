@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-06-10">
+<link rel="stylesheet" href="styles.css?v=2026-12-08-1">
 </head>
 <body>
 <a class="skip" href="#main">Bỏ tới nội dung</a>
@@ -245,7 +245,7 @@
 
 <div id="chartTip" class="chart-tip" role="status" aria-live="polite"></div>
 
-<script src="common.js?v=2026-12-06-10"></script>
+<script src="common.js?v=2026-12-08-1"></script>
 <script>
 (function () {
   'use strict';
@@ -470,9 +470,6 @@
       }
     }
     const projPath = projPoints.length > 1 ? projPoints.map((p, k) => `${k ? 'L' : 'M'}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ') : '';
-    const projLabel = projPath ? (proj.reaches100
-      ? `Dự kiến xong ${esc(fd(proj.endDate).slice(0, 5))}`
-      : `▼ Đến hạn dự kiến đạt ${Math.min(99, Math.round(proj.endValue * 100))}%`) : '';
     const parts = [];
     [0, 0.25, 0.5, 0.75, 1].forEach(v => {
       parts.push(`<line class="viz-grid" x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}"/>`);
@@ -483,15 +480,12 @@
     parts.push(`<path class="s-curve__plan" d="${planPath}" fill="none" stroke="var(--color-plan)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`);
     parts.push(`<path class="s-curve__actual" pathLength="1" d="${actualPath}" fill="none" stroke="var(--color-actual)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`);
     if (projPath) parts.push(`<path class="s-curve__projected" d="${projPath}" fill="none" stroke="var(--color-actual)" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round" stroke-linecap="round"/>`);
-    if (projLabel) {
-      const lx = x(proj.endIndex), ly = y(proj.endValue);
-      const anchor = lx > W - pad.r - 120 ? 'end' : 'start';
-      parts.push(`<text class="s-curve__proj-label${proj.slow ? ' is-slow' : ''}" x="${(anchor === 'end' ? lx - 6 : lx + 6).toFixed(1)}" y="${Math.max(pad.t + 10, ly - 8).toFixed(1)}" text-anchor="${anchor}">${projLabel}</text>`);
-    }
+    if (projPath) parts.push(`<circle cx="${x(proj.endIndex).toFixed(1)}" cy="${y(proj.endValue).toFixed(1)}" r="3" fill="var(--color-actual)"/>`);
     const todayIndex = data.dates.findIndex(d => d.date === TODAY);
     if (todayIndex >= 0) {
       parts.push(`<line class="viz-today" x1="${x(todayIndex)}" x2="${x(todayIndex)}" y1="${pad.t}" y2="${H - pad.b}"/>`);
-      parts.push(`<text class="viz-today-label" x="${x(todayIndex) + 4}" y="${pad.t + 10}">Hôm nay</text>`);
+      const todayAnchor = x(todayIndex) > W - pad.r - 56 ? 'end' : 'start';
+      parts.push(`<text class="viz-today-label" x="${x(todayIndex) + (todayAnchor === 'end' ? -4 : 4)}" y="${pad.t + 10}" text-anchor="${todayAnchor}">Hôm nay</text>`);
     }
     parts.push(`<line class="scurve-cross" x1="0" x2="0" y1="${pad.t}" y2="${H - pad.b}"/>`);
     parts.push(`<circle class="scurve-dot" r="4" fill="var(--color-actual)" cx="0" cy="0"/>`);
@@ -500,11 +494,11 @@
     parts.push(`<rect class="scurve-hit" x="${pad.l}" y="${pad.t}" width="${W - pad.l - pad.r}" height="${H - pad.t - pad.b}"/>`);
     const cap = [];
     if (data.start && data.deadline) cap.push(`Từ ${esc(fd(data.start))} đến ${esc(fd(data.deadline))}.`);
-    if (projPath) cap.push('Dự kiến theo tốc độ 7 ngày gần nhất.');
+    if (projPath) cap.push(`Theo tốc độ 7 ngày gần nhất, ${proj.reaches100 ? `dự kiến xong ${esc(fd(proj.endDate).slice(0, 5))}` : `đến hạn dự kiến đạt <strong>${Math.min(99, Math.round(proj.endValue * 100))}%</strong>`}.`);
     if (proj && proj.note) cap.push(proj.note);
     box.innerHTML = `<div class="scurve-wrap anim"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tiến độ lũy kế toàn dự án: thực tế, dự kiến và kế hoạch">${parts.join('')}</svg></div>
       <div class="chart__legend"><span><i class="line" style="background:var(--color-actual)"></i>Thực tế</span><span><i class="line" style="background:repeating-linear-gradient(90deg,var(--color-actual) 0 4px,transparent 4px 7px)"></i>Dự kiến</span><span><i class="line" style="background:var(--color-plan)"></i>Kế hoạch</span></div>
-      <p class="chart__caption">${cap.length ? cap.join(' ') : 'Chưa đủ ngày khởi công và hạn để vẽ.'}</p>`;
+      <p class="chart__caption${projPath && !proj.reaches100 ? ' is-slow' : ''}">${cap.length ? cap.join(' ') : 'Chưa đủ ngày khởi công và hạn để vẽ.'}</p>`;
     $('sCurveTable').innerHTML = `<div class="table-scroll"><table class="data-table"><thead><tr><th>Ngày</th><th>Thực tế</th><th>Dự kiến</th><th>Kế hoạch</th></tr></thead><tbody>${
       data.dates.map(d => `<tr><td class="num">${esc(fd(d.date))}</td><td class="num">${d.actual == null ? '—' : pc(d.actual)}</td><td class="num">${d.projected == null ? '—' : pc(d.projected)}</td><td class="num">${d.planned == null ? 'chưa có' : pc(d.planned)}</td></tr>`).join('')
     }</tbody></table></div>`;

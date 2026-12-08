@@ -19,4 +19,12 @@ assert.match(html, /label: 'Phát sinh đã hoàn thành'[\s\S]*?hint: `\$\{done
   'thanh phát sinh ghi rõ số đã xong và đang làm');
 assert.match(css, /\.titleblock:not\(\.titleblock--footer\)\s*\{[^}]*grid-template-columns:\s*repeat\(3,/,
   'khung tên đầu trang dùng ba cột');
+assert.doesNotMatch(html, /s-curve__proj-label|const projLabel/,
+  'nhãn dự báo không còn nằm trong SVG');
+assert.match(html, /Theo tốc độ 7 ngày gần nhất, \$\{proj\.reaches100 \? `dự kiến xong \$\{esc\(fd\(proj\.endDate\)\.slice\(0, 5\)\)\}` : `đến hạn dự kiến đạt <strong>/,
+  'caption ghi ngày hoàn tất hoặc phần trăm dự kiến đến hạn');
+assert.match(html, /chart__caption\$\{projPath && !proj\.reaches100 \? ' is-slow' : ''\}/,
+  'caption dự báo chậm dùng trạng thái cảnh báo');
+assert.match(html, /todayAnchor === 'end' \? -4 : 4\).*text-anchor="\$\{todayAnchor\}"/,
+  'nhãn hôm nay chuyển sang trái khi gần mép phải');
 console.log('ok  hiển thị ô sản lượng và thanh tỷ lệ đúng dữ liệu');

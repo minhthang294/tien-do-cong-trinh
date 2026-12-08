@@ -19,8 +19,8 @@
 /* Hallmark · dropped "Đường cong S" · the block now belongs to the overall progress and the chart keeps an aria-label */
 /* Hallmark · reworded "Tiến độ theo hạng mục" and "Số cấu kiện đã qua từng bước" to "Tiến độ từng công tác" · the same counts now read per segment */
 /* Hallmark · reworded "Mặt bằng" and "Chi tiết cấu kiện" to "Mặt bằng <phân đoạn>" and "Chi tiết cấu kiện" · each view shows one segment */
-@import url("./tokens.css?v=2026-12-06-10");
-@import url("./base.css?v=2026-12-06-10");
+@import url("./tokens.css?v=2026-12-08-1");
+@import url("./base.css?v=2026-12-08-1");
 
 body { font-synthesis: none; }
 h1, h2 { line-height: 1.02; }
@@ -837,8 +837,7 @@ input:disabled, select:disabled, textarea:disabled { background: var(--color-pap
 .js .anim.is-in .s-curve__actual { stroke-dashoffset: 0; transition: stroke-dashoffset 720ms cubic-bezier(.2,.7,.2,1); }
 .js .anim .s-curve__projected { opacity: 0; }
 .js .anim.is-in .s-curve__projected { opacity: 1; transition: opacity 480ms cubic-bezier(.2,.7,.2,1) 720ms; }
-.s-curve__proj-label { font-family: var(--font-outlier); font-size: 10px; fill: var(--color-ink-2); }
-.s-curve__proj-label.is-slow { fill: var(--status-critical); }
+.chart__caption.is-slow { color: var(--status-critical); }
 .js .anim .spark-line { opacity: 0; }
 .js .anim.is-in .spark-line { opacity: 1; transition: opacity 520ms cubic-bezier(.2,.7,.2,1); }
 .js .is-switch .anim.is-in .bar-fill { transition-duration: 200ms; }
