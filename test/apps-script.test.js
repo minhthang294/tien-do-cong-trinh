@@ -672,6 +672,19 @@ test('chiPhi khóa khối lượng theo Mã + STT dự toán, báo cấu kiện 
   assert.deepEqual(res.thieuKhoiLuong, ['C65']);
 });
 
+test('chiPhi bỏ qua cấu kiện không có công tác của dòng dự toán', () => {
+  const { book, ct, dm } = baseBook();
+  ct.data.push(['Cọc I.2', 1, 'Khoan kiểm tra']);
+  dm.data.push(['C65', 'Cọc', 'Cọc I.2', '1', '1', 'A-34', '']);
+  const cost = quantityCostBook(true);
+  cost.getSheetByName('Khối lượng cấu kiện').data.push(['C65', 2, 'Đục hà, mài vệ sinh', 0.1, 'm3', 'Thiết kế']);
+  const api = load(book, { 'cost-1': cost });
+  api.ganSheetChiPhi('sheet-ptsc', 'cost-1');
+  const res = api.post({ action: 'chiPhi', sheet: 'sheet-ptsc' });
+  assert.ok(Math.abs(res.daLam.sauThue - 70) < 1e-9);
+  assert.deepEqual(res.thieuKhoiLuong, []);
+});
+
 test('chiPhi vẫn đọc bảng khối lượng cũ và tách đơn vị', () => {
   const { book, dm } = baseBook();
   dm.data.push(['C65', 'Cọc', 'Cọc I.1', '1', '1', 'A-34', '']);

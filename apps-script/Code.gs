@@ -660,6 +660,7 @@ function calcValue(ss, cs, budget, heSo) {
       const unit = normText(row.donVi);
       const estimateKey = normText(row.stt).replace(/\.0+$/, '');
       group.forEach((it, i) => {
+        if (idx[i] < 0) return;
         const byEstimate = estimateKey && normMa(it.ma) + '|#|' + estimateKey + '|' + unit;
         const byLegacy = normMa(it.ma) + '|legacy|' + normText(row.congTac) + '|' + unit;
         const key = byEstimate && qty.has(byEstimate) ? byEstimate : (!qty.hasEstimate ? byLegacy : '');
