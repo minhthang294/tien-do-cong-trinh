@@ -22,6 +22,7 @@ SOURCE = Path.home() / "dev" / "work" / "Sua chua cau cang DAP_26.8"
 PILE_FILE = "THKL Sửa chữa cọc.xlsx"
 BEAM_FILE = "THKL Sửa Chữa Dầm cầu Chính, Bunke.Cảng DAP -2.xlsx"
 PD1_FILE = "Bao_cao_khoi_luong_PD01_DAP_hoan_chinh_final.xlsx"
+ESTIMATE_FILE = "DT Cau Cang DAP. Hai Phong.26.8.26xls.xls"
 CSV_HEADERS = ["Mã", "STT dự toán", "Công tác", "Khối lượng", "Đơn vị", "Nguồn"]
 
 
@@ -127,6 +128,8 @@ def self_check() -> None:
     assert unit_conversion_ok("m3", "m2", 100)
     assert PD1_COLUMNS["II"][9] == (19, 20)
     assert PILE_COMMON[11]
+    assert PILE_SPECS["I"][15][0] == [17] and PILE_SPECS["II"][43][0] == [21, 22]
+    assert len(PILE_OUT_OF_DESIGN) == 17 and PILE_GROUP_OVERRIDE["F96"] == "III"
     assert conversion_note("m2", "1m2", 1)
     assert not unit_conversion_ok("m²", "100kg", 0.01)
     snapshot = OUT / "danh-muc-snapshot.json"
@@ -218,7 +221,8 @@ def item_applies(item: dict[str, object], row: dict[str, object]) -> bool:
         return False
     stt = int(row["stt"])
     if norm(item["loai"]) == "coc":
-        return norm(item["phanLoai"]) == norm(row["phanLoai"])
+        group = PILE_GROUP_OVERRIDE.get(code_key(item["ma"]))
+        return norm(f"Nhóm {group}") == norm(row["phanLoai"]) if group else norm(item["phanLoai"]) == norm(row["phanLoai"])
     if 128 <= stt <= 137:
         return item["family"] == "broken"
     return item["family"] == "beam"
@@ -316,14 +320,14 @@ PILE_SPECS = {
     "I": {
         1: ([6], 1), 2: ([21], 1), 3: ([21], 1), 4: ([7], 1), 5: ([8], 1), 6: ([9], 1),
         7: ([10], 1), 8: ([11], 1), 9: ([12], 1), 10: ([13], 1), 12: ([14], 0.1),
-        13: ([15], 1), 14: ([16], 1), 17: ([20], 1), 18: ([6], 0.01), 19: ([6], 0.04),
+        13: ([15], 1), 14: ([16], 1), 15: ([17], 1), 16: ([18, 19], 1), 17: ([20], 1), 18: ([6], 0.01), 19: ([6], 0.04),
         20: ([6], 0.05), 21: ([22], 1),
     },
     "II": {
         22: ([6], 1), 23: ([29], 1), 24: ([29], 1), 25: ([7], 1), 26: ([8], 1), 27: ([9], 1),
         28: ([10], 1), 29: ([11], 1), 30: ([12], 1), 32: ([13], 0.1), 33: ([14], 1),
         34: ([15], 1), 35: ([19], 1), 36: ([23], 1), 37: ([25], 1), 38: ([24], 0.1),
-        39: ([16], 1), 40: ([17], 1), 41: ([18], 1), 44: ([26], 1), 45: ([6], 0.01),
+        39: ([16], 1), 40: ([17], 1), 41: ([18], 1), 42: ([20], 1), 43: ([21, 22], 1), 44: ([26], 1), 45: ([6], 0.01),
         46: ([6], 0.04), 47: ([6], 0.05), 48: ([27], 100), 49: ([28], 1), 50: ([30], 1), 51: ([31], 1),
     },
     "III": {
@@ -331,18 +335,10 @@ PILE_SPECS = {
         57: ([9], 1), 58: ([10], 1), 59: ([11], 1), 60: ([12], 1), 61: ([13], 1),
         62: ([14], 1), 64: ([15], 0.1), 65: ([16], 1), 66: ([17], 1), 67: ([21], 1),
         68: ([25], 1), 69: ([27], 1), 70: ([26], 0.1), 71: ([18], 1), 72: ([19], 1),
-        73: ([20], 1), 76: ([28], 1), 77: ([29], 1), 78: ([30], 1), 79: ([8], 0.01),
+        73: ([20], 1), 74: ([22], 1), 75: ([23, 24], 1), 76: ([28], 1), 77: ([29], 1), 78: ([30], 1), 79: ([8], 0.01),
         81: ([8], 0.04), 82: ([8], 0.05), 83: ([31], 100), 84: ([32], 0.1), 85: ([33], 1),
         86: ([35], 1), 87: ([36], 1),
     },
-}
-PILE_UNMAPPED = {
-    15: "bảng nguồn chỉ ghi các loại tấm sợi, không tách khối lượng lớp đầu theo mã",
-    16: "bảng nguồn chỉ ghi các loại tấm sợi, không tách khối lượng lớp tiếp theo theo mã",
-    42: "bảng nguồn chỉ ghi các loại tấm sợi, không tách lớp đầu/lớp tiếp theo theo mã",
-    43: "bảng nguồn chỉ ghi các loại tấm sợi, không tách lớp đầu/lớp tiếp theo theo mã",
-    74: "bảng nguồn chỉ ghi các loại tấm sợi, không tách lớp đầu/lớp tiếp theo theo mã",
-    75: "bảng nguồn chỉ ghi các loại tấm sợi, không tách lớp đầu/lớp tiếp theo theo mã",
 }
 PILE_COMMON = {
     11: "bồn nước không có phân bổ theo từng cọc trong bảng nguồn",
@@ -352,6 +348,11 @@ PILE_COMMON = {
     63: "bồn nước không có phân bổ theo từng cọc trong bảng nguồn",
     86: "bao tải là dòng dùng chung, không phân bổ theo từng cọc",
 }
+PILE_OUT_OF_DESIGN = {code_key(code) for code in (
+    "A152", "A153", "A154", "A155", "B152", "B153", "B154", "B155",
+    "D152", "D153", "D156", "D157", "E152", "E153", "E154", "E155", "E156",
+)}
+PILE_GROUP_OVERRIDE = {"F55": "I", "F75": "I", "F96": "III"}
 PD1_COLUMNS = {
     "I": {6: (16,), 7: (17,), 8: (18,), 9: (28,), 10: (29,), 11: (21,), 12: (22,), 13: (23,),
           14: (24,), 15: (25,), 16: (27,), 17: (32,), 18: (33,), 19: (34,), 20: (38,), 21: (41,), 22: (42,)},
@@ -437,21 +438,17 @@ def pd1_quantity(item, row, group, source_rows, factor, report_sheet, report_row
     return sum(values) * factor, base + conversion_note(source_unit, row["donVi"], factor), ""
 
 
-def pile_quantity(item, row, book, attributes, columns, fallback, pd1_sheet, pd1_rows):
+def pile_quantity(item, row, book, attributes, columns, fallback, pd1_sheet, pd1_rows, diving_rates):
     group = "I" if norm(item["phanLoai"]) == "nhom i" else "II" if norm(item["phanLoai"]) == "nhom ii" else "III" if norm(item["phanLoai"]) == "nhom iii" else ""
     stt = int(row["stt"])
+    code = code_key(item["ma"])
+    if code in PILE_OUT_OF_DESIGN:
+        return None, f"{PILE_FILE}; Sua chua coc DAP.pdf", "ngoài thiết kế (Bunke không có trong bản vẽ/THKL cọc)"
+    group = PILE_GROUP_OVERRIDE.get(code, group)
     base = f"{PILE_FILE} — BKL nhóm {group}"
     if stt in PILE_COMMON:
         source = f"{PILE_FILE} — dòng BKL dùng chung"
         return None, source, PILE_COMMON[stt]
-    if stt in PILE_UNMAPPED:
-        return None, base, PILE_UNMAPPED[stt]
-    if stt in {51, 87}:
-        source_sheet = "BKL N2" if stt == 51 else "BKL N3"
-        return None, f"{PILE_FILE} — {source_sheet} (công); dự toán Chiết tính/Đơn giá chi tiết (ca)", (
-            "định mức thể hiện công thợ lặn theo công việc, không có hệ số quy đổi từ khối lượng chính sang ca"
-        )
-
     def pd1_or(source, reason):
         spec = PILE_SPECS.get(group, {}).get(stt)
         if spec:
@@ -460,7 +457,7 @@ def pile_quantity(item, row, book, attributes, columns, fallback, pd1_sheet, pd1
                 return quantity
         return None, source, reason
 
-    meta = attributes.get((group, code_key(item["ma"])), [])
+    meta = attributes.get((group, code), [])
     unique = list(dict.fromkeys(meta))
     if len(unique) == 1:
         l1, location, thickness, stat_ref = unique[0]
@@ -468,6 +465,22 @@ def pile_quantity(item, row, book, attributes, columns, fallback, pd1_sheet, pd1
         matches = columns.get(group, {}).get(key, []) if key else []
         if len(matches) == 1:
             sheet_name, col = matches[0]
+            if stt in {51, 87}:
+                rate = diving_rates.get(group)
+                source_row = 31 if group == "II" else 36 if group == "III" else None
+                if rate is None or source_row is None:
+                    return None, f"{PILE_FILE} — BKL thợ lặn; {ESTIMATE_FILE}", "không có định mức công lặn đúng dòng"
+                if unit_key(inherited_unit(book[sheet_name], source_row)) != "cong":
+                    return None, f"{PILE_FILE} — {sheet_name}!{get_column_letter(col)}{source_row}", "đơn vị nguồn không phải công thợ lặn"
+                cell = book[sheet_name].cell(source_row, col)
+                quantity = decimal(cell.value)
+                source = (
+                    f"{PILE_FILE} — {sheet_name}!{cell.coordinate} (công) × {ESTIMATE_FILE} — "
+                    f"Chiết tính định mức {rate[1]} (ca); quy ước 1 ca = 1 công"
+                )
+                if quantity is None:
+                    return None, source, "ô thiết kế thợ lặn trống; không có khối lượng chính để tính"
+                return quantity * rate[0], source, ""
             spec = PILE_SPECS.get(group, {}).get(stt)
             if spec:
                 source_rows, factor = spec
@@ -485,10 +498,12 @@ def pile_quantity(item, row, book, attributes, columns, fallback, pd1_sheet, pd1
                 total = sum(values) * factor
                 note = conversion_note(source_unit, row["donVi"], factor)
                 return total, f"{PILE_FILE} — " + "; ".join(refs) + note, ""
-            reason = PILE_UNMAPPED.get(stt, "không có phép tách theo STT được xác nhận trong bảng nguồn")
+            reason = "không có phép tách theo STT được xác nhận trong bảng nguồn"
             return pd1_or(f"{PILE_FILE} — {sheet_name}!{get_column_letter(col)} (BKL per cọc)", reason)
         source = f"{PILE_FILE} — {stat_ref}; BKL nhóm {group}"
         if not matches:
+            if code == "F96":
+                return None, source, "F96 có L1=1m, t=7cm ở cầu chính; BKL N3 - L2 chỉ có cột t=7cm ở cầu dẫn"
             return pd1_or(source, "không tìm thấy cột BKL khớp L1, khu vực và chiều dày của mã")
         return pd1_or(source, "có nhiều cột BKL cùng thông số, không chọn tùy ý")
     if len(unique) > 1:
@@ -510,6 +525,27 @@ def pile_quantity(item, row, book, attributes, columns, fallback, pd1_sheet, pd1
     elif record:
         fallback_reason = "nguồn PĐ2 chỉ có khối lượng gộp theo công tác, không tách được dòng dự toán này"
     return None, base, fallback_reason or "không có mã trong bảng thống kê thiết kế cọc đã lưu"
+
+
+def diving_rates() -> dict[str, tuple[float, str]]:
+    import xlrd
+
+    path = SOURCE / ESTIMATE_FILE
+    book = xlrd.open_workbook(str(path), on_demand=True)
+    sheet = book.sheet_by_name("Chiết tính")
+    expected = {47: "II", 81: "III"}
+    result = {}
+    for r in range(sheet.nrows):
+        number = stt_num(sheet.cell_value(r, 0))
+        label = norm(sheet.cell_value(r, 2))
+        if number not in expected or label != norm("Thợ lặn phục vụ công tác vệ sinh và lắp đặt vỏ"):
+            continue
+        if unit_key(sheet.cell_value(r, 3)) != "ca":
+            continue
+        rate = decimal(sheet.cell_value(r, 4))
+        if rate is not None:
+            result[expected[number]] = (rate, f"E{r + 1}")
+    return result
 
 
 BEAM_SPECS = {
@@ -534,6 +570,8 @@ def row_value(sheet, row: int, col: int, filename: str, formula_sheet=None):
 def matrix_quantity(item, row, beam_sheet, beam_columns, formula_sheet):
     stt = int(row["stt"])
     key = beam_code_key(item["ma"])
+    if key in {beam_code_key("A-B-153"), beam_code_key("B-D-153")}:
+        return None, f"{BEAM_FILE} — cột gộp A-B-153 / B-D-153", "không có kích thước/diện tích riêng từng dầm trong THKL hoặc bản vẽ"
     columns = beam_columns.get(key, [])
     if len(columns) != 1:
         return None, f"{BEAM_FILE} — THKL!{item['ma']}", (
@@ -600,8 +638,9 @@ def load_sources():
     pile_path = SOURCE / PILE_FILE
     beam_path = SOURCE / BEAM_FILE
     pd1_path = SOURCE / PD1_FILE
-    if not pile_path.exists() or not beam_path.exists() or not pd1_path.exists():
-        missing = [p.name for p in (pile_path, beam_path, pd1_path) if not p.exists()]
+    estimate_path = SOURCE / ESTIMATE_FILE
+    if not pile_path.exists() or not beam_path.exists() or not pd1_path.exists() or not estimate_path.exists():
+        missing = [p.name for p in (pile_path, beam_path, pd1_path, estimate_path) if not p.exists()]
         raise FileNotFoundError("Thiếu workbook nguồn: " + ", ".join(missing))
     pile_book = load_workbook(pile_path, data_only=True, read_only=True)
     beam_book = load_workbook(beam_path, data_only=True, read_only=True)
@@ -626,7 +665,7 @@ def load_sources():
     return {
         "pile": (pile_book, pile_attributes(pile_book), {
             group: pile_columns(pile_book, group)[0] for group in ("I", "II", "III")
-        }, read_kl_pd2(), pd1_sheet, pd1_rows),
+        }, read_kl_pd2(), pd1_sheet, pd1_rows, diving_rates()),
         "beamSheet": beam_sheet,
         "beamFormulaSheet": beam_formula_sheet,
         "beamColumns": beam_columns,
@@ -709,7 +748,8 @@ def write_reconciliation(records, rows, totals, catalog_note) -> Counter[str]:
         "- Workbook dầm cầu dẫn có danh sách riêng; chỉ thêm mã nếu khớp catalog snapshot cục bộ. Các mã chưa khớp không tự thêm vào CSV.",
         "- Dầm cầu chính/Bunke lấy cột đúng mã trong THKL. Riêng F-24-28 khớp nhóm ba đoạn ghi trong catalog; không chia cột gộp A-B-153/B-D-153 giữa hai mã.",
         "- Với 27 mã PĐ1 thiếu thống kê, số lấy riêng từ dòng `TK` cùng mã trong `DGKL coc`; bỏ dòng hiện trường/phát sinh. Mã khác lấy BKL theo L1/khu vực/t.",
-        "- Dòng sợi cọc chưa có số lớp theo mã nên không tách lớp đầu/lớp tiếp theo. Các dòng bồn nước và bao tải dùng chung vẫn để trống.",
+        "- Sợi cọc lấy T1 cho lớp đầu và T2+T3 cho lớp tiếp theo; Sơn UV chỉ lấy khi BKL có số theo cột. Bồn nước và bao tải dùng chung vẫn để trống.",
+        "- Thợ lặn lấy khối lượng công theo mã trong BKL nhân định mức cùng dòng Chiết tính; quy ước 1 ca = 1 công.",
         "",
     ])
     (OUT / "doi-chieu.md").write_text("\n".join(lines), encoding="utf-8")
@@ -724,7 +764,7 @@ def read_missing_counts() -> Counter[str]:
     in_summary = False
     baseline: Counter[str] = Counter()
     for line in lines:
-        if line.startswith("| Lý do | Trước lượt này | Sau lượt này |"):
+        if line.startswith("| Lý do | Trước lượt"):
             in_summary = True
             continue
         if in_summary and line.startswith("## "):
@@ -761,28 +801,27 @@ def write_missing(records, catalog_note, before_counts) -> Counter[str]:
         "",
         "## Tóm tắt số ô trống theo lý do",
         "",
-        "| Lý do | Trước lượt này | Sau lượt này |",
+        "| Lý do | Trước lượt 2 | Sau lượt 3 |",
         "|---|---:|---:|",
     ]
     for reason in sorted(r for r in set(before_counts) | set(after_counts) if before_counts.get(r) or after_counts.get(r)):
         lines.append(f"| {reason} | {before_counts.get(reason, 0)} | {after_counts.get(reason, 0)} |")
     lines.append(f"| **Tổng** | **{sum(before_counts.values())}** | **{len(records)}** |")
-    lines.extend([
-        "",
-        catalog_note,
-        "",
-        "Các dòng dưới đây giữ trống trong `khoi-luong.csv`; không lấy số trung bình, chia đều hoặc điền số hiện trường.",
-        "",
-        "| Mã | STT | Công việc | Đơn vị | Nguồn đã dò | Cách tính | Lý do |",
-        "|---|---:|---|---|---|---|---|",
-    ]
-    )
-    for row in records:
-        lines.append(
-            f"| {row['ma']} | {row['stt']} | {row['congViec']} | {row['donVi']} | {row['nguon']} | {row['cachTinh']} | {row['lyDo']} |"
-        )
-    if not records:
-        lines.append("| — | — | — | — | — | — | Không còn dòng thiếu. |")
+    lines.extend(["", catalog_note, "", "Các dòng dưới đây giữ trống trong `khoi-luong.csv`; không lấy số trung bình, chia đều hoặc điền số hiện trường."])
+
+    def append_table(title, rows):
+        lines.extend(["", f"## {title}", "", "| Mã | STT | Công việc | Đơn vị | Nguồn đã dò | Cách tính | Lý do |", "|---|---:|---|---|---|---|---|"])
+        for row in rows:
+            lines.append(
+                f"| {row['ma']} | {row['stt']} | {row['congViec']} | {row['donVi']} | {row['nguon']} | {row['cachTinh']} | {row['lyDo']} |"
+            )
+        if not rows:
+            lines.append("| — | — | — | — | — | — | Không còn dòng thiếu. |")
+
+    outside_design = [row for row in records if code_key(row["ma"]) in PILE_OUT_OF_DESIGN]
+    append_table("Chi tiết còn thiếu", [row for row in records if code_key(row["ma"]) not in PILE_OUT_OF_DESIGN])
+    if outside_design:
+        append_table("Cọc ngoài thiết kế", outside_design)
     lines.extend([
         "",
         "## Nguồn ngoài catalog chưa xác minh",
